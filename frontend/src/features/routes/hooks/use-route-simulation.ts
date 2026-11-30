@@ -4,8 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { postNavigationTick } from "@/features/routes/api/routes";
 import type { PathPoint, RouteAction } from "@/features/routes/lib/route-actions";
+import type { RouteContentLocale } from "@/features/routes/lib/route-i18n";
 import { requestWakeLock, releaseWakeLock } from "@/hooks/use-wake-lock";
 import { getApiUrl } from "@/lib/api";
+
+function ttsCacheKey(text: string, locale: string) {
+  return `${locale}:${text.trim()}`;
+}
 
 type SimCommand = {
   id: string;
@@ -719,8 +724,8 @@ async function waitForAudioReady(audio: HTMLAudioElement, timeoutMs = 12_000) {
   });
 }
 
-async function prefetchTts(text: string) {
-  const key = text.trim();
+async function prefetchTts(text: string, locale: RouteContentLocale) {
+  const key = ttsCacheKey(text, locale);
   if (!key || ttsUrlCache.has(key)) return;
 
   try {
@@ -728,7 +733,7 @@ async function prefetchTts(text: string) {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: key }),
+      body: JSON.stringify({ text: text.trim(), locale }),
     });
     if (!response.ok) return;
     const contentType = response.headers.get("content-type") ?? "";
@@ -739,36 +744,40 @@ async function prefetchTts(text: string) {
   } catch {}
 }
 
-async function speakGeorgianMp3(text: string) {
+async function speakNavigationMp3(
+  text: string,
+  locale: RouteContentLocale,
+) {
   const epochAtStart = speakEpoch;
-  let url = ttsUrlCache.get(text);
+  const cacheKey = ttsCacheKey(text, locale);
+  let url = ttsUrlCache.get(cacheKey);
   if (!url) {
     const response = await fetch(getApiUrl("/routes/tts"), {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, locale }),
     });
 
     if (!response.ok) {
-      invalidateTtsCache(text);
+      invalidateTtsCache(cacheKey);
       const detail = (await response.text()).slice(0, 200);
       throw new Error(`TTS failed: ${response.status} ${detail}`);
     }
 
     const contentType = response.headers.get("content-type") ?? "";
     if (!contentType.includes("audio")) {
-      invalidateTtsCache(text);
+      invalidateTtsCache(cacheKey);
       throw new Error("TTS returned non-audio response");
     }
 
     const blob = await response.blob();
     if (blob.size < 64) {
-      invalidateTtsCache(text);
+      invalidateTtsCache(cacheKey);
       throw new Error("TTS returned empty audio");
     }
     url = URL.createObjectURL(blob);
-    ttsUrlCache.set(text, url);
+    ttsUrlCache.set(cacheKey, url);
   }
 
   const audio = getPlaybackAudioElement();
@@ -786,7 +795,7 @@ async function speakGeorgianMp3(text: string) {
   try {
     await waitForAudioReady(audio);
   } catch (error) {
-    invalidateTtsCache(text);
+    invalidateTtsCache(cacheKey);
     throw error instanceof Error ? error : new Error("Audio load failed");
   }
 
@@ -820,7 +829,7 @@ async function speakGeorgianMp3(text: string) {
         finish(() => reject(new Error("cancelled")));
         return;
       }
-      invalidateTtsCache(text);
+      invalidateTtsCache(cacheKey);
       finish(() => reject(new Error("Audio playback failed")));
     };
 
@@ -862,11 +871,12 @@ async function speakGeorgianMp3(text: string) {
 
 async function speakPrompt(options: {
   voiceText: string;
+  locale?: RouteContentLocale;
   action?: RouteAction;
   /** Navigation auto-cue (debounced); manual replay skips debounce. */
   autoCue?: boolean;
 }) {
-  const { voiceText, autoCue = false } = options;
+  const { voiceText, locale = "ka", autoCue = false } = options;
   const trimmed = voiceText.trim();
   if (!trimmed) return;
 
@@ -890,7 +900,7 @@ async function speakPrompt(options: {
 
       let mp3Error: unknown;
       try {
-        await speakGeorgianMp3(trimmed);
+        await speakNavigationMp3(trimmed, locale);
         return;
       } catch (error) {
         if (epoch !== speakEpoch) throw new Error("cancelled");
@@ -929,8 +939,13 @@ export function useRouteSimulation(options: {
   routeId: string;
   path: PathPoint[];
   commands: SimCommand[];
+  ttsLocale?: RouteContentLocale;
 }) {
-  const { routeId, path, commands } = options;
+  const { routeId, path, commands, ttsLocale = "ka" } = options;
+  const ttsLocaleRef = useRef(ttsLocale);
+  useEffect(() => {
+    ttsLocaleRef.current = ttsLocale;
+  }, [ttsLocale]);
   const [running, setRunning] = useState(false);
   const [position, setPosition] = useState<PathPoint | null>(null);
   const [speedKmh, setSpeedKmh] = useState(0);
@@ -1054,6 +1069,7 @@ export function useRouteSimulation(options: {
       try {
         await speakPrompt({
           voiceText: text,
+          locale: ttsLocaleRef.current,
           action: meta?.action,
         });
         if (!unmountedRef.current) {
@@ -1132,7 +1148,7 @@ export function useRouteSimulation(options: {
       if (upcoming.command.voiceText.trim()) {
         if (upcoming.distanceToPin <= PIN_VOICE_APPROACH_M + VOICE_PREFETCH_AHEAD_M) {
           setCurrentVoice(upcoming.command.voiceText);
-          void prefetchTts(upcoming.command.voiceText);
+          void prefetchTts(upcoming.command.voiceText, ttsLocaleRef.current);
         }
       }
     } else {
@@ -1159,6 +1175,7 @@ export function useRouteSimulation(options: {
         setCurrentVoice(command.voiceText);
         void speakPrompt({
           voiceText: command.voiceText,
+          locale: ttsLocaleRef.current,
           action: command.action,
           autoCue: true,
         })
@@ -1218,6 +1235,7 @@ export function useRouteSimulation(options: {
       distanceAlongMeters: along.alongMeters,
       onRouteThresholdMeters: ON_ROUTE_THRESHOLD_M,
       movingSpeedThresholdKmh: MOVING_SPEED_THRESHOLD_KMH,
+      locale: ttsLocaleRef.current,
     })
       .then((result) => {
         if (unmountedRef.current || !runningRef.current) return;

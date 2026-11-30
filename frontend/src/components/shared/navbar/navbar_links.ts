@@ -4,24 +4,31 @@ import { Contact, Home, Info, Map, Users } from "lucide-react";
 import type { AccessStatus, Role } from "@/features/auth/login/api/login";
 import { cn } from "@/lib/utils";
 
+export type NavbarLinkKey =
+  | "home"
+  | "routes"
+  | "instructors"
+  | "about"
+  | "contact";
+
 export type NavbarLink = {
-  label: string;
+  labelKey: NavbarLinkKey;
   href: string;
   icon?: LucideIcon;
   visibility: "guest" | "user" | "student" | "always";
 };
 
 export const navbarLinks: NavbarLink[] = [
-  { label: "მთავარი", href: "/", icon: Home, visibility: "guest" },
-  { label: "მარშრუტები", href: "/marshrutebi", icon: Map, visibility: "user" },
+  { labelKey: "home", href: "/", icon: Home, visibility: "guest" },
+  { labelKey: "routes", href: "/marshrutebi", icon: Map, visibility: "user" },
   {
-    label: "ინსტრუქტორები",
+    labelKey: "instructors",
     href: "/instructors",
     icon: Users,
     visibility: "student",
   },
-  { label: "ჩვენს შესახებ", href: "/about", icon: Info, visibility: "guest" },
-  { label: "კონტაქტი", href: "/contact", icon: Contact, visibility: "always" },
+  { labelKey: "about", href: "/about", icon: Info, visibility: "guest" },
+  { labelKey: "contact", href: "/contact", icon: Contact, visibility: "always" },
 ];
 
 /** მიმდინარე გვერდი თუ ემთხვევა nav ბმულს (მთავარი = მხოლოდ `/`). */

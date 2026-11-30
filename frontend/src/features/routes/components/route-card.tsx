@@ -22,7 +22,14 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Route } from "@/features/routes/api/routes";
+import {
+  formatRouteCityLabel,
+  resolveRouteDescription,
+  resolveRouteTitle,
+  routeVoiceLocaleFromAppLocale,
+} from "@/features/routes/lib/route-i18n";
 import { resolveRouteCity } from "@/features/routes/lib/resolve-route-city";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 type RouteCardProps = {
@@ -44,13 +51,22 @@ export function RouteCard({
   savePending = false,
   className,
 }: RouteCardProps) {
+  const appLocale = useLocale();
+  const locale = routeVoiceLocaleFromAppLocale(appLocale);
+  const t = useTranslations("routeCard");
+  const displayTitle = resolveRouteTitle(route, locale);
+  const displayDescription = resolveRouteDescription(route, locale, {
+    emptyLabel: t("noDescription"),
+    genericOfficial: t("officialDescription"),
+  });
   const showSave =
     route.visibility === "SYSTEM" &&
     route.isPublished &&
     Boolean(onToggleSave);
 
   const saved = route.isSaved;
-  const city = resolveRouteCity(route);
+  const city = formatRouteCityLabel(resolveRouteCity(route), appLocale);
+  const commandCount = route.stepsCount ?? route.steps.length;
 
   return (
     <Card
@@ -78,14 +94,14 @@ export function RouteCard({
                 "border-white/15 bg-white/8 text-foreground/80",
               )}
             >
-              {route.visibility === "SYSTEM" ? "სისტემური" : "პირადი"}
+              {route.visibility === "SYSTEM" ? t("system") : t("private")}
             </Badge>
             {!route.isPublished ? (
               <Badge
                 variant="outline"
                 className="rounded-full border-amber-500/30 bg-amber-500/15 text-[11px] font-semibold text-amber-200"
               >
-                დრაფტი
+                {t("draft")}
               </Badge>
             ) : null}
             {saved ? (
@@ -93,7 +109,7 @@ export function RouteCard({
                 variant="outline"
                 className="rounded-full border-primary/40 bg-primary/20 text-[11px] font-semibold text-primary"
               >
-                შენახული
+                {t("saved")}
               </Badge>
             ) : null}
           </div>
@@ -107,14 +123,14 @@ export function RouteCard({
             </span>
           ) : (
             <span className="inline-flex items-center rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-muted-foreground">
-              ქალაქი მითითებული არ არის
+              {t("noCity")}
             </span>
           )}
           <CardTitle className="text-base font-bold tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-lg">
-            {route.title}
+            {displayTitle}
           </CardTitle>
           <CardDescription className="line-clamp-2 min-h-11 text-sm leading-6 text-foreground/65">
-            {route.description?.trim() || "აღწერა არ არის მითითებული"}
+            {displayDescription}
           </CardDescription>
         </Link>
       </CardHeader>
@@ -124,7 +140,7 @@ export function RouteCard({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-foreground/70 sm:text-[13px]">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/6 px-2.5 py-1">
             <ListOrdered className="size-3.5 shrink-0 text-primary" />
-            {route.stepsCount ?? route.steps.length} ბრძანება
+            {t("commandsCount", { count: commandCount })}
           </span>
           <span className="truncate text-foreground/55">
             {route.createdBy.fullName}
@@ -140,7 +156,7 @@ export function RouteCard({
             "h-11 flex-1 rounded-xl text-sm font-semibold shadow-md shadow-primary/20 sm:h-10",
           )}
         >
-          გახსნა
+          {t("open")}
         </Link>
         {showSave ? (
           <Button
@@ -155,8 +171,8 @@ export function RouteCard({
               savePending && "opacity-80",
             )}
             aria-pressed={saved}
-            aria-label={saved ? "შენახვის მოხსნა" : "შენახვა"}
-            title={saved ? "შენახვის მოხსნა" : "შენახვა"}
+            aria-label={saved ? t("unsave") : t("save")}
+            title={saved ? t("unsave") : t("save")}
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
@@ -173,7 +189,7 @@ export function RouteCard({
         {canEdit && editHref ? (
           <Link
             href={editHref}
-            aria-label="რედაქტირება"
+            aria-label={t("edit")}
             className={cn(
               buttonVariants({ variant: "outline", size: "icon" }),
               "size-11 rounded-xl border-white/15 bg-white/5 sm:size-10",

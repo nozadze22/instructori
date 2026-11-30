@@ -2,7 +2,8 @@
 
 import { APIProvider, useApiLoadingStatus } from "@vis.gl/react-google-maps";
 import { AlertTriangle, ExternalLink, Map } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
   PRODUCTION_APP_ORIGINS,
   resolvePublicSiteUrl,
@@ -100,6 +101,49 @@ function explainMapsError(error: unknown): MapsErrorInfo {
   };
 }
 
+function isBillingMapsError(error: unknown): boolean {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : String(error ?? "");
+  return /BillingNotEnabled/i.test(message);
+}
+
+function useMapsErrorInfo(error: unknown): MapsErrorInfo {
+  const t = useTranslations("routeDetail");
+
+  return useMemo(() => {
+    if (isBillingMapsError(error)) {
+      return {
+        title: t("mapsBillingTitle"),
+        body: t("mapsBillingBody"),
+        steps: [
+          t("mapsBillingStep1"),
+          t("mapsBillingStep2"),
+          t("mapsBillingStep3"),
+          t("mapsBillingStep4"),
+        ],
+        docsUrl: "https://console.cloud.google.com/project/_/billing/enable",
+        docsLabel: "Google Cloud Billing",
+      };
+    }
+    return explainMapsError(error);
+  }, [error, t]);
+}
+
+function MapsSetupFromError({
+  error,
+  compact,
+}: {
+  error: unknown;
+  compact?: boolean;
+}) {
+  const info = useMapsErrorInfo(error);
+  return <MapsSetupPanel compact={compact} {...info} />;
+}
+
 function captureMapsConsoleError(args: unknown[]): string | null {
   const text = args.map((arg) => String(arg)).join(" ");
   if (/RefererNotAllowed/i.test(text)) return "RefererNotAllowedMapError";
@@ -143,6 +187,7 @@ function MapsLoadGuard({
   fallback?: ReactNode;
   showSetupHelp?: boolean;
 }) {
+  const tCommon = useTranslations("common");
   const status = useApiLoadingStatus();
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
 
@@ -178,12 +223,7 @@ function MapsLoadGuard({
 
   if (mapsUnavailable) {
     if (showSetupHelp && runtimeError) {
-      return (
-        <MapsSetupPanel
-          compact={compact}
-          {...explainMapsError(runtimeError)}
-        />
-      );
+      return <MapsSetupFromError error={runtimeError} compact={compact} />;
     }
     if (fallback) return <>{fallback}</>;
     return <DefaultMapsFallback compact={compact} />;
@@ -198,7 +238,7 @@ function MapsLoadGuard({
             : "flex h-[min(72vh,720px)] min-h-[520px] items-center justify-center bg-surface-lowest text-sm text-muted-foreground"
         }
       >
-        რუკა იტვირთება...
+        {tCommon("mapLoading")}
       </div>
     );
   }
@@ -292,12 +332,7 @@ export function GoogleMapsProvider({
 
   if (providerError) {
     if (showSetupHelp) {
-      return (
-        <MapsSetupPanel
-          compact={compact}
-          {...explainMapsError(providerError)}
-        />
-      );
+      return <MapsSetupFromError error={providerError} compact={compact} />;
     }
     if (fallback) return <>{fallback}</>;
     return <DefaultMapsFallback compact={compact} />;

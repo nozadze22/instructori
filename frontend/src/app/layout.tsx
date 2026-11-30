@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Inter, Noto_Sans_Georgian } from "next/font/google";
+import { getLocale, getMessages } from "next-intl/server";
+import { IntlClientProvider } from "@/i18n/intl-client-provider";
+import { defaultLocale, isAppLocale, type AppLocale } from "@/i18n/config";
 import { Providers } from "@/components/providers";
 import { AppSerwistProvider } from "@/components/providers/serwist-provider";
 import { AppChrome } from "@/components/shared/app-chrome";
@@ -102,14 +105,18 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const localeRaw = await getLocale();
+  const locale: AppLocale = isAppLocale(localeRaw) ? localeRaw : defaultLocale;
+  const messages = await getMessages();
+
   return (
     <html
-      lang="ka"
+      lang={locale}
       className={`${inter.variable} ${notoSansGeorgian.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -119,9 +126,11 @@ export default function RootLayout({
       >
         <SiteJsonLd />
         <AppSerwistProvider>
-          <Providers>
-            <AppChrome>{children}</AppChrome>
-          </Providers>
+          <IntlClientProvider locale={locale} messages={messages}>
+            <Providers>
+              <AppChrome>{children}</AppChrome>
+            </Providers>
+          </IntlClientProvider>
         </AppSerwistProvider>
       </body>
     </html>

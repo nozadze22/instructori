@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -51,6 +51,15 @@ import {
   defaultVoiceText,
   parseRoutePath,
 } from "@/features/routes/lib/route-actions";
+import {
+  formatRouteCityLabel,
+  resolveRouteDescription,
+  resolveRouteTitle,
+  resolveStepVoiceText,
+  routeVoiceLocaleFromAppLocale,
+  type RouteContentLocale,
+} from "@/features/routes/lib/route-i18n";
+import { useLocale, useTranslations } from "next-intl";
 import { NavStartChoiceDialog } from "@/features/routes/components/nav-start-choice-dialog";
 import { StudentPickerDialog } from "@/features/routes/components/student-picker-dialog";
 import { resolveRouteCity } from "@/features/routes/lib/resolve-route-city";
@@ -58,6 +67,8 @@ import type { InstructorStudent } from "@/features/profile/api/profile";
 import { useWakeLock } from "@/hooks/use-wake-lock";
 import { humanizeApiError } from "@/lib/api-errors";
 import { searchParams } from "@/lib/search-params";
+import { MapLoadingFallback } from "@/components/shared/map-loading-fallback";
+import { RouteDetailSkeleton } from "@/features/routes/components/route-detail-skeleton";
 import { cn } from "@/lib/utils";
 
 const RouteMapView = dynamic(
@@ -67,11 +78,7 @@ const RouteMapView = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-90 items-center justify-center rounded-2xl border border-white/10 bg-surface-lowest text-sm text-muted-foreground md:h-105">
-        რუკა იტვირთება...
-      </div>
-    ),
+    loading: () => <MapLoadingFallback />,
   },
 );
 
@@ -86,11 +93,15 @@ function stepVoice(
   step: {
     action: Parameters<typeof defaultVoiceText>[0];
     voiceText: string | null;
+    i18n?: unknown;
   },
-  index = 0,
+  contentLocale: RouteContentLocale = "ka",
+  commandFallback = "",
 ) {
-  const text = step.voiceText?.trim() || defaultVoiceText(step.action);
-  return text || `ბრძანება ${String(index + 1).padStart(2, "0")}`;
+  const localized =
+    resolveStepVoiceText(step, contentLocale)?.trim() ||
+    defaultVoiceText(step.action);
+  return localized || commandFallback;
 }
 
 function metersBetween(a: PathPoint, b: PathPoint) {
@@ -114,6 +125,7 @@ function LiveNavScreen({
   simulation,
   onStop,
   studentName,
+  voiceForStep,
 }: {
   path: PathPoint[];
   steps: RouteStep[];
@@ -122,7 +134,9 @@ function LiveNavScreen({
   simulation: ReturnType<typeof useRouteSimulation>;
   onStop: () => void;
   studentName?: string;
+  voiceForStep: (step: RouteStep, index: number) => string;
 }) {
+  const t = useTranslations("routeDetail");
   useWakeLock(true);
 
   useEffect(() => {
@@ -133,10 +147,15 @@ function LiveNavScreen({
     };
   }, []);
 
+  const currentIndex =
+    current != null ? steps.findIndex((s) => s.id === current.id) : -1;
+  const currentVoiceText =
+    current && currentIndex >= 0
+      ? voiceForStep(current, currentIndex)
+      : "";
   const cue =
-    simulation.currentVoice || (current ? stepVoice(current) : "გააგრძელე მონიშნულ გზაზე");
-  const speakText =
-    simulation.currentVoice || (current ? stepVoice(current) : "");
+    simulation.currentVoice || currentVoiceText || t("continueOnRoute");
+  const speakText = simulation.currentVoice || currentVoiceText;
   const nextMeters =
     simulation.position && current
       ? Math.round(
@@ -152,11 +171,11 @@ function LiveNavScreen({
       <div className="relative min-h-0 flex-1">
         <RouteMapView
           path={path}
-          commands={steps.map((step) => ({
+          commands={steps.map((step, index) => ({
             lat: step.lat,
             lng: step.lng,
             action: step.action,
-            label: stepVoice(step),
+            label: voiceForStep(step, index),
           }))}
           activeIndex={activeStepIndex ?? undefined}
           vehiclePosition={simulation.position}
@@ -187,7 +206,7 @@ function LiveNavScreen({
             }}
           >
             <VolumeX className="size-5 shrink-0" />
-            <span>დააჭირე ხმის ჩასართავად</span>
+            <span>{t("tapUnlockAudio")}</span>
           </button>
         ) : null}
         <div className="pointer-events-auto mx-auto max-w-lg overflow-hidden rounded-3xl bg-[#1a73e8] text-white shadow-2xl">
@@ -197,8 +216,12 @@ function LiveNavScreen({
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold tracking-wide text-white/80 uppercase">
-                {current ? stepVoice(current).slice(0, 40) : "ნავიგაცია"}
-                {nextMeters != null ? ` · ${nextMeters} მ` : ""}
+                {current && currentIndex >= 0
+                  ? voiceForStep(current, currentIndex).slice(0, 40)
+                  : t("navigation")}
+                {nextMeters != null
+                  ? ` · ${t("metersShort", { n: nextMeters })}`
+                  : ""}
               </p>
               <p className="mt-1 text-lg leading-6 font-semibold tracking-tight">
                 {cue}
@@ -208,7 +231,7 @@ function LiveNavScreen({
               type="button"
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-black/20"
               onClick={onStop}
-              aria-label="ნავიგაციის დახურვა"
+              aria-label={t("closeNav")}
             >
               <X className="size-5" />
             </button>
@@ -216,8 +239,8 @@ function LiveNavScreen({
           {simulation.geoError ? (
             <p className="bg-black/20 px-4 py-2 text-sm text-amber-100">
               {simulation.geoError === "denied"
-                ? "დართე Location ამ საიტისთვის."
-                : "GPS ვერ იკითხება."}
+                ? t("geoDenied")
+                : t("geoReadError")}
             </p>
           ) : null}
         </div>
@@ -230,18 +253,18 @@ function LiveNavScreen({
               {Math.round(simulation.speedKmh)}
             </p>
             <p className="mt-1 text-[10px] tracking-wide text-white/70 uppercase">
-              კმ/სთ
+              {t("speedUnit")}
             </p>
           </div>
           <div className="min-w-0 flex-1 rounded-2xl bg-black/70 px-4 py-3 text-sm text-white shadow-lg backdrop-blur-md">
             <p className="truncate">
               {simulation.navigationStatus === "ACTIVE"
-                ? "მიჰყევი ლურჯ ხაზს"
+                ? t("followBlueLine")
                 : simulation.navigationReason === "NOT_MOVING"
-                  ? "გაჩერებული ხარ — რუკა ადგილზეა"
+                  ? t("stoppedOnMap")
                   : simulation.navigationReason === "OFF_ROUTE"
-                    ? "დაბრუნდი ლურჯ გზაზე"
-                    : "GPS ელოდება"}
+                    ? t("returnToRoute")
+                    : t("waitingGps")}
             </p>
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/20">
               <div
@@ -259,7 +282,7 @@ function LiveNavScreen({
                 : "bg-white/15 text-white backdrop-blur-md",
             )}
             disabled={!speakText && !simulation.audioBlocked}
-            aria-label="ხმის გამეორება"
+            aria-label={t("repeatVoice")}
             onClick={() => {
               if (!speakText) {
                 void simulation.unlockAudio();
@@ -281,12 +304,12 @@ function LiveNavScreen({
             className="rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-black shadow-lg"
             onClick={onStop}
           >
-            დასრულება
+            {t("finishNav")}
           </button>
         </div>
         {studentName ? (
           <p className="truncate text-center text-xs text-white/70">
-            მოსწავლე: {studentName}
+            {t("studentLabel", { name: studentName })}
           </p>
         ) : null}
       </div>
@@ -327,6 +350,20 @@ function RouteDetailContent({
   const canPickStudent =
     !publicView && (me?.role === "INSTRUCTOR" || me?.role === "ADMIN");
   const navConfigured = Boolean(navStudent) || navSolo;
+  const appLocale = useLocale();
+  const voiceLocale = routeVoiceLocaleFromAppLocale(appLocale);
+  const t = useTranslations("routeDetail");
+  const tCard = useTranslations("routeCard");
+
+  const voiceForStep = useCallback(
+    (step: RouteStep, index: number) =>
+      stepVoice(
+        step,
+        voiceLocale,
+        t("commandN", { n: String(index + 1).padStart(2, "0") }),
+      ),
+    [voiceLocale, t],
+  );
 
   const openStudentPicker = () => {
     setStartChoiceOpen(false);
@@ -348,15 +385,16 @@ function RouteDetailContent({
         lng: step.lng,
         action: step.action,
         distanceBeforeVoice: step.distanceBeforeVoice,
-        voiceText: stepVoice(step, index),
+        voiceText: voiceForStep(step, index),
       })),
-    [steps],
+    [steps, voiceForStep],
   );
 
   const simulation = useRouteSimulation({
     routeId,
     path,
     commands: simCommands,
+    ttsLocale: voiceLocale,
   });
 
   const activeStepIndex =
@@ -372,9 +410,9 @@ function RouteDetailContent({
     return steps
       .map((step, index) => ({ step, index }))
       .filter(({ step, index }) =>
-        stepVoice(step, index).toLowerCase().includes(q),
+        voiceForStep(step, index).toLowerCase().includes(q),
       );
-  }, [commandQuery, steps]);
+  }, [commandQuery, steps, voiceForStep]);
 
   useEffect(() => {
     if (activeStepIndex == null || !stepListRef.current) return;
@@ -387,11 +425,11 @@ function RouteDetailContent({
   const idleNavigationCopy =
     path.length < 2
       ? publicView
-        ? "ამ მარშრუტს ჯერ არ აქვს გავლების ხაზი."
-        : "ჯერ დაამატე მარშრუტის ხაზი."
+        ? t("noPath")
+        : t("addPath")
       : publicView
-        ? "დააჭირე «ნავიგაციის დაწყება» — ჩართე Location ტელეფონში და მიჰყვი მარშრუტს."
-        : "დააჭირე დაწყებას მანქანაში. რუკა მხოლოდ შენს GPS-ს მიჰყვება — თუ არ იძრები, არსად არ წავა. ხმა მხოლოდ მონიშნულ გზაზე და მოძრაობისას.";
+        ? t("navHintPublic")
+        : t("navHintOwner");
 
   const canEdit =
     !publicView &&
@@ -403,7 +441,16 @@ function RouteDetailContent({
     route?.visibility === "SYSTEM" &&
     route.isPublished &&
     route.createdById !== me.userId;
-  const cityLabel = route ? resolveRouteCity(route) : null;
+  const cityLabel = route
+    ? formatRouteCityLabel(resolveRouteCity(route), appLocale)
+    : null;
+  const displayTitle = route ? resolveRouteTitle(route, voiceLocale) : "";
+  const displayDescription = route
+    ? resolveRouteDescription(route, voiceLocale, {
+        emptyLabel: tCard("noDescription"),
+        genericOfficial: tCard("officialDescription"),
+      })
+    : "";
 
   const beginNavigation = () => {
     void simulation.unlockAudio();
@@ -454,12 +501,8 @@ function RouteDetailContent({
     simulation.stop();
   };
 
-  if (isLoading) {
-    return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        მარშრუტი იტვირთება...
-      </p>
-    );
+  if (isLoading && !route) {
+    return <RouteDetailSkeleton embedded={embedded} />;
   }
 
   if (isError || !route) {
@@ -479,7 +522,7 @@ function RouteDetailContent({
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary"
           >
             <ArrowLeft className="size-4" />
-            {publicView ? "უკან კატალოგში" : "მარშრუტები"}
+            {publicView ? t("backToCatalog") : t("backToRoutes")}
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <Badge
@@ -491,14 +534,14 @@ function RouteDetailContent({
                   : "bg-white/5 text-muted-foreground",
               )}
             >
-              {route.visibility === "SYSTEM" ? "სისტემური" : "პირადი"}
+              {route.visibility === "SYSTEM" ? tCard("system") : tCard("private")}
             </Badge>
             {route.isSaved ? (
               <Badge
                 variant="outline"
                 className="rounded-full border-primary/20 bg-primary/10 text-primary"
               >
-                შენახული
+                {tCard("saved")}
               </Badge>
             ) : null}
             {path.length >= 2 && steps.length > 0 ? (
@@ -506,16 +549,16 @@ function RouteDetailContent({
                 variant="outline"
                 className="rounded-full border-emerald-500/20 bg-emerald-500/10 text-emerald-200"
               >
-                საგამოცდო ნავიგაცია
+                {t("examNavigation")}
               </Badge>
             ) : null}
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-            {route.title}
+            {displayTitle}
           </h1>
-          {route.description ? (
+          {displayDescription ? (
             <p className="max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
-              {route.description}
+              {displayDescription}
             </p>
           ) : null}
           <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
@@ -525,8 +568,12 @@ function RouteDetailContent({
                 {cityLabel}
               </span>
             ) : null}
-            <span className="inline-flex items-center">{path.length} წერტილი</span>
-            <span className="inline-flex items-center">{route.steps.length} ბრძანება</span>
+            <span className="inline-flex items-center">
+              {t("pathPoints", { count: path.length })}
+            </span>
+            <span className="inline-flex items-center">
+              {t("commandsCount", { count: route.steps.length })}
+            </span>
             {!publicView ? <span>{route.createdBy.fullName}</span> : null}
           </div>
         </div>
@@ -548,7 +595,7 @@ function RouteDetailContent({
               ) : (
                 <Bookmark className="size-4" />
               )}
-              {route.isSaved ? "შენახულია" : "შენახვა"}
+              {route.isSaved ? tCard("saved") : tCard("save")}
             </Button>
           ) : null}
           {canEdit ? (
@@ -560,7 +607,7 @@ function RouteDetailContent({
               )}
             >
               <Pencil className="size-4" />
-              რედაქტირება
+              {tCard("edit")}
             </Link>
           ) : null}
           {canEdit ? (
@@ -572,21 +619,20 @@ function RouteDetailContent({
                 onClick={() => setDeleteOpen(true)}
               >
                 <Trash2 className="size-4" />
-                წაშლა
+                {t("removeRoute")}
               </Button>
               {deleteOpen
                 ? createPortal(
                     <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
                       <AlertDialogContent className="max-w-md border-white/10 bg-surface-lowest shadow-2xl">
                         <AlertDialogHeader>
-                          <AlertDialogTitle>წავშალოთ მარშრუტი?</AlertDialogTitle>
+                          <AlertDialogTitle>{t("deleteTitle")}</AlertDialogTitle>
                           <AlertDialogDescription>
-                            «{route.title}» სამუდამოდ წაიშლება ერთად ყველა
-                            ბრძანებასთან. ეს მოქმედება შეუქცევადია.
+                            {t("deleteBody", { title: displayTitle })}
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>გაუქმება</AlertDialogCancel>
+                          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
                           <AlertDialogAction
                             variant="destructive"
                             disabled={deleteRoute.isPending}
@@ -596,7 +642,7 @@ function RouteDetailContent({
                               })
                             }
                           >
-                            წაშლა
+                            {t("deleteConfirm")}
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
@@ -611,11 +657,11 @@ function RouteDetailContent({
 
       <RouteMapView
         path={path}
-        commands={steps.map((step) => ({
+        commands={steps.map((step, index) => ({
           lat: step.lat,
           lng: step.lng,
           action: step.action,
-          label: stepVoice(step),
+          label: voiceForStep(step, index),
         }))}
         activeIndex={activeStepIndex ?? undefined}
         vehiclePosition={simulation.position}
@@ -635,6 +681,7 @@ function RouteDetailContent({
               simulation={simulation}
               onStop={handleStopNavigation}
               studentName={navStudent?.fullName}
+              voiceForStep={voiceForStep}
             />,
             document.body,
           )
@@ -662,7 +709,7 @@ function RouteDetailContent({
           <div className="relative space-y-6">
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
-                {publicView ? "ნავიგაცია" : "ცოცხალი ნავიგაცია"}
+                {publicView ? t("navigation") : t("liveNavigation")}
               </p>
               <span className="text-sm text-muted-foreground">
                 {simulation.totalCommands > 0
@@ -681,21 +728,21 @@ function RouteDetailContent({
                 )}
               >
                 {simulation.navigationStatus === "ACTIVE"
-                  ? "მარშრუტზე ხარ — ბრძანებები ჩაირთო"
+                  ? t("statusOnRoute")
                   : simulation.navigationReason === "NOT_MOVING"
-                    ? "არ მოძრაობს — რუკა ადგილზე რჩება"
+                    ? t("statusNotMoving")
                     : simulation.navigationReason === "OFF_ROUTE"
-                      ? "მონიშნულ გზას გადაუხვიე — დუმილი"
+                      ? t("statusOffRoute")
                       : simulation.running
-                        ? "GPS ელოდება"
-                        : "გაჩერებულია"}
+                        ? t("waitingGps")
+                        : t("statusStopped")}
               </span>
               <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
-                {Math.round(simulation.speedKmh)} კმ/სთ
+                {Math.round(simulation.speedKmh)} {t("speedUnit")}
               </span>
               {simulation.accuracyM != null ? (
                 <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1">
-                  GPS ±{Math.round(simulation.accuracyM)}მ
+                  {t("gpsAccuracy", { n: Math.round(simulation.accuracyM) })}
                 </span>
               ) : null}
             </div>
@@ -703,12 +750,12 @@ function RouteDetailContent({
             {simulation.geoError ? (
               <p className="text-sm text-destructive">
                 {simulation.geoError === "denied"
-                  ? "გეოლოკაცია აკრძალულია. ტელეფონში დართე Location ამ საიტისთვის."
+                  ? t("geoDeniedLong")
                   : simulation.geoError === "unsupported"
-                    ? "ამ ბრაუზერს GPS არ აქვს."
+                    ? t("geoUnsupported")
                     : simulation.geoError === "timeout"
-                      ? "GPS ვერ იპოვა. გახსენი ფანჯარა, გააჩერე ცის ქვეშ."
-                      : "GPS ახლა მიუწვდომელია. შეამოწმე Location."}
+                      ? t("geoTimeout")
+                      : t("geoUnavailable")}
               </p>
             ) : null}
 
@@ -719,7 +766,9 @@ function RouteDetailContent({
                 onClick={() => {
                   const text =
                     simulation.currentVoice ||
-                    (current ? stepVoice(current) : "");
+                    (current && activeStepIndex != null
+                      ? voiceForStep(current, activeStepIndex)
+                      : "");
                   if (!text) {
                     void simulation.unlockAudio();
                     return;
@@ -730,7 +779,7 @@ function RouteDetailContent({
                 }}
               >
                 <VolumeX className="size-4 shrink-0" />
-                iPhone-ზე ხმა დაბლოკილია — დააჭირე ჩასართავად
+                {t("iphoneAudio")}
               </button>
             ) : null}
 
@@ -745,14 +794,18 @@ function RouteDetailContent({
               <div className="space-y-4">
                 <p className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
                   <Volume2 className="size-4" />
-                  {current
-                    ? stepVoice(current).slice(0, 48) +
-                      (stepVoice(current).length > 48 ? "…" : "")
-                    : "ხმოვანი მითითება"}
+                  {current && activeStepIndex != null
+                    ? voiceForStep(current, activeStepIndex).slice(0, 48) +
+                      (voiceForStep(current, activeStepIndex).length > 48
+                        ? "…"
+                        : "")
+                    : t("voiceCueLabel")}
                 </p>
                 <p className="text-xl leading-8 font-medium tracking-tight text-foreground md:text-2xl">
                   {simulation.currentVoice ||
-                    (current ? stepVoice(current) : "")}
+                    (current && activeStepIndex != null
+                      ? voiceForStep(current, activeStepIndex)
+                      : "")}
                 </p>
               </div>
             ) : (
@@ -763,10 +816,7 @@ function RouteDetailContent({
               {navStudent ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   <span>
-                    მოსწავლე:{" "}
-                    <span className="font-medium text-foreground">
-                      {navStudent.fullName}
-                    </span>
+                    {t("studentLabel", { name: navStudent.fullName })}
                   </span>
                   {canPickStudent ? (
                     <Button
@@ -776,13 +826,13 @@ function RouteDetailContent({
                       className="h-7 px-2 text-xs text-primary"
                       onClick={openStudentPicker}
                     >
-                      შეცვლა
+                      {t("changeStudent")}
                     </Button>
                   ) : null}
                 </div>
               ) : navSolo ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  <span>უმოსწავლოდ</span>
+                  <span>{t("withoutStudent")}</span>
                   {canPickStudent ? (
                     <Button
                       type="button"
@@ -791,14 +841,13 @@ function RouteDetailContent({
                       className="h-7 px-2 text-xs text-primary"
                       onClick={() => setStartChoiceOpen(true)}
                     >
-                      შეცვლა
+                      {t("changeStudent")}
                     </Button>
                   ) : null}
                 </div>
               ) : canPickStudent ? (
                 <p className="text-sm text-muted-foreground">
-                  დაწყებაზე აირჩევ — მოსწავლით ან უმოსწავლოდ. აქ შეცდომები არ
-                  იწერება.
+                  {t("studentPickHint")}
                 </p>
               ) : null}
 
@@ -816,10 +865,10 @@ function RouteDetailContent({
                     <Play className="size-4" />
                   )}
                   {simulation.running
-                    ? "გაჩერება"
+                    ? t("pauseNavigation")
                     : navConfigured
-                      ? "ნავიგაციის გაგრძელება"
-                      : "ნავიგაციის დაწყება"}
+                      ? t("continueNavigation")
+                      : t("startNavigation")}
                 </Button>
 
                 <Button
@@ -830,7 +879,7 @@ function RouteDetailContent({
                   onClick={() => simulation.reset()}
                 >
                   <RotateCcw className="size-4" />
-                  თავიდან
+                  {t("reset")}
                 </Button>
 
                 <Button
@@ -842,7 +891,9 @@ function RouteDetailContent({
                   onClick={() => {
                     const text =
                       simulation.currentVoice ||
-                      (current ? stepVoice(current) : "");
+                      (current && activeStepIndex != null
+                        ? voiceForStep(current, activeStepIndex)
+                        : "");
                     if (!text) {
                       void simulation.unlockAudio();
                       return;
@@ -853,7 +904,7 @@ function RouteDetailContent({
                   }}
                 >
                   <Volume2 className="size-4" />
-                  ხმის გამეორება
+                  {t("repeatVoice")}
                 </Button>
 
                 {!publicView ? (
@@ -869,7 +920,7 @@ function RouteDetailContent({
                       }
                     >
                       <SkipBack className="size-4" />
-                      წინა
+                      {t("prev")}
                     </Button>
                     <Button
                       type="button"
@@ -883,7 +934,7 @@ function RouteDetailContent({
                         )
                       }
                     >
-                      შემდეგი
+                      {t("next")}
                       <SkipForward className="size-4" />
                     </Button>
                   </>
@@ -895,9 +946,11 @@ function RouteDetailContent({
 
         <aside className="space-y-3 lg:col-span-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold tracking-tight">ბრძანებების სია</h2>
+            <h2 className="text-lg font-bold tracking-tight">
+              {t("commandList")}
+            </h2>
             <span className="text-xs text-muted-foreground">
-              {steps.length} სულ
+              {t("commandsTotal", { count: steps.length })}
             </span>
           </div>
           {publicView && steps.length > 6 ? (
@@ -905,7 +958,7 @@ function RouteDetailContent({
               type="search"
               value={commandQuery}
               onChange={(event) => setCommandQuery(event.target.value)}
-              placeholder="ძებნა ბრძანებაში..."
+              placeholder={t("searchCommands")}
               className="h-10 w-full rounded-xl border border-white/10 bg-surface-lowest px-3 text-sm outline-none transition-colors focus:border-primary/50"
             />
           ) : null}
@@ -915,7 +968,7 @@ function RouteDetailContent({
           >
             {visibleSteps.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-                ბრძანება ვერ მოიძებნა
+                {t("commandNotFound")}
               </p>
             ) : (
               visibleSteps.map(({ step, index }) => (
@@ -937,7 +990,7 @@ function RouteDetailContent({
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-5 wrap-break-word">
-                        {stepVoice(step, index)}
+                        {voiceForStep(step, index)}
                       </p>
                     </div>
                   </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   ChevronDown,
   ChevronLeft,
@@ -50,7 +51,9 @@ import {
   usePublicRoutes,
   useToggleRouteSave,
 } from "@/features/routes/hooks/routes";
+import { formatRouteCityLabel } from "@/features/routes/lib/route-i18n";
 import { humanizeApiError } from "@/lib/api-errors";
+import { useLocale } from "next-intl";
 import { searchParams } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
 
@@ -83,6 +86,8 @@ function buildPageNumbers(current: number, totalPages: number) {
 }
 
 export function PublicRoutesPage() {
+  const appLocale = useLocale();
+  const t = useTranslations("marshrutebi");
   const [cityPopoverOpen, setCityPopoverOpen] = useState(false);
   const [citySearch, setCitySearch] = useState("");
   const [query, setQuery] = useQueryState(
@@ -140,7 +145,9 @@ export function PublicRoutesPage() {
       .filter((cityName) => cityName.toLowerCase().includes(q))
       .sort((a, b) => a.localeCompare(b, "ka", { sensitivity: "base" }));
   }, [cities, citySearch]);
-  const cityLabel = city || "ყველა ქალაქი";
+  const cityLabel = city
+    ? (formatRouteCityLabel(city, appLocale) ?? city)
+    : t("allCities");
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, totalPages);
   const rangeStart = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
@@ -180,14 +187,13 @@ export function PublicRoutesPage() {
         <div className="relative z-10 mx-auto flex w-full max-w-container flex-1 flex-col space-y-8">
           <div className="mx-auto max-w-2xl space-y-4 text-center">
             <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
-              კატალოგი
+              {t("catalog")}
             </p>
             <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-              მარშრუტები
+              {t("title")}
             </h1>
             <p className="text-base text-muted-foreground">
-              ყველა გამოქვეყნებული სისტემური მარშრუტი ერთ ადგილას. აირჩიე
-              მარშრუტი და დაიწყე ნავიგაცია.
+              {t("lead")}
             </p>
           </div>
 
@@ -205,21 +211,21 @@ export function PublicRoutesPage() {
                     <FieldGroup>
                       <Field>
                         <FieldLabel htmlFor="route-search" className="sr-only">
-                          ძებნა
+                          {t("search")}
                         </FieldLabel>
                         <FieldContent>
                           <div className="relative">
                             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-primary/80" />
                             <Input
                               id="route-search"
-                              placeholder="ძებნა სათაურით, ქალაქით, აღწერით ან ავტორით..."
+                              placeholder={t("searchPlaceholder")}
                               className="h-12 rounded-xl border-white/10 bg-surface-lowest/90 pl-11 pr-10 shadow-none transition-[border-color,box-shadow] focus-visible:border-primary/50 focus-visible:ring-primary/20"
                               {...form.register("q")}
                             />
                             {searchInput.trim() ? (
                               <button
                                 type="button"
-                                aria-label="ძებნის გასუფთავება"
+                                aria-label={t("clearSearch")}
                                 className="absolute top-1/2 right-2.5 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/8 hover:text-foreground"
                                 onClick={() => {
                                   form.setValue("q", "", {
@@ -284,7 +290,7 @@ export function PublicRoutesPage() {
                               htmlFor="city-search"
                               className="sr-only"
                             >
-                              ქალაქის ძებნა
+                              {t("citySearch")}
                             </FieldLabel>
                             <FieldContent>
                               <div className="relative">
@@ -295,7 +301,7 @@ export function PublicRoutesPage() {
                                   onChange={(event) =>
                                     setCitySearch(event.target.value)
                                   }
-                                  placeholder="ქალაქის ძებნა..."
+                                  placeholder={t("citySearchPlaceholder")}
                                   className="h-9 rounded-lg border-white/10 bg-surface-lowest pl-8 text-sm shadow-none"
                                 />
                               </div>
@@ -314,11 +320,11 @@ export function PublicRoutesPage() {
                             )}
                           >
                             <MapPin className="size-4 shrink-0 opacity-70" />
-                            ყველა ქალაქი
+                            {t("allCities")}
                           </button>
                           {filteredCities.length === 0 ? (
                             <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-                              ქალაქი ვერ მოიძებნა
+                              {t("cityNotFound")}
                             </p>
                           ) : (
                             filteredCities.map((cityName) => {
@@ -349,7 +355,7 @@ export function PublicRoutesPage() {
                         type="button"
                         variant="outline"
                         size="icon"
-                        aria-label="ქალაქის გასუფთავება"
+                        aria-label={t("clearCity")}
                         className="size-12 shrink-0 cursor-pointer rounded-xl border-primary/25 bg-primary/8 text-primary shadow-none hover:bg-primary/15"
                         onClick={() => updateCity(null)}
                       >
@@ -369,7 +375,7 @@ export function PublicRoutesPage() {
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-70" />
                   <span className="relative inline-flex size-2 rounded-full bg-primary" />
                 </span>
-                მარშრუტები იტვირთება
+                {t("loading")}
                 {city ? ` · ${city}` : ""}
               </div>
               <div className="h-1 w-full overflow-hidden rounded-full bg-white/8">
@@ -384,13 +390,16 @@ export function PublicRoutesPage() {
                   <span className="font-medium text-foreground">
                     {rangeStart}–{rangeEnd}
                   </span>
-                  <span className="text-muted-foreground"> / {total} მარშრუტი</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    / {total} {t("routeCount")}
+                  </span>
                 </span>
               </span>
               {city ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
                   <MapPin className="size-3.5" />
-                  {city}
+                  {formatRouteCityLabel(city, appLocale) ?? city}
                 </span>
               ) : null}
             </div>
@@ -408,7 +417,7 @@ export function PublicRoutesPage() {
                   <ServerCrash className="size-6" />
                 </EmptyMedia>
                 <EmptyTitle className="text-lg font-bold tracking-tight">
-                  მონაცემების ჩატვირთვა ვერ მოხერხდა
+                  {t("loadError")}
                 </EmptyTitle>
                 <EmptyDescription className="max-w-md">
                   {humanizeApiError(error)}
@@ -424,7 +433,7 @@ export function PublicRoutesPage() {
                 <RefreshCw
                   className={cn("size-4", isFetching && "animate-spin")}
                 />
-                ხელახლა ცდა
+                {t("retry")}
               </Button>
             </Empty>
           ) : routes.length === 0 ? (
@@ -433,11 +442,11 @@ export function PublicRoutesPage() {
                 <EmptyMedia variant="icon">
                   <Map />
                 </EmptyMedia>
-                <EmptyTitle>მარშრუტი არ მოიძებნა</EmptyTitle>
+                <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
                 <EmptyDescription>
                   {searchInput.trim() || city
-                    ? "სცადე სხვა საძიებო სიტყვა ან ქალაქი."
-                    : "გამოქვეყნებული მარშრუტები ჯერ არ არის."}
+                    ? t("emptyFiltered")
+                    : t("emptyNone")}
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -468,7 +477,7 @@ export function PublicRoutesPage() {
                         onClick={() => void setPage(Math.max(1, safePage - 1))}
                       >
                         <ChevronLeft className="size-4" />
-                        <span className="hidden sm:inline">წინა</span>
+                        <span className="hidden sm:inline">{t("prev")}</span>
                       </Button>
                     </PaginationItem>
 
@@ -508,7 +517,7 @@ export function PublicRoutesPage() {
                           void setPage(Math.min(totalPages, safePage + 1))
                         }
                       >
-                        <span className="hidden sm:inline">შემდეგი</span>
+                        <span className="hidden sm:inline">{t("next")}</span>
                         <ChevronRight className="size-4" />
                       </Button>
                     </PaginationItem>
