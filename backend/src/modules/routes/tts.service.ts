@@ -7,6 +7,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
+import {
+  normalizeContentLocale,
+  type RouteContentLocale,
+} from './route-i18n';
 
 const MAX_TEXT_LENGTH = 500;
 const TTS_TIMEOUT_MS = 20_000;
@@ -14,12 +18,20 @@ const CACHE_LIMIT = 80;
 const TTS_RATE_WINDOW_MS = 60_000;
 const TTS_RATE_MAX = 30;
 /** Bump when the provider/model/voice changes so cached audio is regenerated. */
-const TTS_PROFILE = 'v7-prod-reliable';
+const TTS_PROFILE = 'v8-locale-ru-tr';
 
 const DEFAULT_OUTPUT_FORMAT = 'mp3_44100_128';
 
-/** Punctuation + spacing so TTS does not run words together. */
-function prepareNavigationVoiceText(raw: string): string {
+function finalizeNavPhrase(text: string): string {
+  let out = text.replace(/\.{2,}/g, '.').replace(/\.\s*\./g, '.');
+  if (!/[.!?]$/.test(out)) {
+    out = `${out}.`;
+  }
+  return out;
+}
+
+/** Punctuation + spacing so Georgian TTS does not run words together. */
+function prepareKaNavigationVoiceText(raw: string): string {
   let text = raw.trim().replace(/\s+/g, ' ');
   text = text.replace(/(\d+)\s*(მეტრ)/giu, '$1 $2');
   text = text.replace(/(\d+)\s*(მეტრში|სმ|კმ)/giu, '$1 $2');
@@ -27,12 +39,39 @@ function prepareNavigationVoiceText(raw: string): string {
     /\s+(მოუხვიეთ|გადადით|გაგრძელებით|გთხოვთ|მალე|შემდეგ|პირდაპირ)/giu,
     '. $1',
   );
-  text = text.replace(/\.{2,}/g, '.');
-  text = text.replace(/\.\s*\./g, '.');
-  if (!/[.!?]$/.test(text)) {
-    text = `${text}.`;
+  return finalizeNavPhrase(text);
+}
+
+function prepareLatinNavigationVoiceText(raw: string): string {
+  const text = raw.trim().replace(/\s+/g, ' ');
+  return finalizeNavPhrase(text);
+}
+
+function prepareNavigationVoiceText(
+  raw: string,
+  locale: RouteContentLocale,
+): string {
+  if (locale === 'ka') return prepareKaNavigationVoiceText(raw);
+  return prepareLatinNavigationVoiceText(raw);
+}
+
+function resolveElevenLabsVoiceId(locale: RouteContentLocale): string | null {
+  if (locale === 'ru') {
+    return (
+      process.env.ELEVENLABS_VOICE_ID_RU?.trim() ||
+      process.env.RU_VOICE_ID?.trim() ||
+      process.env.ELEVENLABS_VOICE_ID?.trim() ||
+      null
+    );
   }
-  return text;
+  if (locale === 'tr') {
+    return (
+      process.env.ELEVENLABS_VOICE_ID_TR?.trim() ||
+      process.env.ELEVENLABS_VOICE_ID?.trim() ||
+      null
+    );
+  }
+  return process.env.ELEVENLABS_VOICE_ID?.trim() || null;
 }
 
 type ElevenLabsBody = {
@@ -50,9 +89,14 @@ export class TtsService {
     { count: number; resetAt: number }
   >();
 
-  async synthesize(userId: string, text: string): Promise<Buffer> {
+  async synthesize(
+    userId: string,
+    text: string,
+    localeInput?: string,
+  ): Promise<Buffer> {
     this.assertRateLimit(userId);
-    const normalized = prepareNavigationVoiceText(text);
+    const locale = normalizeContentLocale(localeInput);
+    const normalized = prepareNavigationVoiceText(text, locale);
     if (!normalized) {
       throw new BadRequestException('ტექსტი ცარიელია');
     }
@@ -61,13 +105,13 @@ export class TtsService {
     }
 
     const key = createHash('sha1')
-      .update(`${TTS_PROFILE}:${normalized}`)
+      .update(`${TTS_PROFILE}:${locale}:${normalized}`)
       .digest('hex');
     const cached = this.cache.get(key);
     if (cached) return cached;
 
     const elevenLabsKey = process.env.ELEVENLABS_API_KEY?.trim();
-    const elevenLabsVoiceId = process.env.ELEVENLABS_VOICE_ID?.trim();
+    const elevenLabsVoiceId = resolveElevenLabsVoiceId(locale);
     if (!elevenLabsKey || !elevenLabsVoiceId) {
       throw new ServiceUnavailableException(
         'ElevenLabs TTS კონფიგურირებული არ არის (Fly: ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID).',

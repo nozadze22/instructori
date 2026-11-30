@@ -48,7 +48,6 @@ import {
 } from "@/components/ui/input-group";
 import { useExamCities } from "@/features/routes/hooks/routes";
 import { useTurnstileSubmit } from "@/hooks/use-turnstile-submit";
-import { APP_BRAND_NAME_LATIN } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
 // const SOCIAL_PROOF_IMAGES = [

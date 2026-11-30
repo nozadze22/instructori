@@ -28,6 +28,10 @@ import {
   findUpcomingStep,
   type PathPoint,
 } from './navigation-geometry';
+import {
+  normalizeContentLocale,
+  resolveStepVoiceText,
+} from './route-i18n';
 import { RedisService } from '../../redis/redis.service';
 import { NotificationClientService } from '../notification-client/notification-client.service';
 import type {
@@ -57,6 +61,7 @@ const routeListSelect = {
   city: true,
   sourceKey: true,
   sourceUrl: true,
+  i18n: true,
   visibility: true,
   isPublished: true,
   createdById: true,
@@ -821,6 +826,7 @@ export class RoutesService {
       };
     }
 
+    const contentLocale = normalizeContentLocale(dto.locale);
     const floorMeters = dto.distanceAlongMeters ?? 0;
     const upcoming = findUpcomingStep(currentPoint, path, route.steps, {
       floorMeters,
@@ -839,11 +845,12 @@ export class RoutesService {
       followCamera: true,
       speak: Boolean(nextStep),
       addPin: false,
+      contentLocale,
       nextInstruction: nextStep
         ? {
             stepId: nextStep.id,
             action: nextStep.action,
-            voiceText: nextStep.voiceText ?? null,
+            voiceText: resolveStepVoiceText(nextStep, contentLocale),
           }
         : null,
     };

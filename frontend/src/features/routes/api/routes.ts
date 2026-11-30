@@ -20,6 +20,7 @@ export type RouteStep = {
   action: RouteAction;
   distanceBeforeVoice: number;
   voiceText: string | null;
+  i18n?: Record<string, { voiceText?: string }> | null;
   audioUrl: string | null;
   createdAt: string;
   updatedAt: string;
@@ -39,6 +40,7 @@ export type Route = {
   city: string | null;
   sourceKey?: string | null;
   sourceUrl?: string | null;
+  i18n?: Record<string, { title?: string; description?: string }> | null;
   path: PathPoint[] | [number, number][];
   visibility: RouteVisibility;
   isPublished: boolean;
@@ -89,6 +91,7 @@ export type NavigationTickInput = {
   distanceAlongMeters?: number;
   onRouteThresholdMeters?: number;
   movingSpeedThresholdKmh?: number;
+  locale?: "ka" | "ru" | "tr";
 };
 
 export type NavigationTickResult = {

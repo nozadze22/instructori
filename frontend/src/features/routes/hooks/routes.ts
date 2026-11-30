@@ -54,6 +54,7 @@ export function usePublicRoute(id: string, options?: { enabled?: boolean }) {
     queryFn: () => getPublicRoute(id),
     enabled: (options?.enabled ?? true) && Boolean(id),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 }
 

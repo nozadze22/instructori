@@ -22,7 +22,11 @@ export class RoutesTtsController {
   @Header('Content-Type', 'audio/mpeg')
   @Header('Cache-Control', 'private, max-age=3600')
   async speak(@CurrentUser() user: AuthUser, @Body() dto: RouteTtsDto) {
-    const audio = await this.ttsService.synthesize(user.userId, dto.text);
+    const audio = await this.ttsService.synthesize(
+      user.userId,
+      dto.text,
+      dto.locale,
+    );
     return new StreamableFile(audio, {
       type: 'audio/mpeg',
       disposition: 'inline',

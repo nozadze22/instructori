@@ -29,6 +29,7 @@
     "clone:to-dev": "tsx scripts/clone-database.mjs --to-dev",
     "seed:demo-route": "node scripts/seed-demo-route.mjs",
     "seed:batumi-routes": "node scripts/seed-batumi-routes.mjs",
+    "seed:batumi-i18n": "node scripts/seed-batumi-route-i18n.mjs",
     "test:voice-drive": "node scripts/test-route-voice-drive.mjs",
     "test:voice-drive:all": "node scripts/test-route-voice-drive.mjs --all",
     "test:voice-drive:db": "tsx scripts/test-route-voice-drive.mjs --db",

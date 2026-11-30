@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   BadgeCheck,
   CheckCircle2,
@@ -33,69 +34,29 @@ import { cn } from "@/lib/utils";
 
 const HERO_IMAGE = "/hero-city-exam-nav.jpg";
 
-const stats = [
-  { value: "15K+", label: "აქტიური სტუდენტი" },
-  { value: "98%", label: "წარმატების მაჩვენებელი" },
-  { value: "250+", label: "სიმულირებული მარშრუტი" },
-  { value: "12", label: "გლობალური ცენტრი" },
-];
-
-const plans = [
-  {
-    tier: "სრული პაკეტი",
-    name: "რუკის სერვისი",
-    price: "70 ₾",
-    featured: true,
-    available: true,
-    features: [
-      "ულიმიტო მარშრუტები",
-      "ინტერაქტიული რუკა და ნავიგაცია",
-      "მარშრუტის რედაქტორი და სიმულაცია",
-      "რუკაში შემავალი ყველა ფუნქცია",
-    ],
-    cta: "დაიწყე",
-  },
-  {
-    tier: "სტანდარტი",
-    name: "რუკა + ანალიტიკა",
-    price: "100 ₾",
-    featured: false,
-    available: false,
-    features: [
-      "ულიმიტო მარშრუტები",
-      "ინტერაქტიული რუკა და ნავიგაცია",
-      "მარშრუტის რედაქტორი და სიმულაცია",
-      "რუკაში შემავალი ყველა ფუნქცია",
-      "შეცდომების ჩანაწერები (Note)",
-      "დიაგრამები და სტატისტიკა",
-    ],
-    cta: "მალე",
-  },
-  {
-    tier: "პრემიუმ",
-    name: "პროფილი და კატალოგი",
-    price: "150 ₾",
-    featured: false,
-    available: false,
-    features: [
-      "ულიმიტო მარშრუტები",
-      "ინტერაქტიული რუკა და ნავიგაცია",
-      "მარშრუტის რედაქტორი და სიმულაცია",
-      "რუკაში შემავალი ყველა ფუნქცია",
-      "შეცდომების ჩანაწერები (Note)",
-      "დიაგრამები და სტატისტიკა",
-      "შეფასებები მომხმარებლებისგან",
-      "გამოჩენა კატალოგში",
-      "3 საკუთარი რუკა პროფილზე",
-    ],
-    cta: "მალე",
-  },
+const PLAN_DEFS = [
+  { id: "full" as const, price: "70 ₾", featured: true, available: true },
+  { id: "standard" as const, price: "100 ₾", featured: false, available: false },
+  { id: "premium" as const, price: "150 ₾", featured: false, available: false },
 ];
 
 export function Home() {
   const router = useRouter();
   const { data: me, isSuccess } = useGetMe();
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const t = useTranslations("home");
+
+  const plans = useMemo(
+    () =>
+      PLAN_DEFS.map((def) => ({
+        ...def,
+        tier: t(`plans.${def.id}.tier`),
+        name: t(`plans.${def.id}.name`),
+        features: t.raw(`plans.${def.id}.features`) as string[],
+        cta: def.available ? t("ctaStart") : t("soon"),
+      })),
+    [t],
+  );
 
   useEffect(() => {
     if (isSuccess && me) {
@@ -116,18 +77,16 @@ export function Home() {
               className="h-auto gap-2 rounded-full border-primary/20 bg-primary/10 px-4 py-1 text-primary tracking-widest uppercase"
             >
               <BadgeCheck className="size-4!" />
-              კორპორატიული დონის სისტემა
+              {t("heroBadge")}
             </Badge>
 
             <h1 className="text-glow text-4xl leading-tight font-extrabold tracking-tighter md:text-5xl lg:text-[48px] lg:leading-[56px]">
-              დაეუფლე გზას{" "}
-              <span className="text-primary">სიზუსტით.</span>
+              {t("heroTitle")}{" "}
+              <span className="text-primary">{t("heroTitleAccent")}</span>
             </h1>
 
             <p className="mx-auto max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">
-              გამოსცადე ყველაზე მოწინავე მართვის სიმულაციის პლატფორმა,
-              შექმნილი მაღალი სტანდარტის გამოცდებისთვის. პროფესიონალური
-              ფიზიკა ხვდება ინტუიციურ სწავლას.
+              {t("heroLead")}
             </p>
 
             <div className="flex flex-col items-center justify-center gap-4 pt-4 sm:flex-row lg:justify-start">
@@ -136,7 +95,7 @@ export function Home() {
                 className="h-12 rounded-xl px-12 text-sm shadow-xl shadow-primary/20 transition-all duration-300 hover:scale-[1.02] hover:bg-primary-container"
                 onClick={() => router.push("/register")}
               >
-                დაიწყე
+                {t("ctaStart")}
               </Button>
               <Dialog open={trailerOpen} onOpenChange={setTrailerOpen}>
                 <DialogTrigger
@@ -149,7 +108,7 @@ export function Home() {
                   }
                 >
                   <PlayCircle data-icon="inline-start" />
-                  ნავიგაციის დემო
+                  {t("ctaDemo")}
                 </DialogTrigger>
                 <DialogContent
                   overlayClassName="bg-black/70 supports-backdrop-filter:backdrop-blur-sm"
@@ -157,11 +116,10 @@ export function Home() {
                 >
                   <DialogHeader className="gap-1 px-5 pt-5 pr-12 pb-3 sm:px-6">
                     <DialogTitle className="text-lg sm:text-xl">
-                      როგორ მუშაობს ნავიგაცია
+                      {t("demoTitle")}
                     </DialogTitle>
                     <DialogDescription className="text-sm sm:text-base">
-                      ცოცხალი დემო ჩვენი რუკით: მანქანა მოძრაობს ლურჯ ხაზზე და
-                      ხმა იძახის ბრძანებებს — როგორც მანქანაში.
+                      {t("demoDescription")}
                     </DialogDescription>
                   </DialogHeader>
                   <NavigationDemoPlayer
@@ -178,7 +136,7 @@ export function Home() {
             <div className="glass relative aspect-video overflow-hidden rounded-[2rem] p-1 shadow-2xl ring-1 ring-white/10 transition-transform duration-500 group-hover:-translate-y-1">
               <Image
                 src={HERO_IMAGE}
-                alt="ქალაქის გამოცდის ნავიგაცია რუკაზე"
+                alt={t("heroImageAlt")}
                 width={960}
                 height={540}
                 priority
@@ -187,10 +145,10 @@ export function Home() {
               <div className="absolute inset-0 flex items-end bg-gradient-to-t from-surface/90 via-surface/20 to-transparent p-6">
                 <div className="flex flex-col">
                   <span className="text-xs font-semibold tracking-wide text-primary uppercase">
-                    აქტიური სესია
+                    {t("heroActiveSession")}
                   </span>
                   <span className="text-xl font-semibold">
-                    ქალაქის გამოცდის ნავიგაცია
+                    {t("heroNavTitle")}
                   </span>
                 </div>
               </div>
@@ -199,12 +157,11 @@ export function Home() {
         </div>
       </section>
 
-      {/* სტატისტიკა ჯერ ტყუილია */}
       {false && (
       <section className="border-y border-white/5 bg-surface-low/30 py-8 backdrop-blur-sm">
         <div className="mx-auto max-w-container px-6">
           <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-            {stats.map((stat) => (
+            {[].map((stat: { value: string; label: string }) => (
               <div key={stat.label} className="space-y-1 text-center">
                 <h3 className="text-3xl font-extrabold text-primary md:text-[30px] md:leading-[38px]">
                   {stat.value}
@@ -230,10 +187,10 @@ export function Home() {
         <div className="relative z-10 mx-auto max-w-container">
           <div className="mb-12 space-y-4 text-center">
             <h2 className="text-2xl font-bold tracking-tight md:text-[30px] md:leading-[38px]">
-              რუკის მომსახურება
+              {t("pricingTitle")}
             </h2>
             <p className="mx-auto max-w-lg text-base text-muted-foreground">
-              აირჩიე პაკეტი — რუკიდან ანალიტიკამდე და პროფილის ხილვადობამდე.
+              {t("pricingLead")}
             </p>
           </div>
 
@@ -263,7 +220,7 @@ export function Home() {
                   <div className="flex min-h-7 items-center justify-between gap-2">
                     {plan.featured ? (
                       <Badge className="rounded-full bg-primary px-3.5 py-1 text-xs font-semibold tracking-wide text-primary-foreground shadow-md shadow-primary/35">
-                        რეკომენდებული
+                        {t("recommended")}
                       </Badge>
                     ) : (
                       <span className="text-sm font-medium tracking-wide text-muted-foreground">
@@ -275,7 +232,7 @@ export function Home() {
                         variant="outline"
                         className="rounded-full border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground"
                       >
-                        მალე
+                        {t("soon")}
                       </Badge>
                     ) : null}
                   </div>
@@ -298,7 +255,7 @@ export function Home() {
                         {plan.price}
                       </span>
                       <span className="text-sm font-medium text-muted-foreground">
-                        / თვე
+                        {t("perMonth")}
                       </span>
                     </div>
                   </div>

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 
+import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import {
   appHomeForUser,
@@ -30,6 +32,7 @@ type NavbarProps = {
 export function Navbar({ className }: NavbarProps) {
   const pathname = usePathname();
   const { data: me, isLoading } = useGetMe();
+  const tNav = useTranslations("nav");
 
   const appHref = me && isAdminUser(me) ? "/admin" : null;
   const pendingInstructor = Boolean(me && isPendingInstructor(me));
@@ -57,7 +60,7 @@ export function Navbar({ className }: NavbarProps) {
             }
             className="text-xl font-semibold tracking-tight text-primary"
           >
-            ინსტრუქტორი
+            {tNav("brand")}
           </Link>
         </div>
 
@@ -75,7 +78,7 @@ export function Navbar({ className }: NavbarProps) {
                     "h-full items-center",
                   )}
                 >
-                  {link.label}
+                  {tNav(link.labelKey)}
                 </Link>
               );
             },
@@ -83,6 +86,7 @@ export function Navbar({ className }: NavbarProps) {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <LocaleSwitcher className="hidden sm:flex" />
           {pendingInstructor ? null : <NotificationsBell />}
           {pendingInstructor ? null : <ChatNavButton />}
           <PwaInstallButton

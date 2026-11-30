@@ -18,6 +18,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { EXAM_CITY_NAMES } from '../exam-cities';
+import { ROUTE_CONTENT_LOCALES } from '../route-i18n';
 
 export enum RouteVisibilityDto {
   SYSTEM = 'SYSTEM',
@@ -39,6 +40,11 @@ export class RouteTtsDto {
   @IsNotEmpty()
   @MaxLength(500)
   text!: string;
+
+  /** ka = default Georgian voice; ru / tr use ELEVENLABS_VOICE_ID_* */
+  @IsOptional()
+  @IsIn(['ka', ...ROUTE_CONTENT_LOCALES])
+  locale?: 'ka' | (typeof ROUTE_CONTENT_LOCALES)[number];
 }
 
 export class RoutePathPointDto {
@@ -297,6 +303,10 @@ export class NavigationTickDto {
   @Min(0.5)
   @Max(20)
   movingSpeedThresholdKmh?: number;
+
+  @IsOptional()
+  @IsIn(['ka', ...ROUTE_CONTENT_LOCALES])
+  locale?: 'ka' | (typeof ROUTE_CONTENT_LOCALES)[number];
 }
 
 export class RoutesListQueryDto {
