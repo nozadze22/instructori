@@ -18,6 +18,12 @@ const EXACT_API_MESSAGES: Record<string, string> = {
   unauthorized: "გთხოვთ, თავიდან შეხვიდეთ სისტემაში.",
   "user not found": "მომხმარებელი ვერ მოიძებნა.",
   "account is blocked": "ანგარიში დაბლოკილია. დახმარებისთვის დაგვიკავშირდით.",
+  "account is deactivated":
+    "ანგარიში დევაქტივირებულია. შესვლისას ხელახლა გააქტიურდება.",
+  "admin accounts cannot be deactivated":
+    "ადმინისტრატორის ანგარიშის დევაქტივაცია შეუძლებელია.",
+  "admin accounts cannot be deleted":
+    "ადმინისტრატორის ანგარიშის წაშლა შეუძლებელია.",
   "logged in on another device":
     "სესია შეწყვეტილია — სისტემაში სხვა მოწყობიდან შესვლა მოხდა.",
   "invalid refresh token": "სესიის ვადა ამოიწურა. გთხოვთ, თავიდან შეხვიდეთ.",
@@ -37,6 +43,8 @@ const EXACT_API_MESSAGES: Record<string, string> = {
     "გთხოვთ, დაადასტუროთ, რომ რობოტი არ ხართ.",
   "captcha verification failed":
     "დაცვის შემოწმება ვერ მოხერხდა. სცადე ხელახლა.",
+  "contact daily limit exceeded":
+    "დღეში მაქსიმუმ 3 შეტყობინების გაგზავნა შეიძლება. სცადე ხვალ.",
   "email verification pending":
     "ელფოსტა ჯერ არ არის დადასტურებული. გახსენი ბმული შენს ელფოსტაში.",
   "invalid or expired verification link":

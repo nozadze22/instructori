@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { publicInstructorWhere } from '../auth/user-account-visibility';
 import type { AuthUser } from '../auth/dto/auth-types';
 import { ChatClientService } from '../chat-client/chat-client.service';
 import { NotificationClientService } from '../notification-client/notification-client.service';
@@ -81,28 +82,227 @@ export class InstructorsService {
     private readonly chatClient: ChatClientService,
   ) {}
 
+  async listFeaturedTopRated(
+    limit: number,
+    options: { exposeContact: boolean },
+  ) {
+    const ranked = await this.prisma.instructorReview.groupBy({
+      by: ['instructorId'],
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+
+    ranked.sort((left, right) => {
+      const avgLeft = left._avg.rating ?? 0;
+      const avgRight = right._avg.rating ?? 0;
+      if (avgRight !== avgLeft) {
+        return avgRight - avgLeft;
+      }
+      return right._count._all - left._count._all;
+    });
+
+    const topIds = ranked.slice(0, limit).map((row) => row.instructorId);
+    if (topIds.length === 0) {
+      return [];
+    }
+
+    const summaryByInstructor = new Map(
+      ranked.slice(0, limit).map((row) => [
+        row.instructorId,
+        {
+          average:
+            row._avg.rating != null
+              ? Math.round(row._avg.rating * 100) / 100
+              : null,
+          count: row._count._all,
+        },
+      ]),
+    );
+
+    const instructors = await this.prisma.user.findMany({
+      where: publicInstructorWhere({ id: { in: topIds } }),
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        profile: {
+          select: {
+            avatarUrl: true,
+            phone: true,
+            city: true,
+            bio: true,
+          },
+        },
+      },
+    });
+
+    const byId = new Map(instructors.map((row) => [row.id, row]));
+
+    return topIds
+      .map((id) => {
+        const instructor = byId.get(id);
+        const summary = summaryByInstructor.get(id);
+        if (!instructor || !summary || summary.average == null) {
+          return null;
+        }
+
+        return {
+          id: instructor.id,
+          fullName: instructor.fullName,
+          avatarUrl: instructor.profile?.avatarUrl ?? null,
+          city: instructor.profile?.city ?? null,
+          bio: instructor.profile?.bio ?? null,
+          phone: options.exposeContact
+            ? (instructor.profile?.phone ?? null)
+            : null,
+          email: options.exposeContact ? instructor.email : null,
+          rating: {
+            average: summary.average,
+            count: summary.count,
+          },
+        };
+      })
+      .filter((row): row is NonNullable<typeof row> => row != null);
+  }
+
+  async listPublicCatalogPreview(
+    limit: number,
+    options: { exposeContact: boolean },
+  ) {
+    const where = publicInstructorWhere();
+
+    const [total, rows] = await this.prisma.$transaction([
+      this.prisma.user.count({ where }),
+      this.prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          createdAt: true,
+          instructorCategories: true,
+          profile: {
+            select: {
+              bio: true,
+              phone: true,
+              avatarUrl: true,
+              city: true,
+              workingHours: true,
+              hourlyRate: true,
+              packageDeal: true,
+            },
+          },
+          _count: {
+            select: {
+              students: true,
+            },
+          },
+        },
+        orderBy: { fullName: 'asc' },
+        take: limit,
+      }),
+    ]);
+
+    return {
+      items: rows.map((instructor) => ({
+        id: instructor.id,
+        fullName: instructor.fullName,
+        email: options.exposeContact ? instructor.email : null,
+        createdAt: instructor.createdAt,
+        instructorCategories: instructor.instructorCategories,
+        bio: instructor.profile?.bio ?? null,
+        phone: options.exposeContact
+          ? (instructor.profile?.phone ?? null)
+          : null,
+        avatarUrl: instructor.profile?.avatarUrl ?? null,
+        city: instructor.profile?.city ?? null,
+        workingHours: instructor.profile?.workingHours ?? null,
+        hourlyRate: instructor.profile?.hourlyRate ?? null,
+        packageDeal: instructor.profile?.packageDeal ?? null,
+        studentCount: instructor._count.students,
+      })),
+      total,
+      limit,
+    };
+  }
+
+  async getPublicProfile(
+    id: string,
+    options: { exposeContact: boolean },
+  ) {
+    const instructor = await this.prisma.user.findFirst({
+      where: publicInstructorWhere({ id }),
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        instructorCategories: true,
+        profile: {
+          select: {
+            bio: true,
+            phone: true,
+            avatarUrl: true,
+            city: true,
+            workingHours: true,
+            hourlyRate: true,
+            packageDeal: true,
+          },
+        },
+        trainingSteps: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            sortOrder: true,
+          },
+          orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }],
+        },
+        _count: {
+          select: {
+            students: true,
+          },
+        },
+      },
+    });
+
+    if (!instructor) {
+      throw new NotFoundException('Instructor not found');
+    }
+
+    return {
+      id: instructor.id,
+      fullName: instructor.fullName,
+      email: options.exposeContact ? instructor.email : null,
+      instructorCategories: instructor.instructorCategories,
+      bio: instructor.profile?.bio ?? null,
+      phone: options.exposeContact
+        ? (instructor.profile?.phone ?? null)
+        : null,
+      avatarUrl: instructor.profile?.avatarUrl ?? null,
+      city: instructor.profile?.city ?? null,
+      workingHours: instructor.profile?.workingHours ?? null,
+      hourlyRate: instructor.profile?.hourlyRate ?? null,
+      packageDeal: instructor.profile?.packageDeal ?? null,
+      studentCount: instructor._count.students,
+      trainingSteps: instructor.trainingSteps,
+    };
+  }
+
   async listActive() {
     const instructors = await this.prisma.user.findMany({
-      where: {
-        role: 'INSTRUCTOR',
-        accessStatus: 'ACTIVE',
-      },
+      where: publicInstructorWhere(),
       select: instructorSelect,
       orderBy: { fullName: 'asc' },
     });
 
     return instructors.map((instructor) =>
-      this.toInstructor(instructor, { exposeContact: false }),
+      this.toInstructor(instructor, { exposeContact: true }),
     );
   }
 
   async getActive(id: string) {
     const instructor = await this.prisma.user.findFirst({
-      where: {
-        id,
-        role: 'INSTRUCTOR',
-        accessStatus: 'ACTIVE',
-      },
+      where: publicInstructorWhere({ id }),
       select: instructorSelect,
     });
 

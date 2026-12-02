@@ -288,6 +288,8 @@ export class InstructorReviewsService {
         id: instructorId,
         role: 'INSTRUCTOR',
         accessStatus: 'ACTIVE',
+        isDeactivated: false,
+        deletedAt: null,
       },
       select: { id: true },
     });

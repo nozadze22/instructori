@@ -41,5 +41,6 @@ export function getInstructorProfileBreadcrumbs(
 export function shouldShowInstructorProfileBreadcrumbBar(
   variant: InstructorProfileVariant,
 ) {
-  return variant === "edit";
+  void variant;
+  return false;
 }

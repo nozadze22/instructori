@@ -6,6 +6,18 @@ import { ChevronDown, CircleCheck, CircleDashed } from "lucide-react";
 import type { buildInstructorProfileCompleteness } from "@/features/instructors/lib/instructor-profile-completeness";
 import { cn } from "@/lib/utils";
 
+function scrollToCompletenessTarget(href: string) {
+  if (typeof window === "undefined") return false;
+  const url = new URL(href, window.location.origin);
+  const hash = url.hash.replace(/^#/, "");
+  if (!hash || url.pathname !== window.location.pathname) return false;
+  const el = document.getElementById(hash);
+  if (!el) return false;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.history.pushState(null, "", `${url.pathname}#${hash}`);
+  return true;
+}
+
 const PROFILE_TIPS = [
   {
     q: "რა ხედავს სტუდენტი?",
@@ -49,7 +61,12 @@ export function InstructorProfileOwnerGuide({
               {item.href ? (
                 <Link
                   href={item.href}
-                  className="flex items-center gap-2 rounded-lg px-1 py-1 text-sm text-on-surface-variant transition-colors hover:text-primary"
+                  className="flex items-center gap-2 rounded-lg px-1 py-1 text-sm text-on-surface-variant transition-colors hover:bg-surface-container-high/60 hover:text-primary"
+                  onClick={(event) => {
+                    if (scrollToCompletenessTarget(item.href!)) {
+                      event.preventDefault();
+                    }
+                  }}
                 >
                   {item.done ? (
                     <CircleCheck className="size-4 shrink-0 text-emerald-400" />

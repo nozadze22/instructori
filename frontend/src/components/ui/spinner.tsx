@@ -1,10 +1,15 @@
-import { cn } from "@/lib/utils"
-import { Loader2Icon } from "lucide-react"
+import { Loading, type LoadingProps } from "@/components/shared/loading";
+import { cn } from "@/lib/utils";
 
-function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
+function Spinner({ className, size = 16, ...props }: LoadingProps) {
   return (
-    <Loader2Icon data-slot="spinner" role="status" aria-label="Loading" className={cn("size-4 animate-spin", className)} {...props} />
-  )
+    <Loading
+      data-slot="spinner"
+      size={size}
+      className={cn(className)}
+      {...props}
+    />
+  );
 }
 
-export { Spinner }
+export { Spinner };

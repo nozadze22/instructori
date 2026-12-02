@@ -4,6 +4,7 @@ import { APIProvider, useApiLoadingStatus } from "@vis.gl/react-google-maps";
 import { AlertTriangle, ExternalLink, Map } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { LoadingCenter } from "@/components/shared/loading";
 import {
   PRODUCTION_APP_ORIGINS,
   resolvePublicSiteUrl,
@@ -231,15 +232,15 @@ function MapsLoadGuard({
 
   if (status !== "LOADED") {
     return (
-      <div
+      <LoadingCenter
         className={
           compact
-            ? "flex h-full min-h-0 items-center justify-center bg-surface-lowest text-sm text-muted-foreground"
-            : "flex h-[min(72vh,720px)] min-h-[520px] items-center justify-center bg-surface-lowest text-sm text-muted-foreground"
+            ? "h-full min-h-0 bg-surface-lowest text-sm"
+            : "h-[min(72vh,720px)] min-h-[520px] bg-surface-lowest text-sm"
         }
-      >
-        {tCommon("mapLoading")}
-      </div>
+        size={36}
+        message={tCommon("mapLoading")}
+      />
     );
   }
 

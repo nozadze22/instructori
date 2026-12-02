@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 
+import { LoadingFallback } from "@/components/shared/loading";
 import { buttonVariants } from "@/components/ui/button";
 import { useDrivingSession } from "@/features/driving-practice/hooks/driving-sessions";
 import { fallbackCategoryMeta } from "@/features/driving-practice/lib/mistake-types";
@@ -61,11 +62,7 @@ export function PracticeSummaryPage({ sessionId }: PracticeSummaryPageProps) {
   );
 
   if (isLoading || !session) {
-    return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        იტვირთება...
-      </p>
-    );
+    return <LoadingFallback />;
   }
 
   return (

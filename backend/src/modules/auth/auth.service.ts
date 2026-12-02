@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -35,6 +36,7 @@ import {
   type StudentPendingPayload,
 } from './pending-registration.service';
 import { refreshTokens } from './refresh-tokens';
+import { authenticatableUserWhere } from './user-account-visibility';
 
 type AccessJwtPayload = {
   sub: string;
@@ -278,8 +280,8 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const email = dto.email.trim().toLowerCase();
-    const user = await this.prisma.user.findUnique({
-      where: { email },
+    const user = await this.prisma.user.findFirst({
+      where: { email, ...authenticatableUserWhere() },
       select: {
         id: true,
         email: true,
@@ -288,6 +290,7 @@ export class AuthService {
         accessStatus: true,
         accessSource: true,
         passwordHash: true,
+        isDeactivated: true,
       },
     });
     if (!user) {
@@ -302,6 +305,13 @@ export class AuthService {
 
     if (user.accessStatus === 'BLOCKED') {
       throw new UnauthorizedException('Account is blocked');
+    }
+
+    if (user.isDeactivated) {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { isDeactivated: false, deactivatedAt: null },
+      });
     }
 
     return this.issueSession(this.toAuthTokenUser(user), {
@@ -328,8 +338,8 @@ export class AuthService {
       return null;
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.sub },
+    const user = await this.prisma.user.findFirst({
+      where: { id: payload.sub, ...authenticatableUserWhere() },
       select: {
         id: true,
         email: true,
@@ -338,6 +348,7 @@ export class AuthService {
         accessStatus: true,
         accessSource: true,
         sessionVersion: true,
+        isDeactivated: true,
       },
     });
 
@@ -350,6 +361,10 @@ export class AuthService {
     }
 
     if (user.accessStatus === 'BLOCKED') {
+      return null;
+    }
+
+    if (user.isDeactivated) {
       return null;
     }
 
@@ -380,6 +395,17 @@ export class AuthService {
     if (user.accessStatus === 'BLOCKED') {
       await refreshTokens(this.prisma).deleteMany({ where: { userId } });
       throw new UnauthorizedException('Account is blocked');
+    }
+
+    const flags = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { isDeactivated: true, deletedAt: true },
+    });
+    if (!flags || flags.deletedAt) {
+      throw new UnauthorizedException('User not found');
+    }
+    if (flags.isDeactivated) {
+      throw new UnauthorizedException('Account is deactivated');
     }
 
     return {
@@ -545,8 +571,8 @@ export class AuthService {
   }
 
   private async requireActiveUser(userId: string): Promise<AuthTokenUser> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, ...authenticatableUserWhere() },
       select: {
         id: true,
         email: true,
@@ -554,6 +580,7 @@ export class AuthService {
         role: true,
         accessStatus: true,
         accessSource: true,
+        isDeactivated: true,
       },
     });
     if (!user) throw new UnauthorizedException('User not found');
@@ -563,7 +590,111 @@ export class AuthService {
       throw new UnauthorizedException('Account is blocked');
     }
 
+    if (user.isDeactivated) {
+      await refreshTokens(this.prisma).deleteMany({ where: { userId } });
+      throw new UnauthorizedException('Account is deactivated');
+    }
+
     return this.toAuthTokenUser(user);
+  }
+
+  async deactivateAccount(userId: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, ...authenticatableUserWhere() },
+      select: { id: true, role: true, isDeactivated: true },
+    });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    if (user.role === 'ADMIN') {
+      throw new ForbiddenException('Admin accounts cannot be deactivated');
+    }
+
+    if (user.isDeactivated) {
+      return { ok: true, alreadyDeactivated: true as const };
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          isDeactivated: true,
+          deactivatedAt: new Date(),
+          sessionVersion: { increment: 1 },
+        },
+      });
+      await refreshTokens(tx).deleteMany({ where: { userId } });
+    });
+
+    return { ok: true };
+  }
+
+  async deleteAccount(userId: string, password: string) {
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, ...authenticatableUserWhere() },
+      select: {
+        id: true,
+        role: true,
+        passwordHash: true,
+        email: true,
+      },
+    });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+    if (user.role === 'ADMIN') {
+      throw new ForbiddenException('Admin accounts cannot be deleted');
+    }
+
+    const passwordOk = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordOk) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const unusablePasswordHash = await bcrypt.hash(
+      randomBytes(32).toString('hex'),
+      10,
+    );
+    const anonymizedEmail = `deleted.${user.id}@removed.instructori.local`;
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.updateMany({
+        where: { linkedInstructorId: userId },
+        data: { linkedInstructorId: null },
+      });
+
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          email: anonymizedEmail,
+          fullName: 'წაშლილი მომხმარებელი',
+          passwordHash: unusablePasswordHash,
+          instructorCode: null,
+          instructorCategories: [],
+          isDeactivated: true,
+          deactivatedAt: new Date(),
+          deletedAt: new Date(),
+          sessionVersion: { increment: 1 },
+        },
+      });
+
+      await tx.profile.updateMany({
+        where: { userId },
+        data: {
+          bio: null,
+          phone: null,
+          avatarUrl: null,
+          city: null,
+          workingHours: null,
+          hourlyRate: null,
+          packageDeal: null,
+        },
+      });
+
+      await refreshTokens(tx).deleteMany({ where: { userId } });
+    });
+
+    return { ok: true };
   }
 
   toAuthTokenUser(user: DbAuthUser): AuthTokenUser {

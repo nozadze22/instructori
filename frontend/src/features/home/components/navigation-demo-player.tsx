@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 
 import type { PathPoint } from "@/features/routes/lib/route-actions";
+import { LoadingCenter } from "@/components/shared/loading";
 import { cn } from "@/lib/utils";
 
 const RouteMapView = dynamic(
@@ -15,9 +16,11 @@ const RouteMapView = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full items-center justify-center bg-surface-lowest text-sm text-muted-foreground">
-        რუკა იტვირთება...
-      </div>
+      <LoadingCenter
+        className="h-full bg-surface-lowest text-sm"
+        size={32}
+        message="რუკა იტვირთება..."
+      />
     ),
   },
 );

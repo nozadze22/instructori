@@ -173,7 +173,12 @@ export class NotificationClientService implements NotificationRouteEvents {
 
   private async listActiveInstructorUserIds(): Promise<string[]> {
     const rows = await this.prisma.user.findMany({
-      where: { role: 'INSTRUCTOR', accessStatus: 'ACTIVE' },
+      where: {
+        role: 'INSTRUCTOR',
+        accessStatus: 'ACTIVE',
+        isDeactivated: false,
+        deletedAt: null,
+      },
       select: { id: true },
     });
     return rows.map((row) => row.id);

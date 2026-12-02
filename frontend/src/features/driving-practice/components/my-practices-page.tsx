@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
 
+import { LoadingCenter } from "@/components/shared/loading";
 import { useDrivingSessions } from "@/features/driving-practice/hooks/driving-sessions";
 
 function formatDate(value: string) {
@@ -32,7 +33,7 @@ export function MyPracticesPage() {
         </div>
 
         {isLoading ? (
-          <p className="text-center text-sm text-muted-foreground">იტვირთება...</p>
+          <LoadingCenter className="text-sm" size={32} message="იტვირთება..." />
         ) : sessions.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-muted-foreground">
             ჯერ არ გაქვს დასრულებული პრაქტიკა.

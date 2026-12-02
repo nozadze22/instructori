@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
+import { Loading, LoadingCenter, LoadingFallback } from "@/components/shared/loading";
 import { toast } from "sonner";
 import { toastApiError } from "@/lib/toast-api";
 
@@ -36,9 +37,11 @@ const RouteMapView = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[240px] items-center justify-center bg-surface-lowest text-sm text-muted-foreground">
-        რუკა იტვირთება...
-      </div>
+      <LoadingCenter
+        className="h-full min-h-[240px] bg-surface-lowest text-sm"
+        size={36}
+        message="რუკა იტვირთება..."
+      />
     ),
   },
 );
@@ -108,11 +111,7 @@ export function PracticeLivePage({ sessionId }: PracticeLivePageProps) {
   };
 
   if (isLoading || !session) {
-    return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        იტვირთება...
-      </p>
-    );
+    return <LoadingFallback />;
   }
 
   if (session.endedAt) {
@@ -161,7 +160,7 @@ export function PracticeLivePage({ sessionId }: PracticeLivePageProps) {
             onClick={() => void handleFinish()}
           >
             {finishSession.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loading size={16} aria-hidden />
             ) : null}
             დასრულება
           </Button>
@@ -196,7 +195,7 @@ export function PracticeLivePage({ sessionId }: PracticeLivePageProps) {
             onClick={() => setPickerOpen(true)}
           >
             {createMistake.isPending ? (
-              <Loader2 className="size-5 animate-spin" />
+              <Loading size={20} aria-hidden />
             ) : (
               <Plus className="size-5" />
             )}
@@ -222,9 +221,11 @@ export function PracticeLivePage({ sessionId }: PracticeLivePageProps) {
 
             <div className="min-h-0 overflow-y-auto overscroll-contain p-3">
               {categoriesLoading ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">
-                  კატეგორიები იტვირთება...
-                </p>
+                <LoadingCenter
+                  className="py-6 text-xs"
+                  size={28}
+                  message="კატეგორიები იტვირთება..."
+                />
               ) : categories.length === 0 ? (
                 <p className="py-6 text-center text-xs text-muted-foreground">
                   კატეგორიები ვერ მოიძებნა

@@ -2,8 +2,9 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { Loader2, Star, Trash2 } from "lucide-react";
-import { useEffect } from "react";
+import { Pencil, Star, Trash2 } from "lucide-react";
+import { Loading } from "@/components/shared/loading";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,41 @@ import {
 } from "@/features/instructors/schema/instructor-review.schema";
 import { cn } from "@/lib/utils";
 
+const reviewCardClass = cn(
+  "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm",
+  "dark:border-white/15 dark:bg-surface-container",
+);
+
+const reviewTextareaGroupClass = cn(
+  "h-auto min-h-28 items-start rounded-xl border border-slate-200/90 bg-white py-2 shadow-[inset_0_1px_2px_rgb(0_0_0_/_4%)]",
+  "ring-1 ring-slate-900/[0.04] focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15",
+  "dark:border-white/15 dark:bg-surface-container-low dark:ring-white/5",
+);
+
+function ReadonlyStars({ value }: { value: number }) {
+  return (
+    <div className="flex gap-0.5 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 dark:border-white/12 dark:bg-surface-low">
+      {Array.from({ length: 5 }).map((_, index) => {
+        const star = index + 1;
+        const active = star <= value;
+        return (
+          <Star
+            key={star}
+            className={cn(
+              "size-7",
+              active
+                ? "fill-amber-400 text-amber-400"
+                : "fill-none text-amber-400/25",
+            )}
+            aria-hidden
+          />
+        );
+      })}
+      <span className="sr-only">{value} ვარსკვლავი</span>
+    </div>
+  );
+}
+
 function InteractiveStars({
   value,
   onChange,
@@ -40,7 +76,7 @@ function InteractiveStars({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex gap-1">
+    <div className="flex gap-1 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 dark:border-white/12 dark:bg-surface-low">
       {Array.from({ length: 5 }).map((_, index) => {
         const star = index + 1;
         const active = star <= value;
@@ -85,6 +121,7 @@ export function InstructorProfileReviewForm({
   const createReview = useCreateInstructorReview(instructorId);
   const updateReview = useUpdateInstructorReview(instructorId);
   const deleteReview = useDeleteInstructorReview(instructorId);
+  const [isEditing, setIsEditing] = useState(false);
 
   const form = useForm<InstructorReviewSchema>({
     resolver: zodResolver(instructorReviewSchema),
@@ -104,7 +141,7 @@ export function InstructorProfileReviewForm({
 
   if (!isLoggedIn) {
     return (
-      <div className="rounded-xl border border-dashed border-white/10 bg-surface-container/60 p-5 text-sm text-on-surface-variant">
+      <div className="rounded-2xl border border-dashed border-slate-300/90 bg-white/90 p-5 text-sm text-on-surface-variant dark:border-white/15 dark:bg-surface-container/80">
         შეფასების დასაწერად{" "}
         <Link href="/login" className="font-semibold text-primary hover:underline">
           შედი ანგარიშში
@@ -129,6 +166,7 @@ export function InstructorProfileReviewForm({
         rating: values.rating,
         comment: comment ?? null,
       });
+      setIsEditing(false);
     } else {
       await createReview.mutateAsync({
         rating: values.rating,
@@ -137,14 +175,74 @@ export function InstructorProfileReviewForm({
     }
   };
 
+  const showReadOnly = Boolean(existingReview) && !isEditing;
+
+  if (showReadOnly && existingReview) {
+    return (
+      <div className={reviewCardClass}>
+        <h3 className="mb-1 text-base font-bold text-on-surface">
+          შენი შეფასება
+        </h3>
+        <p className="mb-4 text-xs text-on-surface-variant">
+          შეფასება გამოქვეყნებულია. ცვლილებისთვის დააჭირე „რედაქტირებას“.
+        </p>
+
+        <div className="space-y-4">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              შეფასება
+            </p>
+            <ReadonlyStars value={existingReview.rating} />
+          </div>
+
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              კომენტარი
+            </p>
+            <div className="rounded-xl border border-slate-200/90 bg-slate-50/50 px-3.5 py-3 text-sm leading-relaxed text-on-surface dark:border-white/12 dark:bg-surface-low">
+              {existingReview.comment?.trim() ? (
+                existingReview.comment
+              ) : (
+                <span className="italic text-muted-foreground">
+                  კომენტარი არ არის დატოვებული.
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button
+              type="button"
+              className="h-10 rounded-xl"
+              onClick={() => setIsEditing(true)}
+            >
+              <Pencil className="size-4" />
+              რედაქტირება
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              className="h-10 rounded-xl border-slate-200/90 bg-white dark:border-white/15"
+              onClick={() => deleteReview.mutate(existingReview.id)}
+            >
+              <Trash2 className="size-4" />
+              წაშლა
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-xl bg-surface-container p-5">
-      <h3 className="mb-1 text-sm font-bold text-on-surface">
-        {existingReview ? "შენი შეფასება" : "დაწერე შეფასება"}
+    <div className={reviewCardClass}>
+      <h3 className="mb-1 text-base font-bold text-on-surface">
+        {existingReview ? "შეფასების რედაქტირება" : "დაწერე შეფასება"}
       </h3>
       <p className="mb-4 text-xs text-on-surface-variant">
         {existingReview
-          ? "შეგიძლია განაახლო ან წაშალო შენი გამოხმაურება."
+          ? "შეცვალე ვარსკვლავები ან კომენტარი და დააჭირე „შენახვას“."
           : "შეფასება ხილული იქნება ინსტრუქტორის პროფილზე."}
       </p>
       <Form {...form}>
@@ -154,7 +252,9 @@ export function InstructorProfileReviewForm({
           noValidate
         >
           <Field data-invalid={!!form.formState.errors.rating}>
-            <FieldLabel>შეფასება</FieldLabel>
+            <FieldLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              შეფასება
+            </FieldLabel>
             <FieldContent>
               <InteractiveStars
                 value={rating}
@@ -168,16 +268,19 @@ export function InstructorProfileReviewForm({
           </Field>
 
           <Field data-invalid={!!form.formState.errors.comment}>
-            <FieldLabel htmlFor="instructor-review-comment">
+            <FieldLabel
+              htmlFor="instructor-review-comment"
+              className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
               კომენტარი (არასავალდებულო)
             </FieldLabel>
             <FieldContent>
-              <InputGroup className="h-auto min-h-28 items-start rounded-xl border-white/10 bg-surface-container-low py-2">
+              <InputGroup className={reviewTextareaGroupClass}>
                 <InputGroupTextarea
                   id="instructor-review-comment"
                   rows={4}
                   placeholder="მაგ: მოთმინებით და გასაგებად ხსნიდა..."
-                  className="min-h-24 resize-none"
+                  className="min-h-24 resize-none bg-transparent px-3"
                   {...form.register("comment")}
                 />
               </InputGroup>
@@ -193,11 +296,11 @@ export function InstructorProfileReviewForm({
             >
               {isPending ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
+                  <Loading size={16} aria-hidden />
                   ინახება...
                 </>
               ) : existingReview ? (
-                "განახლება"
+                "შენახვა"
               ) : (
                 "გამოქვეყნება"
               )}
@@ -207,11 +310,16 @@ export function InstructorProfileReviewForm({
                 type="button"
                 variant="outline"
                 disabled={isPending}
-                className="h-10 rounded-xl"
-                onClick={() => deleteReview.mutate(existingReview.id)}
+                className="h-10 rounded-xl border-slate-200/90 bg-white dark:border-white/15"
+                onClick={() => {
+                  form.reset({
+                    rating: existingReview.rating,
+                    comment: existingReview.comment ?? "",
+                  });
+                  setIsEditing(false);
+                }}
               >
-                <Trash2 className="size-4" />
-                წაშლა
+                გაუქმება
               </Button>
             ) : null}
           </div>

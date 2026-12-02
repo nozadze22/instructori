@@ -23,7 +23,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
+import { LoadingRow } from "@/components/shared/loading";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { useDashboard } from "@/features/dashboard/hooks/dashboard";
 import {
@@ -57,10 +57,11 @@ export function DashboardPage() {
 
   if (me?.role === "ADMIN" || meLoading || isLoading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-        <Spinner className="size-4" />
-        დაშბორდი იტვირთება...
-      </div>
+      <LoadingRow
+        className="py-16 text-sm"
+        size={20}
+        message="დაშბორდი იტვირთება..."
+      />
     );
   }
 
@@ -117,7 +118,11 @@ export function DashboardPage() {
         </div>
 
         {messagesLoading ? (
-          <p className="text-sm text-muted-foreground">შეტყობინებები იტვირთება...</p>
+          <LoadingRow
+            className="justify-start text-sm"
+            size={18}
+            message="შეტყობინებები იტვირთება..."
+          />
         ) : null}
         {messagesError ? (
           <p className="text-sm text-destructive">

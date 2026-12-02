@@ -9,6 +9,7 @@ import {
   useWatch,
 } from "react-hook-form";
 
+import { LoadingRow } from "@/components/shared/loading";
 import {
   InputGroup,
   InputGroupAddon,
@@ -86,7 +87,11 @@ export function MistakeNoteEntriesEditor({
       </InputGroup>
 
       {categoriesLoading ? (
-        <p className="text-sm text-muted-foreground">კატეგორიები იტვირთება...</p>
+        <LoadingRow
+          className="justify-start text-sm"
+          size={18}
+          message="კატეგორიები იტვირთება..."
+        />
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
           {filteredCategories.map((item) => (

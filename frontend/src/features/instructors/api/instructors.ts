@@ -40,6 +40,34 @@ export type InstructorMessage = {
   };
 };
 
+export type InstructorCatalogPreviewResponse = {
+  items: InstructorDirectoryItem[];
+  total: number;
+  limit: number;
+};
+
+export const INSTRUCTOR_CATALOG_PREVIEW_LIMIT = 10;
+
+export function getPublicInstructorCatalogPreview(
+  limit = INSTRUCTOR_CATALOG_PREVIEW_LIMIT,
+) {
+  return apiRequest<InstructorCatalogPreviewResponse>(
+    `/public/instructors/catalog-preview?limit=${limit}`,
+    { method: "GET" },
+  );
+}
+
+export type PublicInstructorProfile = InstructorDirectoryItem & {
+  trainingSteps: InstructorTrainingStep[];
+};
+
+export function getPublicInstructor(id: string) {
+  return apiRequest<PublicInstructorProfile>(
+    `/public/instructors/${id}`,
+    { method: "GET" },
+  );
+}
+
 export function getInstructors() {
   return apiRequest<InstructorDirectoryItem[]>("/instructors", {
     method: "GET",

@@ -14,13 +14,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ImagePlus,
-  Loader2,
   Pencil,
   Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 
+import { Loading, LoadingRow } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -50,6 +50,7 @@ type ProfileSectionShellProps = {
   badge?: string;
   children: ReactNode;
   ref?: Ref<HTMLElement>;
+  id?: string;
 };
 
 function ProfileSectionShell({
@@ -59,11 +60,13 @@ function ProfileSectionShell({
   badge,
   children,
   ref,
+  id,
 }: ProfileSectionShellProps) {
   return (
     <section
       ref={ref}
-      className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
+      id={id}
+      className="flex scroll-mt-24 flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -116,13 +119,14 @@ export function InstructorProfileFleetSection({
   return (
     <ProfileSectionShell
       ref={ref}
+      id="profile-fleet"
       icon={<Car className="size-[22px]" />}
       title="სასწავლო ავტოპარკი & სიმულატორი"
       subtitle="100% იდენტური საგამოცდო ცენტრის მანქანებთან"
       badge={countLabel}
     >
       {shouldFetchOwned && (!isNear || ownerLoading) ? (
-        <p className="text-sm text-on-surface-variant">იტვირთება...</p>
+        <LoadingRow className="text-sm text-on-surface-variant" size={18} message="იტვირთება..." />
       ) : (
         <>
           <FleetGrid vehicles={vehicles} manage={isManage} />
@@ -593,11 +597,8 @@ function AddVehiclePanel({ vehicleCount }: { vehicleCount: number }) {
   const canSubmit = Boolean(pendingFiles.length > 0 && title.trim());
 
   return (
-    <div className="relative mt-6 overflow-hidden rounded-2xl border border-white/10 bg-linear-to-br from-surface-container via-surface-container-low to-surface-container-high shadow-xl shadow-black/25">
-      <div className="pointer-events-none absolute -top-24 right-0 size-64 rounded-full bg-primary/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-16 left-1/4 size-48 rounded-full bg-primary-container/10 blur-3xl" />
-
-      <div className="relative border-b border-white/8 px-6 py-5 sm:px-8">
+    <div className="mt-8 overflow-hidden rounded-2xl border border-outline-variant/25 bg-surface-container/60 shadow-sm">
+      <div className="border-b border-outline-variant/20 px-5 py-4 sm:px-6">
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary ring-1 ring-primary/25">
             <ImagePlus className="size-6" />
@@ -618,8 +619,8 @@ function AddVehiclePanel({ vehicleCount }: { vehicleCount: number }) {
         </div>
       </div>
 
-      <div className="relative grid grid-cols-1 gap-8 px-6 py-6 sm:px-8 lg:grid-cols-[minmax(0,300px)_1fr] lg:gap-10 lg:py-8">
-        <div className="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
+      <div className="grid grid-cols-1 gap-6 px-5 py-5 sm:px-6 lg:grid-cols-[minmax(0,280px)_1fr] lg:gap-8 lg:py-6">
+        <div className="flex flex-col gap-3 lg:top-6 lg:self-start">
           <p className="text-xs font-semibold tracking-wide text-on-surface-variant uppercase">
             მთავარი ფოტო
           </p>
@@ -773,7 +774,7 @@ function AddVehiclePanel({ vehicleCount }: { vehicleCount: number }) {
           >
             {createVehicle.isPending ? (
               <>
-                <Loader2 className="size-4 animate-spin" />
+                <Loading size={16} aria-hidden />
                 იტვირთება...
               </>
             ) : (

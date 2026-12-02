@@ -109,22 +109,27 @@ export function Contact() {
         </div>
       </section>
 
-      <main className="relative px-6 pb-24">
+      <main className="relative px-6 pb-24 pt-4 md:pt-6">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-linear-to-b from-primary/5 to-transparent" />
 
         <div className="relative z-10 mx-auto max-w-container space-y-16 md:space-y-24">
-          <section className="grid grid-cols-1 gap-8">
-            <div className="glass group relative mx-auto w-full max-w-3xl overflow-hidden rounded-[2rem] border-0 p-6 shadow-[0_30px_80px_rgb(0_0_0_/_45%)] ring-1 ring-white/10 md:p-10">
+          <section className="grid grid-cols-1 gap-8 pt-8 md:pt-14">
+            <div className="glass group relative mx-auto w-full max-w-3xl overflow-hidden rounded-[2rem] border-0 p-6 pt-10 shadow-[0_30px_80px_rgb(0_0_0_/_45%)] ring-1 ring-white/10 md:p-10 md:pt-12">
               <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-primary/10 blur-3xl transition-opacity duration-500 group-hover:opacity-100" />
-              <div className="relative">
+              <div className="relative pt-2 md:pt-4">
                 <p className="mb-2 text-xs font-semibold tracking-[0.2em] text-primary uppercase">
                   შეტყობინება
                 </p>
                 <h2 className="mb-2 text-3xl font-extrabold tracking-tight text-foreground">
                   მოგვწერეთ
                 </h2>
-                <p className="mb-8 max-w-none text-sm text-muted-foreground">
+                <p className="mb-3 max-w-none text-sm text-muted-foreground">
                   შეავსეთ ფორმა და ჩვენი გუნდი დაგიკავშირდებათ სამუშაო საათებში.
+                </p>
+                <p className="mb-8 text-xs text-muted-foreground">
+                  დღეში შეგიძლია გაგზავნო მაქსიმუმ{" "}
+                  <span className="font-semibold text-foreground">3</span>{" "}
+                  შეტყობინება იმავე ელფოსტიდან.
                 </p>
                 <ContactForm />
               </div>

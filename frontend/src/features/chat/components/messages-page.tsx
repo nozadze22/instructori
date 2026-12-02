@@ -15,7 +15,6 @@ import {
   Check,
   CheckCheck,
   ChevronLeft,
-  LoaderCircle,
   Megaphone,
   MessageSquare,
   SendHorizontal,
@@ -35,6 +34,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Loading, LoadingCenter } from "@/components/shared/loading";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -420,9 +420,11 @@ export function MessagesPanel({
           </div>
           <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
             {conversationsQuery.isLoading ? (
-              <p className="px-3 py-6 text-sm text-muted-foreground">
-                იტვირთება...
-              </p>
+              <LoadingCenter
+                className="px-3 py-6 text-sm"
+                size={28}
+                message="იტვირთება..."
+              />
             ) : conversations.length === 0 ? (
               <div className="px-2 py-6">
                 <ChatEmptyState
@@ -667,9 +669,11 @@ export function MessagesPanel({
                 )}
               >
                 {messagesQuery.isLoading ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">
-                    შეტყობინებები იტვირთება...
-                  </p>
+                  <LoadingCenter
+                    className="py-8 text-sm"
+                    size={32}
+                    message="შეტყობინებები იტვირთება..."
+                  />
                 ) : messages.length === 0 ? (
                   <div className="flex h-full min-h-40 items-center justify-center py-8 sm:min-h-52">
                     <ChatEmptyState
@@ -700,7 +704,7 @@ export function MessagesPanel({
                       messagesQuery.isFetchingNextPage ? (
                         <div className="mb-2 flex justify-center py-2">
                           {messagesQuery.isFetchingNextPage ? (
-                            <LoaderCircle className="size-4 animate-spin text-muted-foreground" />
+                            <Loading size={16} />
                           ) : (
                             <button
                               type="button"
@@ -906,10 +910,7 @@ export function MessagesPanel({
                         disabled={!draft.trim() || sendMutation.isPending}
                       >
                         {sendMutation.isPending ? (
-                          <LoaderCircle
-                            className="size-4 animate-spin"
-                            aria-hidden
-                          />
+                          <Loading size={14} aria-hidden />
                         ) : (
                           <SendHorizontal className="size-4" aria-hidden />
                         )}

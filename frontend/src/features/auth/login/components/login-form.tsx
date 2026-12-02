@@ -31,6 +31,8 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const sessionReplaced =
     searchParams.get("reason") === "session_replaced";
+  const accountDeactivated =
+    searchParams.get("reason") === "deactivated";
   const { data: me, isLoading: isMeLoading, isSuccess } = useGetMe();
   const { mutate: login, isPending } = useLogin();
   const {
@@ -77,6 +79,12 @@ export function LoginForm() {
             <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100">
               ამ ანგარიშით სხვა მოწყობილობიდან შესვლა მოხდა. აქედან გამოსავალი
               სესია გაუქმდა — ხელახლა შედი, თუ აქ გინდა გაგრძელება.
+            </div>
+          ) : null}
+          {accountDeactivated ? (
+            <div className="mb-6 rounded-xl border border-primary/25 bg-primary/10 px-4 py-3 text-sm leading-6 text-primary">
+              ანგარიში დევაქტივირებული იყო. ხელახალი შესვლით ის ხელახლა
+              გააქტიურდება.
             </div>
           ) : null}
 

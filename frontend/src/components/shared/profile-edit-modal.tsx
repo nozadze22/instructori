@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import { Loading } from "@/components/shared/loading";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -92,7 +92,7 @@ export function ProfileEditModal({
             disabled={isSubmitting || submitDisabled}
           >
             {isSubmitting ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loading size={16} aria-hidden />
             ) : null}
             {submitLabel}
           </Button>

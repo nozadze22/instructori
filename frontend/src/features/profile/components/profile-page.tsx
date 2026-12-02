@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { LoadingFallback } from "@/components/shared/loading";
 import { AuthGate } from "@/features/auth/components/auth-gate";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { useGetProfile } from "@/features/profile/hooks/profile";
@@ -41,11 +42,7 @@ function ProfileContent({ variant = "instructor" }: ProfilePageProps) {
   });
 
   if (isLoading) {
-    return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        პროფილი იტვირთება...
-      </p>
-    );
+    return <LoadingFallback message="პროფილი იტვირთება..." />;
   }
 
   if (!me) return null;

@@ -2,7 +2,8 @@
 
 import type { ReactNode, Ref } from "react";
 import Image from "next/image";
-import { BadgeCheck, Loader2, Star } from "lucide-react";
+import { BadgeCheck, Star } from "lucide-react";
+import { Loading, LoadingRow } from "@/components/shared/loading";
 import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -59,12 +60,14 @@ function recommendPercent(summary: InstructorReviewSummary) {
 }
 
 function ProfileSection({
+  id,
   icon,
   title,
   subtitle,
   children,
   ref,
 }: {
+  id?: string;
   icon: ReactNode;
   title: string;
   subtitle: string;
@@ -73,8 +76,9 @@ function ProfileSection({
 }) {
   return (
     <section
+      id={id}
       ref={ref}
-      className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
+      className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8 scroll-mt-24"
     >
       <div className="flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -137,16 +141,18 @@ export function InstructorProfileReviewsSection({
 
   return (
     <ProfileSection
+      id="instructor-reviews"
       ref={ref}
       icon={<Star className="size-[22px]" />}
       title="სტუდენტების შეფასებები & გამოხმაურებები"
       subtitle={subtitle}
     >
       {!isNear || isLoading ? (
-        <p className="flex items-center gap-2 text-sm text-on-surface-variant">
-          <Loader2 className="size-4 animate-spin" />
-          იტვირთება...
-        </p>
+        <LoadingRow
+          className="justify-start text-sm text-on-surface-variant"
+          size={16}
+          message="იტვირთება..."
+        />
       ) : isError ? (
         <p className="text-sm text-destructive">
           {error instanceof Error ? error.message : "შეფასებები ვერ ჩაიტვირთა"}
@@ -218,7 +224,11 @@ export function InstructorProfileReviewsSection({
 
           {!isOwnerView && !isMeLoading ? (
             isMineLoading ? (
-              <p className="text-xs text-on-surface-variant">იტვირთება...</p>
+              <LoadingRow
+                className="justify-start text-xs text-on-surface-variant"
+                size={16}
+                message="იტვირთება..."
+              />
             ) : (
               <InstructorProfileReviewForm
                 instructorId={instructorId}
@@ -305,7 +315,7 @@ export function InstructorProfileReviewsSection({
             >
               {isFetchingNextPage ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
+                  <Loading size={16} aria-hidden />
                   იტვირთება...
                 </>
               ) : (

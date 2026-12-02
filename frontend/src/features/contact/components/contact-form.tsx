@@ -76,7 +76,7 @@ export function ContactForm() {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-6"
+        className="space-y-6 pt-2"
         noValidate
       >
         <FieldGroup className="grid! grid-cols-1 gap-5 md:grid-cols-2">

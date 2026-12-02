@@ -24,6 +24,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { LoadingFallback } from "@/components/shared/loading";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   ChartContainer,
@@ -95,9 +96,7 @@ function StudentDetailContent({ studentId }: { studentId: string }) {
 
   if (isLoading) {
     return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        სტუდენტის მონაცემები იტვირთება...
-      </p>
+      <LoadingFallback message="სტუდენტის მონაცემები იტვირთება..." />
     );
   }
 

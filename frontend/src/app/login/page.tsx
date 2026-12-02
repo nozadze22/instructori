@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { LoadingFallback } from "@/components/shared/loading";
 import { LoginForm } from "@/features/auth/login/components/login-form";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -15,11 +16,7 @@ export const metadata: Metadata = buildPageMetadata({
 export default function LoginPage() {
   return (
     <Suspense
-      fallback={
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          იტვირთება...
-        </p>
-      }
+      fallback={<LoadingFallback />}
     >
       <LoginForm />
     </Suspense>

@@ -1,9 +1,10 @@
 "use client";
 
-import { Check, Globe, Loader2 } from "lucide-react";
+import { Check, Globe } from "lucide-react";
+import { Loading } from "@/components/shared/loading";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import {
   Popover,
@@ -12,6 +13,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useBatumiLocaleAccess } from "@/hooks/use-batumi-locale-access";
 import {
   defaultLocale,
   LOCALE_COOKIE,
@@ -34,14 +36,37 @@ function setLocaleCookie(locale: AppLocale) {
   document.cookie = `${LOCALE_COOKIE}=${locale};path=/;max-age=${maxAge};samesite=lax`;
 }
 
+/** Drops RU cookie when profile city is not Batumi (pilot scope). */
+export function BatumiLocaleGuard() {
+  const locale = useLocale() as AppLocale;
+  const router = useRouter();
+  const { allowed, ready } = useBatumiLocaleAccess();
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!ready || pending || allowed || locale !== "ru") return;
+    setLocaleCookie(defaultLocale);
+    startTransition(() => {
+      router.refresh();
+    });
+  }, [allowed, locale, pending, ready, router]);
+
+  return null;
+}
+
 export function LocaleSwitcher({ className }: { className?: string }) {
   const locale = useLocale() as AppLocale;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const t = useTranslations("locale");
+  const { allowed, ready } = useBatumiLocaleAccess();
 
   const options: AppLocale[] = [defaultLocale, "ru"];
+
+  if (!ready || !allowed) {
+    return null;
+  }
 
   function switchTo(next: AppLocale) {
     if (next === locale || pending) return;
@@ -65,7 +90,7 @@ export function LocaleSwitcher({ className }: { className?: string }) {
         )}
       >
         {pending ? (
-          <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
+          <Loading size={16} />
         ) : (
           <Globe className="size-4 shrink-0 text-primary" aria-hidden />
         )}

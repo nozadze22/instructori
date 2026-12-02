@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useQueryState } from "nuqs";
-import { Bell, CheckCheck, Loader2 } from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
+import { Loading } from "@/components/shared/loading";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -154,7 +155,7 @@ function NotificationsPageContent() {
 
         {isLoading ? (
           <div className="flex justify-center py-16 text-muted-foreground">
-            <Loader2 className="size-6 animate-spin" />
+            <Loading size={24} />
           </div>
         ) : null}
 
@@ -219,7 +220,7 @@ function NotificationsPageContent() {
 
         {isFetchingNextPage ? (
           <div className="flex justify-center border-t border-border/60 py-4 text-muted-foreground">
-            <Loader2 className="size-5 animate-spin" />
+            <Loading size={20} />
           </div>
         ) : null}
 

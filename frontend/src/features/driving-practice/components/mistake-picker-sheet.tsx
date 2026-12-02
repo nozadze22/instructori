@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
+import { LoadingCenter } from "@/components/shared/loading";
 import {
   InputGroup,
   InputGroupAddon,
@@ -88,9 +89,11 @@ export function MistakePickerSheet({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
           {loading ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              იტვირთება...
-            </p>
+            <LoadingCenter
+              className="py-8 text-sm"
+              size={28}
+              message="იტვირთება..."
+            />
           ) : filtered.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {categories.length === 0

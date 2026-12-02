@@ -9,6 +9,7 @@ import type {
 } from "@/features/auth/login/api/login";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { SessionReplacedError } from "@/lib/api";
+import { LoadingFallback } from "@/components/shared/loading";
 import { FORBIDDEN_PATH, forbiddenPath } from "@/lib/route-access";
 
 type AuthGateProps = {
@@ -78,11 +79,7 @@ export function AuthGate({
   ]);
 
   if (isLoading || !allowed) {
-    return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        იტვირთება...
-      </p>
-    );
+    return <LoadingFallback />;
   }
 
   return <>{children}</>;

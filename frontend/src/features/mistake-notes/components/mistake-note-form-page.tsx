@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { Loading, LoadingFallback } from "@/components/shared/loading";
 import {
   useMistakeCategories,
   useMistakeSeverities,
@@ -130,10 +130,7 @@ function MistakeNoteFormContent({ noteId }: MistakeNoteFormPageProps) {
 
   if (isEdit && (noteLoading || (categoriesLoading && !note))) {
     return (
-      <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-        <Spinner className="size-4" />
-        ჩანაწერი იტვირთება...
-      </div>
+      <LoadingFallback message="ჩანაწერი იტვირთება..." />
     );
   }
 
@@ -340,7 +337,7 @@ function MistakeNoteFormContent({ noteId }: MistakeNoteFormPageProps) {
                 >
                   {isPending ? (
                     <>
-                      <Spinner className="size-4" />
+                      <Loading size={16} aria-hidden />
                       ინახება...
                     </>
                   ) : isEdit ? (
