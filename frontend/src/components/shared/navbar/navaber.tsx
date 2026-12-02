@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { Loading } from "@/components/shared/loading";
 import { LocaleSwitcher } from "@/components/shared/locale-switcher";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import {
@@ -97,7 +98,7 @@ export function Navbar({ className }: NavbarProps) {
           />
           <PwaInstallButton className="hidden sm:inline-flex" />
           {isLoading ? (
-            <div className="size-8 animate-pulse rounded-full bg-white/10" />
+            <Loading size={28} aria-label="იტვირთება" />
           ) : me ? (
             <NavbarUserMenu user={me} />
           ) : (

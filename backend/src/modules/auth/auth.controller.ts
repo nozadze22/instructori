@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Patch,
   Post,
   Req,
@@ -34,6 +35,7 @@ import type { EmailVerificationPendingResponse } from './dto/registration-result
 import type { AuthSession } from './auth.service';
 import { TurnstileService } from '../../lib/turnstile/turnstile.service';
 import { AuthService } from './auth.service';
+import { DeleteAccountDto } from './dto/account.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -143,6 +145,31 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ) {
     return this.auth.changePassword(user.userId, dto);
+  }
+
+  @Post('account/deactivate')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async deactivateAccount(
+    @CurrentUser() user: AuthUser,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.auth.deactivateAccount(user.userId);
+    clearAuthCookies(res);
+    return result;
+  }
+
+  @Post('account/delete')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  async deleteAccount(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DeleteAccountDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.auth.deleteAccount(user.userId, dto.password);
+    clearAuthCookies(res);
+    return result;
   }
 
   @Get('admin-only')

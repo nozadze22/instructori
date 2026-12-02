@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { BadgeCheck, Camera, Pencil, Plus, Trash2 } from "lucide-react";
+import { LoadingRow } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,7 +38,8 @@ export function InstructorCertificatesSection({
   return (
     <section
       ref={ref}
-      className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
+      id="profile-certificates"
+      className="flex scroll-mt-24 flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -58,7 +60,9 @@ export function InstructorCertificatesSection({
         </span>
       </div>
 
-      {shouldFetchOwned && (!isNear || isLoading) ? <p>იტვირთება...</p> : null}
+      {shouldFetchOwned && (!isNear || isLoading) ? (
+        <LoadingRow className="justify-start" size={18} message="იტვირთება..." />
+      ) : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {!(shouldFetchOwned && (!isNear || isLoading)) &&
           certificates.map((certificate) => (

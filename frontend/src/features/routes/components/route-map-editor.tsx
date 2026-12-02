@@ -11,7 +11,6 @@ import {
 import {
   CheckCircle2,
   Eraser,
-  Loader2,
   MapPinned,
   MousePointerClick,
   Route,
@@ -19,6 +18,7 @@ import {
   Undo2,
 } from "lucide-react";
 
+import { Loading } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { GoogleMapsProvider } from "@/features/routes/components/google-maps-provider";
 import { RouteMapSvgFallback } from "@/features/routes/components/route-map-svg-fallback";
@@ -389,7 +389,7 @@ function RouteMapEditorInner({
                   onClick={() => void calculateRoute(waypoints)}
                 >
                   {building ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <Loading size={16} aria-hidden />
                   ) : (
                     <Route className="size-4" />
                   )}

@@ -1,21 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import {
   ChevronDown,
+  MessageSquare,
   ShieldCheck,
   Camera,
   Copy,
-  Loader2,
   Sparkles,
+  Star,
   UserRound,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "@/components/shared/image-upload";
+import { Loading } from "@/components/shared/loading";
 import type { ImageUploadChangePayload } from "@/components/shared/image-upload";
 import type { InstructorDirectoryItem } from "@/features/instructors/api/instructors";
 import { InstructorProfileContactCenter } from "@/features/instructors/components/instructor-profile-contact-center";
@@ -28,12 +29,14 @@ import { InstructorCertificatesSection } from "@/features/instructors/components
 import { InstructorProfileReviewsSection } from "@/features/instructors/components/instructor-profile-reviews-section";
 import { InstructorProfileOwnerGuide } from "@/features/instructors/components/instructor-profile-owner-guide";
 import { InstructorProfileBreadcrumbs } from "@/features/instructors/components/instructor-profile-breadcrumbs";
+import { InstructorProfileEditHeader } from "@/features/instructors/components/instructor-profile-edit-header";
 import { InstructorProfilePreviewHeader } from "@/features/instructors/components/instructor-profile-preview-header";
 import { InstructorProfileHeroOwner } from "@/features/instructors/components/instructor-profile-hero-owner";
 import {
   getInstructorProfileBreadcrumbs,
   shouldShowInstructorProfileBreadcrumbBar,
 } from "@/features/instructors/lib/instructor-profile-breadcrumbs";
+import { ProfileAccountSettingsCard } from "@/features/profile/components/profile-account-settings-card";
 import { getInstructorProfileCompleteness } from "@/features/instructors/lib/instructor-profile-completeness";
 import { InstructorMetaBadgeIcon } from "@/features/instructors/components/instructor-meta-badge-icon";
 import { cn } from "@/lib/utils";
@@ -98,23 +101,32 @@ export function InstructorProfileDetail({
   const displayCity = instructor.city?.trim() || null;
 
   const heroTagline = useMemo(() => {
+    if (isOwnerView) {
+      const bioLine = instructor.bio?.trim().split(/\n/)[0]?.trim();
+      if (bioLine) {
+        return bioLine.length > 140 ? `${bioLine.slice(0, 137)}…` : bioLine;
+      }
+      if (!categoryLabel && !displayCity) {
+        return "დაამატე კატეგორია და ქალაქი — ღილაკი „რედაქტირება“.";
+      }
+      return "სტუდენტები ხედავენ ამ ინფორმაციას შენს საჯარო პროფილზე.";
+    }
     const parts: string[] = [];
     if (categoryLabel) parts.push(categoryLabel);
     if (displayCity) parts.push(displayCity);
     if (parts.length > 0) return parts.join(" • ");
-    if (isOwnerView) return "დაამატე კატეგორია და ქალაქი რედაქტირებიდან";
     return mock.tagline;
-  }, [categoryLabel, displayCity, isOwnerView]);
+  }, [categoryLabel, displayCity, instructor.bio, isOwnerView]);
 
   const heroMetaBadges = useMemo(() => {
     const badges: { icon: string; label: string }[] = [];
-    if (categoryLabel) {
+    if (categoryLabel && !isOwnerView) {
       badges.push({ icon: "car", label: categoryLabel });
     }
-    if (displayCity) {
+    if (displayCity && !isOwnerView) {
       badges.push({ icon: "location", label: displayCity });
     }
-    if (instructor.phone?.trim()) {
+    if (instructor.phone?.trim() && !isOwnerView) {
       badges.push({ icon: "phone", label: instructor.phone.trim() });
     }
     if (instructor.studentCount > 0) {
@@ -138,9 +150,28 @@ export function InstructorProfileDetail({
       getInstructorProfileCompleteness(instructor, {
         hasAvatar: Boolean(avatarUrl ?? instructor.avatarUrl),
         hasInstructorCode: Boolean(instructorCode),
+        routeBase: isEdit ? "/profile/edit" : "/profile",
       }),
-    [instructor, avatarUrl, instructorCode],
+    [instructor, avatarUrl, instructorCode, isEdit],
   );
+
+  useEffect(() => {
+    if (!isOwnerView) return;
+
+    const scrollToHashTarget = () => {
+      const id = window.location.hash.replace(/^#/, "");
+      if (!id) return;
+      requestAnimationFrame(() => {
+        document
+          .getElementById(id)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    };
+
+    scrollToHashTarget();
+    window.addEventListener("hashchange", scrollToHashTarget);
+    return () => window.removeEventListener("hashchange", scrollToHashTarget);
+  }, [isOwnerView]);
 
   const ownerInitials = userInitials({
     fullName: instructor.fullName,
@@ -159,6 +190,7 @@ export function InstructorProfileDetail({
   };
 
   const showProfileSidebar = isOwnerView;
+  const isPublicStudentView = variant === "public";
 
   const breadcrumbItems = useMemo(
     () => getInstructorProfileBreadcrumbs(variant, instructor.fullName),
@@ -166,6 +198,12 @@ export function InstructorProfileDetail({
   );
 
   const showBreadcrumbBar = shouldShowInstructorProfileBreadcrumbBar(variant);
+
+  const copyInstructorCode = () => {
+    if (!instructorCode) return;
+    void navigator.clipboard.writeText(instructorCode);
+    toast.success("კოდი დაკოპირდა");
+  };
 
   return (
     <div className="flex min-w-0 w-full flex-col overflow-x-hidden pb-16">
@@ -175,15 +213,42 @@ export function InstructorProfileDetail({
         />
       ) : null}
 
+      {isEdit ? (
+        <InstructorProfileEditHeader
+          completenessPercent={profileCompleteness.percent}
+          instructorCode={instructorCode}
+          isCodePending={createCode.isPending}
+          onCopyCode={copyInstructorCode}
+          onCreateCode={() =>
+            createCode.mutate(undefined, {
+              onSuccess: ({ instructorCode: nextCode }) => {
+                setCreatedCode(nextCode);
+              },
+            })
+          }
+          onRegenerateCode={() =>
+            createCode.mutate(true, {
+              onSuccess: ({ instructorCode: nextCode }) => {
+                setCreatedCode(nextCode);
+                toast.success("ახალი კოდი შეიქმნა");
+              },
+            })
+          }
+        />
+      ) : null}
+
       {showBreadcrumbBar && breadcrumbItems ? (
         <div className="py-4">
           <InstructorProfileBreadcrumbs items={breadcrumbItems} />
         </div>
       ) : null}
 
-      {isOwnerView ? (
-        <div className="mb-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+      {isPreview ? (
+        <div className="mb-6">
+          <div
+            id="profile-instructor-code"
+            className="flex scroll-mt-24 flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3"
+          >
             <div>
               <p className="text-xs font-semibold tracking-wide text-primary uppercase">
                 შენი ინსტრუქტორის კოდი
@@ -204,10 +269,7 @@ export function InstructorProfileDetail({
                     size="icon"
                     className="rounded-lg"
                     aria-label="კოდის კოპირება"
-                    onClick={() => {
-                      void navigator.clipboard.writeText(instructorCode);
-                      toast.success("კოდი დაკოპირდა");
-                    }}
+                    onClick={copyInstructorCode}
                   >
                     <Copy className="size-4" />
                   </Button>
@@ -246,24 +308,31 @@ export function InstructorProfileDetail({
               )}
             </div>
           </div>
-          <p className="text-sm text-on-surface-variant">
-            ცვლილებები ინახება პირდაპირ — სტუდენტები ხედავენ{" "}
-            <Link href="/profile" className="font-medium text-primary hover:underline">
-              საჯარო პროფილის
-            </Link>{" "}
-            ვერსიას.
-          </p>
         </div>
       ) : null}
 
-      <section className="relative mb-8 overflow-hidden rounded-2xl bg-surface-container-low p-6 shadow-xl sm:p-8">
+      <section
+        id="profile-hero"
+        className={cn(
+          "relative mb-8 scroll-mt-24 overflow-hidden p-6 shadow-xl sm:p-8",
+          isPublicStudentView
+            ? "rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-primary/[0.08] dark:border-white/10 dark:from-surface-low dark:via-surface-low dark:to-primary/[0.1]"
+            : "rounded-2xl bg-surface-container-low",
+        )}
+      >
         <div className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-primary/10 blur-3xl" />
         <div className="pointer-events-none absolute right-1/3 -bottom-20 size-80 rounded-full bg-primary-container/10 blur-3xl" />
+        {isPublicStudentView ? (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-16 top-1/2 size-48 -translate-y-1/2 rounded-full bg-sky-400/10 blur-3xl"
+          />
+        ) : null}
 
         <div
           className={cn(
-            "relative z-10 flex min-w-0 flex-col items-start justify-between gap-8",
-            isPublicView && "lg:flex-row lg:items-center",
+            "relative z-10 flex min-w-0 flex-col items-start justify-between gap-6",
+            isPublicView && !isEdit && "lg:flex-row lg:items-center",
           )}
         >
           <div
@@ -272,7 +341,7 @@ export function InstructorProfileDetail({
               isEdit ? "w-full md:flex-row md:items-start" : "md:flex-row md:items-center",
             )}
           >
-            <div className="relative shrink-0">
+            <div id="profile-avatar" className="relative shrink-0 scroll-mt-24">
               {isEdit ? (
                 <div className="relative size-36 rounded-2xl bg-linear-to-br from-primary via-primary-container/80 to-primary/40 p-[3px] shadow-xl shadow-primary/20 sm:size-40">
                   <div className="relative size-full overflow-hidden rounded-[calc(1rem-2px)] bg-surface-container-highest ring-1 ring-white/10">
@@ -293,7 +362,7 @@ export function InstructorProfileDetail({
                     />
                     {isUploadingAvatar || isRemovingAvatar ? (
                       <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-surface-container-lowest/60 backdrop-blur-sm">
-                        <Loader2 className="size-8 animate-spin text-primary" />
+                        <Loading size={32} />
                       </div>
                     ) : null}
                   </div>
@@ -308,28 +377,53 @@ export function InstructorProfileDetail({
                 </div>
               ) : (
                 <>
-                  <div className="relative size-32 overflow-hidden rounded-2xl bg-surface-container-highest shadow-md ring-1 ring-white/10 sm:size-36">
-                    {portrait ? (
-                      <Image
-                        src={portrait}
-                        alt={instructor.fullName}
-                        fill
-                        sizes="144px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="flex size-full items-center justify-center bg-linear-to-br from-surface-container via-surface-container-high to-primary/10">
-                        <span className="text-3xl font-bold text-primary/70">
-                          {ownerInitials || (
-                            <UserRound className="size-12 opacity-50" />
-                          )}
-                        </span>
+                  {isPublicStudentView ? (
+                    <div className="relative rounded-[1.15rem] bg-gradient-to-br from-primary via-sky-400/80 to-primary/60 p-[3px] shadow-xl">
+                      <div className="relative size-32 overflow-hidden rounded-2xl bg-surface-container-highest sm:size-36">
+                        {portrait ? (
+                          <Image
+                            src={portrait}
+                            alt={instructor.fullName}
+                            fill
+                            sizes="144px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="flex size-full items-center justify-center bg-linear-to-br from-surface-container via-surface-container-high to-primary/10">
+                            <span className="text-3xl font-bold text-primary/70">
+                              {ownerInitials || (
+                                <UserRound className="size-12 opacity-50" />
+                              )}
+                            </span>
+                          </div>
+                        )}
+                        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-surface-container-lowest/80 via-transparent to-transparent" />
                       </div>
-                    )}
-                    <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-surface-container-lowest/80 via-transparent to-transparent" />
-                  </div>
+                    </div>
+                  ) : (
+                    <div className="relative size-32 overflow-hidden rounded-2xl bg-surface-container-highest shadow-md ring-1 ring-white/10 sm:size-36">
+                      {portrait ? (
+                        <Image
+                          src={portrait}
+                          alt={instructor.fullName}
+                          fill
+                          sizes="144px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex size-full items-center justify-center bg-linear-to-br from-surface-container via-surface-container-high to-primary/10">
+                          <span className="text-3xl font-bold text-primary/70">
+                            {ownerInitials || (
+                              <UserRound className="size-12 opacity-50" />
+                            )}
+                          </span>
+                        </div>
+                      )}
+                      <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-surface-container-lowest/80 via-transparent to-transparent" />
+                    </div>
+                  )}
                   <div
-                    className="pointer-events-none absolute -right-2 -bottom-2 flex size-9 items-center justify-center rounded-xl bg-primary text-on-primary shadow-lg"
+                    className="pointer-events-none absolute -right-2 -bottom-2 flex size-9 items-center justify-center rounded-xl bg-primary text-on-primary shadow-lg ring-4 ring-white dark:ring-surface-low"
                     title="შემოწმებული ინსტრუქტორი"
                   >
                     <ShieldCheck className="size-5 fill-current" />
@@ -346,6 +440,8 @@ export function InstructorProfileDetail({
                   heroTagline={heroTagline}
                   heroMetaBadges={heroMetaBadges}
                   avatarUrl={avatarUrl}
+                  hourlyRate={instructor.hourlyRate}
+                  hideEmail
                 />
               ) : (
                 <div className="flex min-w-0 flex-col gap-2.5">
@@ -367,21 +463,59 @@ export function InstructorProfileDetail({
                     {heroMetaBadges.map((badge) => (
                       <span
                         key={`${badge.icon}-${badge.label}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-surface-container px-3 py-1.5 text-sm text-on-surface"
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm text-on-surface",
+                          isPublicStudentView
+                            ? "border border-slate-200/80 bg-white/90 shadow-sm dark:border-white/10 dark:bg-surface-container/90"
+                            : "bg-surface-container",
+                        )}
                       >
                         <InstructorMetaBadgeIcon type={badge.icon} />
                         {badge.label}
                       </span>
                     ))}
                   </div>
+                  {isPublicStudentView ? (
+                    <div className="flex flex-wrap gap-2 pt-3">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-10 rounded-xl shadow-md shadow-primary/20"
+                        render={<a href="#profile-contact" />}
+                        nativeButton={false}
+                      >
+                        <MessageSquare className="size-4" />
+                        კონტაქტი
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-10 rounded-xl border-slate-200/90 bg-white/90 dark:border-white/15"
+                        render={<a href="#instructor-reviews" />}
+                        nativeButton={false}
+                      >
+                        <Star className="size-4" />
+                        შეფასება
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               )}
             </div>
           </div>
 
-          {isPublicView || isEdit ? (
+          {(isPreview || (isPublicView && !isEdit)) ? (
           <div className="flex min-w-0 w-full shrink-0 flex-col items-stretch gap-3 sm:flex-row lg:w-auto lg:flex-col lg:items-end">
-            <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-container p-4 lg:justify-end">
+            <div
+              id="profile-rate"
+              className={cn(
+                "flex scroll-mt-24 items-center justify-between gap-4 rounded-2xl p-4 lg:justify-end",
+                isPublicStudentView
+                  ? "border border-primary/15 bg-white/85 shadow-lg shadow-primary/5 backdrop-blur-sm dark:bg-surface-container/90"
+                  : "bg-surface-container",
+              )}
+            >
               <div className="flex flex-col lg:text-right">
                 <span className="text-xs tracking-wide text-on-surface-variant uppercase">
                   საბაზისო ტარიფი
@@ -495,15 +629,25 @@ export function InstructorProfileDetail({
         </div>
 
         {showProfileSidebar ? (
-          <aside className="flex flex-col gap-6 lg:col-span-4">
+          <aside
+            className={cn(
+              "flex flex-col gap-5 lg:col-span-4",
+              isEdit &&
+                "lg:sticky lg:top-24 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1",
+            )}
+          >
+            {isOwnerView ? (
+              <InstructorProfileOwnerGuide completeness={profileCompleteness} />
+            ) : null}
+
             <InstructorProfileContactCenter
               instructor={instructor}
               isOwner={isOwnerView}
             />
 
-            {isOwnerView ? (
-              <InstructorProfileOwnerGuide completeness={profileCompleteness} />
-            ) : (
+            {isOwnerView ? <ProfileAccountSettingsCard /> : null}
+
+            {isOwnerView ? null : (
               <div className="rounded-2xl bg-surface-container-low p-6 shadow-sm">
                 <h3 className="mb-4 text-lg font-semibold text-on-surface">
                   ხშირად დასმული კითხვები

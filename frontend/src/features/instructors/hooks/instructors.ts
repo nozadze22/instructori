@@ -2,16 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { toastApiError } from "@/lib/toast-api";
 
+import { useGetMe } from "@/features/auth/login/hooks/login";
 import {
   getInstructor,
   getInstructorConversationStatus,
   getInstructorMessages,
   getInstructors,
+  getPublicInstructor,
+  getPublicInstructorCatalogPreview,
+  INSTRUCTOR_CATALOG_PREVIEW_LIMIT,
   acceptInstructorMessage,
   rejectInstructorMessage,
   sendInstructorMessage,
 } from "@/features/instructors/api/instructors";
-
 export function useInstructors() {
   return useQuery({
     queryKey: ["instructors"],
@@ -20,11 +23,64 @@ export function useInstructors() {
   });
 }
 
+export function useInstructorCatalog() {
+  const { data: me, isPending: isMePending, isFetched: isMeFetched } =
+    useGetMe();
+  const authSettled = isMeFetched;
+  const fullAccess = Boolean(me);
+
+  const previewQuery = useQuery({
+    queryKey: ["instructors", "catalog-preview", INSTRUCTOR_CATALOG_PREVIEW_LIMIT],
+    queryFn: () =>
+      getPublicInstructorCatalogPreview(INSTRUCTOR_CATALOG_PREVIEW_LIMIT),
+    enabled: authSettled && !fullAccess,
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const fullQuery = useQuery({
+    queryKey: ["instructors", "full"],
+    queryFn: getInstructors,
+    enabled: authSettled && fullAccess,
+    retry: false,
+  });
+
+  const useFull = authSettled && fullAccess;
+
+  return {
+    isMeLoading: isMePending,
+    fullAccess,
+    instructors: useFull
+      ? (fullQuery.data ?? [])
+      : (previewQuery.data?.items ?? []),
+    totalCount: useFull
+      ? (fullQuery.data?.length ?? 0)
+      : (previewQuery.data?.total ?? 0),
+    previewLimit: useFull
+      ? undefined
+      : (previewQuery.data?.limit ?? INSTRUCTOR_CATALOG_PREVIEW_LIMIT),
+    isLoading:
+      !authSettled ||
+      (useFull ? fullQuery.isLoading : previewQuery.isLoading),
+    isError: useFull ? fullQuery.isError : previewQuery.isError,
+    error: useFull ? fullQuery.error : previewQuery.error,
+  };
+}
+
 export function useInstructor(id: string) {
   return useQuery({
     queryKey: ["instructors", id],
     queryFn: () => getInstructor(id),
     enabled: Boolean(id),
+    retry: false,
+  });
+}
+
+export function usePublicInstructor(id: string | null, open: boolean) {
+  return useQuery({
+    queryKey: ["public-instructor", id],
+    queryFn: () => getPublicInstructor(id!),
+    enabled: Boolean(id) && open,
     retry: false,
   });
 }

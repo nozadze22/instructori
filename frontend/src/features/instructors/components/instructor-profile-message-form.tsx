@@ -56,7 +56,7 @@ export function InstructorProfileMessageForm({
             </FieldLabel>
           ) : null}
           <FieldContent>
-            <InputGroup className="h-auto min-h-32 items-start rounded-xl border border-border/80 bg-background py-2 shadow-sm ring-1 ring-primary/15 focus-within:border-primary/40 focus-within:ring-primary/25">
+            <InputGroup className="h-auto min-h-32 items-start rounded-xl border border-slate-200/90 bg-white py-2 shadow-[inset_0_1px_2px_rgb(0_0_0_/_4%)] ring-1 ring-slate-900/[0.04] focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-primary/15 dark:border-white/15 dark:bg-surface-container">
               <InputGroupAddon className="pt-1 text-primary">
                 <Send />
               </InputGroupAddon>
@@ -74,7 +74,7 @@ export function InstructorProfileMessageForm({
         <Button
           type="submit"
           disabled={isPending}
-          className="h-10 w-full rounded-xl"
+          className="h-11 w-full rounded-xl shadow-md shadow-primary/20"
         >
           {isPending ? "იგზავნება..." : "მოთხოვნის გაგზავნა"}
         </Button>

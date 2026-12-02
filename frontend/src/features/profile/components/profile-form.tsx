@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { MapPin, Phone, User, UserRound } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { LoadingRow } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -92,7 +93,11 @@ export function ProfileForm({
 
   if (isLoading) {
     return (
-      <p className="text-sm text-muted-foreground">პროფილი იტვირთება...</p>
+      <LoadingRow
+        className="justify-start text-sm"
+        size={18}
+        message="პროფილი იტვირთება..."
+      />
     );
   }
 

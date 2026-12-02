@@ -1,0 +1,1 @@
+export { InstructorModal } from "@/features/instructors/components/modale/instructor-modal";

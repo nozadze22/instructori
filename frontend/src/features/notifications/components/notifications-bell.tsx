@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Bell, CheckCheck, Loader2 } from "lucide-react";
+import { ArrowRight, Bell, CheckCheck } from "lucide-react";
+import { Loading } from "@/components/shared/loading";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -91,7 +92,7 @@ export function NotificationsBell({
         <div className="popover-scrollbar max-h-[min(20rem,50vh)] overflow-y-auto overscroll-contain bg-surface-low">
           {listQuery.isLoading ? (
             <div className="flex justify-center py-8 text-muted-foreground">
-              <Loader2 className="size-5 animate-spin" />
+              <Loading size={20} />
             </div>
           ) : null}
 
@@ -110,7 +111,7 @@ export function NotificationsBell({
                 onClick={() => void listQuery.refetch()}
               >
                 {listQuery.isFetching ? (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                  <Loading size={14} aria-hidden />
                 ) : null}
                 თავიდან ცდა
               </Button>

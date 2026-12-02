@@ -59,7 +59,15 @@ export function InstructorProfileBiographySection({
 
   return (
     <>
-      <section className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8">
+      <section
+        id="profile-bio"
+        className={cn(
+          "flex scroll-mt-24 flex-col gap-6 rounded-3xl p-6 shadow-sm sm:p-8",
+          isOwner
+            ? "bg-surface-container-low"
+            : "border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/60 dark:border-white/10 dark:from-surface-low dark:to-surface-container/40",
+        )}
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">

@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Car,
-  Loader2,
   MapPin,
   Route as RouteIcon,
   Sparkles,
   UserRound,
 } from "lucide-react";
 
+import { Loading } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -194,7 +194,7 @@ export function PracticeStartPage() {
             onClick={() => void handleStart()}
           >
             {createSession.isPending ? (
-              <Loader2 className="size-5 animate-spin" />
+              <Loading size={20} aria-hidden />
             ) : (
               <Car className="size-5" />
             )}

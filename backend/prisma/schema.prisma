@@ -77,6 +77,11 @@ model User {
   accessSource    AccessSource?
   accessGrantedAt DateTime?
   sessionVersion  Int              @default(0)
+  /// User-initiated temporary hide; reactivated on next successful login.
+  isDeactivated   Boolean          @default(false)
+  deactivatedAt   DateTime?
+  /// Permanent self-service deletion — row kept, PII anonymized.
+  deletedAt       DateTime?
   /// Shareable code for student self-registration (instructors only).
   instructorCode     String?       @unique
   /// Instructor this student registered under (USER role only).
@@ -104,6 +109,8 @@ model User {
   instructorReviewsAuthored InstructorReview[] @relation("InstructorReviewsAuthored")
 
   @@index([linkedInstructorId])
+  @@index([isDeactivated])
+  @@index([deletedAt])
 }
 
 /// In-app chat and system inbox live in the chat microservice DB, not here.

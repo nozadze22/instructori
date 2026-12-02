@@ -45,8 +45,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Invalid token');
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.sub },
+    const user = await this.prisma.user.findFirst({
+      where: { id: payload.sub, deletedAt: null },
       select: {
         id: true,
         email: true,
@@ -55,6 +55,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         accessStatus: true,
         accessSource: true,
         sessionVersion: true,
+        isDeactivated: true,
       },
     });
 
@@ -69,6 +70,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (user.accessStatus === 'BLOCKED') {
       throw new UnauthorizedException('Account is blocked');
+    }
+
+    if (user.isDeactivated) {
+      throw new UnauthorizedException('Account is deactivated');
     }
 
     return {

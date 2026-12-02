@@ -6,50 +6,8 @@ import { ArrowUpRight, Eye, Pencil } from "lucide-react";
 import { InstructorProfileBreadcrumbs } from "@/features/instructors/components/instructor-profile-breadcrumbs";
 import { getInstructorProfileBreadcrumbs } from "@/features/instructors/lib/instructor-profile-breadcrumbs";
 
+import { InstructorProfileCompletenessRing } from "@/features/instructors/components/instructor-profile-completeness-ring";
 import { cn } from "@/lib/utils";
-
-function CompletenessRing({ percent }: { percent: number }) {
-  const clamped = Math.min(100, Math.max(0, percent));
-  const radius = 18;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (clamped / 100) * circumference;
-
-  return (
-    <div
-      className="relative flex size-[4.5rem] shrink-0 items-center justify-center"
-      aria-label={`პროფილის სრულყოფა ${clamped} პროცენტი`}
-    >
-      <svg
-        className="absolute inset-0 size-full -rotate-90"
-        viewBox="0 0 44 44"
-        aria-hidden
-      >
-        <circle
-          cx="22"
-          cy="22"
-          r={radius}
-          fill="none"
-          className="stroke-surface-container-highest"
-          strokeWidth="3.5"
-        />
-        <circle
-          cx="22"
-          cy="22"
-          r={radius}
-          fill="none"
-          className="stroke-primary transition-[stroke-dashoffset] duration-500"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-        />
-      </svg>
-      <span className="text-sm font-bold tabular-nums text-on-surface">
-        {clamped}%
-      </span>
-    </div>
-  );
-}
 
 type InstructorProfilePreviewHeaderProps = {
   completenessPercent: number;
@@ -108,7 +66,7 @@ export function InstructorProfilePreviewHeader({
               {needsWork ? "გააგრძელე შევსება" : "მზადაა"}
             </p>
           </div>
-          <CompletenessRing percent={completenessPercent} />
+          <InstructorProfileCompletenessRing percent={completenessPercent} />
         </div>
       </div>
     </section>

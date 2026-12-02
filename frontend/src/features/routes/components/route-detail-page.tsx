@@ -55,6 +55,7 @@ import {
   formatRouteCityLabel,
   resolveRouteDescription,
   resolveRouteTitle,
+  isBatumiSourceKey,
   resolveStepVoiceText,
   routeVoiceLocaleFromAppLocale,
   type RouteContentLocale,
@@ -351,7 +352,13 @@ function RouteDetailContent({
     !publicView && (me?.role === "INSTRUCTOR" || me?.role === "ADMIN");
   const navConfigured = Boolean(navStudent) || navSolo;
   const appLocale = useLocale();
-  const voiceLocale = routeVoiceLocaleFromAppLocale(appLocale);
+  const voiceLocale = useMemo((): RouteContentLocale => {
+    const fromUi = routeVoiceLocaleFromAppLocale(appLocale);
+    if (!route?.sourceKey || !isBatumiSourceKey(route.sourceKey)) {
+      return "ka";
+    }
+    return fromUi;
+  }, [appLocale, route?.sourceKey]);
   const t = useTranslations("routeDetail");
   const tCard = useTranslations("routeCard");
 
@@ -444,9 +451,14 @@ function RouteDetailContent({
   const cityLabel = route
     ? formatRouteCityLabel(resolveRouteCity(route), appLocale)
     : null;
-  const displayTitle = route ? resolveRouteTitle(route, voiceLocale) : "";
+  const contentLocale: RouteContentLocale = route
+    ? isBatumiSourceKey(route.sourceKey)
+      ? voiceLocale
+      : "ka"
+    : "ka";
+  const displayTitle = route ? resolveRouteTitle(route, contentLocale) : "";
   const displayDescription = route
-    ? resolveRouteDescription(route, voiceLocale, {
+    ? resolveRouteDescription(route, contentLocale, {
         emptyLabel: tCard("noDescription"),
         genericOfficial: tCard("officialDescription"),
       })

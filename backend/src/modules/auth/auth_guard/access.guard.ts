@@ -24,11 +24,20 @@ export class AccessGuard implements CanActivate {
 
     const user = await this.prisma.user.findUnique({
       where: { id: req.user.userId },
-      select: { accessStatus: true, role: true },
+      select: {
+        accessStatus: true,
+        role: true,
+        isDeactivated: true,
+        deletedAt: true,
+      },
     });
 
-    if (!user) {
+    if (!user || user.deletedAt) {
       throw new UnauthorizedException('User not found');
+    }
+
+    if (user.isDeactivated) {
+      throw new ForbiddenException('Account is deactivated');
     }
 
     if (user.accessStatus === 'BLOCKED') {

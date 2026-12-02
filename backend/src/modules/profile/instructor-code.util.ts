@@ -29,6 +29,8 @@ export async function findInstructorByCodeForStudentLink(
       instructorCode,
       role: 'INSTRUCTOR',
       accessStatus: { in: ['ACTIVE', 'PENDING'] },
+      isDeactivated: false,
+      deletedAt: null,
     },
     select: { id: true },
   });
@@ -69,6 +71,8 @@ export async function findActiveInstructorByCode(
       instructorCode,
       role: 'INSTRUCTOR',
       accessStatus: 'ACTIVE',
+      isDeactivated: false,
+      deletedAt: null,
     },
     select: { id: true },
   });

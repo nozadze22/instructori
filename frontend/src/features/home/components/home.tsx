@@ -27,8 +27,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useGetMe } from "@/features/auth/login/hooks/login";
+import { FeaturedInstructorsSection } from "@/features/home/components/featured-instructors-section";
+// import { MobileSection } from "@/features/home/components/mobile-section";
 import { NavigationDemoPlayer } from "@/features/home/components/navigation-demo-player";
 import { PrecisionFeatures } from "@/features/home/components/precision-features";
+import { isAppUser } from "@/lib/auth-paths";
 import { appHomeForUser } from "@/lib/auth-paths";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +62,7 @@ export function Home() {
   );
 
   useEffect(() => {
-    if (isSuccess && me) {
+    if (isSuccess && me && !isAppUser(me)) {
       router.replace(appHomeForUser(me));
     }
   }, [isSuccess, me, router]);
@@ -156,6 +159,10 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      <FeaturedInstructorsSection />
+
+      {/* <MobileSection /> */}
 
       {false && (
       <section className="border-y border-white/5 bg-surface-low/30 py-8 backdrop-blur-sm">

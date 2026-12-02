@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BookOpen, Check, Pencil, Plus, Trash2 } from "lucide-react";
 
+import { LoadingRow } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,7 +38,8 @@ export function InstructorTrainingStepsSection({
   return (
     <section
       ref={ref}
-      className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
+      id="profile-training-steps"
+      className="flex scroll-mt-24 flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -59,7 +61,11 @@ export function InstructorTrainingStepsSection({
       </div>
 
       {shouldFetchOwned && (!isNear || isLoading) ? (
-        <p className="text-sm text-on-surface-variant">იტვირთება...</p>
+        <LoadingRow
+          className="justify-start text-sm text-on-surface-variant"
+          size={18}
+          message="იტვირთება..."
+        />
       ) : (
         <div className="flex flex-col gap-3">
           {steps.map((step, index) => (

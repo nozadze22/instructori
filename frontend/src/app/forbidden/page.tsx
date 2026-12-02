@@ -8,6 +8,7 @@ import { ArrowLeft, Home, ShieldAlert } from "lucide-react";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { appHomeForUser, isAppUser } from "@/lib/auth-paths";
+import { LoadingFallback } from "@/components/shared/loading";
 import { cn } from "@/lib/utils";
 
 function ForbiddenContent() {
@@ -84,11 +85,7 @@ function ForbiddenContent() {
 export default function ForbiddenPage() {
   return (
     <Suspense
-      fallback={
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          იტვირთება...
-        </p>
-      }
+      fallback={<LoadingFallback />}
     >
       <ForbiddenContent />
     </Suspense>

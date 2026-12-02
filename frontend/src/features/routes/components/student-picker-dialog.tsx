@@ -6,6 +6,7 @@ import { ChevronRight, Mail, Phone, Search, Users } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { useForm, useWatch } from "react-hook-form";
 
+import { LoadingFallback } from "@/components/shared/loading";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -169,9 +170,7 @@ export function StudentPickerDialog({
 
           <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
             {isLoading ? (
-              <p className="py-16 text-center text-sm text-muted-foreground">
-                სტუდენტები იტვირთება...
-              </p>
+              <LoadingFallback message="სტუდენტები იტვირთება..." />
             ) : isError ? (
               <p className="py-16 text-center text-sm text-destructive">
                 სტუდენტების ჩატვირთვა ვერ მოხერხდა.

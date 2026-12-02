@@ -1,15 +1,12 @@
 import { Suspense } from "react";
 
+import { LoadingFallback } from "@/components/shared/loading";
 import { CheckEmailScreen } from "@/features/auth/verify-email/components/check-email-screen";
 
 export default function RegisterCheckEmailPage() {
   return (
     <Suspense
-      fallback={
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          იტვირთება...
-        </p>
-      }
+      fallback={<LoadingFallback />}
     >
       <CheckEmailScreen />
     </Suspense>

@@ -5,6 +5,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { SessionReplacedError } from "@/lib/api";
+import { LoadingFallback } from "@/components/shared/loading";
 import { forbiddenPath } from "@/lib/route-access";
 
 export default function PracticeLayout({ children }: { children: ReactNode }) {
@@ -59,11 +60,7 @@ export default function PracticeLayout({ children }: { children: ReactNode }) {
   ]);
 
   if (isLoading || !allowed) {
-    return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        იტვირთება...
-      </p>
-    );
+    return <LoadingFallback />;
   }
 
   return children;

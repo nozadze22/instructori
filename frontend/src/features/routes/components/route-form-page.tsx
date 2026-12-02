@@ -9,6 +9,7 @@ import { ArrowLeft, Globe2, Lock, MapPin, MapPinned, Text, Trash2 } from "lucide
 import { useQueryState } from "nuqs";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 
+import { LoadingCenter, LoadingFallback } from "@/components/shared/loading";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Field,
@@ -65,9 +66,11 @@ const RouteMapEditor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[min(72vh,720px)] min-h-[520px] items-center justify-center rounded-2xl border border-white/10 bg-surface-lowest text-sm text-muted-foreground">
-        რუკა იტვირთება...
-      </div>
+      <LoadingCenter
+        className="h-[min(72vh,720px)] min-h-[520px] rounded-2xl border border-white/10 bg-surface-lowest text-sm"
+        size={36}
+        message="რუკა იტვირთება..."
+      />
     ),
   },
 );
@@ -218,11 +221,7 @@ function RouteFormContent({
   });
 
   if (isEdit && isLoading) {
-    return (
-      <p className="py-16 text-center text-sm text-muted-foreground">
-        მარშრუტი იტვირთება...
-      </p>
-    );
+    return <LoadingFallback message="მარშრუტი იტვირთება..." />;
   }
 
   if (

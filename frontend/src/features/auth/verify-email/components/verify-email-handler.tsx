@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Loader2, ShieldCheck, XCircle } from "lucide-react";
+import { ShieldCheck, XCircle } from "lucide-react";
+import { Loading } from "@/components/shared/loading";
 
 import { Button } from "@/components/ui/button";
 import { useVerifyEmail } from "../hooks/verify-email";
@@ -42,7 +43,7 @@ export function VerifyEmailHandler() {
   if (isPending) {
     return (
       <StatusCard
-        icon={<Loader2 className="size-7 animate-spin text-primary" />}
+        icon={<Loading size={28} />}
         title="ელფოსტა მოწმდება..."
         description="ერთი წამი — ანგარიში იქმნება დადასტურების შემდეგ."
       />

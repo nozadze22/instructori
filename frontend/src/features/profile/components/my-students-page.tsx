@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 
+import { LoadingFallback } from "@/components/shared/loading";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Form,
@@ -51,7 +52,7 @@ function StudentsContent() {
   }, [search, students]);
 
   if (isLoading) {
-    return <p className="py-16 text-center text-sm text-muted-foreground">სტუდენტები იტვირთება...</p>;
+    return <LoadingFallback message="სტუდენტები იტვირთება..." />;
   }
 
   return (

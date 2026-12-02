@@ -83,13 +83,15 @@ export function InstructorProfileContactCenter({
       მოთხოვნა უკვე გაგზავნილია — დაელოდე ინსტრუქტორის პასუხს (დათანხმება ან უარყოფა).
     </div>
   ) : (
-    <div className="rounded-xl border border-border/80 bg-background p-4 shadow-sm ring-1 ring-primary/10">
-      <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-on-surface">
-        <MessageSquare className="size-4 shrink-0 text-primary" />
+    <div className="overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.06] via-white to-sky-500/[0.05] p-5 shadow-sm dark:from-primary/10 dark:via-surface-container dark:to-surface-low">
+      <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-on-surface">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-primary/12 text-primary">
+          <MessageSquare className="size-4 shrink-0" />
+        </span>
         მოთხოვნა საუბარზე
       </p>
-      <p className="mb-4 text-xs text-on-surface-variant">
-        დაწერე პირველ შეტყობინებას — ინსტრუქტორი დაამტკიცებს ან უარყოფს, შემდეგ გაიხსნება ჩატი. ინსტრუქტორის კოდი აღარ არის საჭირო.
+      <p className="mb-4 text-xs leading-relaxed text-on-surface-variant">
+        დაწერე პირველ შეტყობინებას — ინსტრუქტორი დაამტკიცებს ან უარყოფს, შემდეგ გაიხსნება ჩატი.
       </p>
       <InstructorProfileMessageForm
         instructorId={instructor.id}
@@ -101,16 +103,24 @@ export function InstructorProfileContactCenter({
   return (
     <>
       <div
+        id="profile-contact"
         className={
           isInline
-            ? "rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
-            : "rounded-2xl bg-surface-container-low p-6 shadow-sm lg:sticky lg:top-20"
+            ? "scroll-mt-24 overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-slate-50/80 to-primary/[0.05] p-6 shadow-lg shadow-slate-900/[0.04] sm:p-8 dark:border-white/10 dark:from-surface-low dark:via-surface-low dark:to-primary/[0.08]"
+            : "scroll-mt-24 rounded-2xl bg-surface-container-low p-5 shadow-sm"
         }
       >
-        <div className="mb-4">
-          <h3 className="text-lg font-semibold text-on-surface">{sectionTitle}</h3>
+        <div className="mb-5">
+          {isInline && isStudentViewer ? (
+            <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">
+              სტუდენტისთვის
+            </p>
+          ) : null}
+          <h3 className="mt-1 text-xl font-semibold text-on-surface">{sectionTitle}</h3>
           {sectionSubtitle ? (
-            <p className="mt-1 text-sm text-on-surface-variant">{sectionSubtitle}</p>
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-on-surface-variant">
+              {sectionSubtitle}
+            </p>
           ) : null}
         </div>
 
@@ -118,8 +128,19 @@ export function InstructorProfileContactCenter({
           <div className="mb-6">{messageBlock}</div>
         ) : null}
 
-        <div className="flex flex-col gap-3">
+        <div
+          className={
+            isInline
+              ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+              : "flex flex-col gap-3"
+          }
+        >
           <InstructorEditableContactRow
+            className={
+              isInline
+                ? "border border-slate-200/70 bg-white/90 shadow-sm hover:border-primary/25 hover:bg-white dark:border-white/10 dark:bg-surface-container/90"
+                : undefined
+            }
             icon={
               <span className="flex size-full items-center justify-center rounded-lg bg-emerald-500/10">
                 <Phone className="size-5 text-emerald-400" />
@@ -137,6 +158,11 @@ export function InstructorProfileContactCenter({
           />
 
           <InstructorEditableContactRow
+            className={
+              isInline
+                ? "border border-slate-200/70 bg-white/90 shadow-sm hover:border-primary/25 hover:bg-white dark:border-white/10 dark:bg-surface-container/90"
+                : undefined
+            }
             icon={
               <span className="flex size-full items-center justify-center rounded-lg bg-primary/10">
                 <Clock className="size-5 text-primary" />
@@ -172,6 +198,11 @@ export function InstructorProfileContactCenter({
           ) : null}
 
           <InstructorEditableContactRow
+            className={
+              isInline
+                ? "border border-slate-200/70 bg-white/90 shadow-sm sm:col-span-2 dark:border-white/10 dark:bg-surface-container/90"
+                : undefined
+            }
             icon={<MapPin className="size-5 text-primary" />}
             label="ქალაქი"
             value={

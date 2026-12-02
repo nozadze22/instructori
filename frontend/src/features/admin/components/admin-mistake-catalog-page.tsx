@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Plus, Trash2 } from "lucide-react";
 
+import { LoadingRow } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -179,7 +180,11 @@ export function AdminMistakeCatalogPage() {
             <Separator className="bg-white/8" />
 
             {catLoading ? (
-              <p className="text-sm text-muted-foreground">იტვირთება...</p>
+              <LoadingRow
+                className="justify-start text-sm"
+                size={18}
+                message="იტვირთება..."
+              />
             ) : (
               <Table>
                 <TableHeader>
@@ -315,7 +320,11 @@ export function AdminMistakeCatalogPage() {
             ) : null}
 
             {sevLoading ? (
-              <p className="text-sm text-muted-foreground">იტვირთება...</p>
+              <LoadingRow
+                className="justify-start text-sm"
+                size={18}
+                message="იტვირთება..."
+              />
             ) : (
               <Table>
                 <TableHeader>

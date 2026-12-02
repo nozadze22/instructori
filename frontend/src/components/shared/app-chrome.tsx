@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
+import { BatumiLocaleGuard } from "@/components/shared/locale-switcher";
 import Navbar from "@/components/shared/navbar/navaber";
 import Wrapper from "@/components/shared/wrapper/wrapper";
 import { useGetMe } from "@/features/auth/login/hooks/login";
@@ -84,12 +85,18 @@ export function AppChrome({ children }: { children: ReactNode }) {
     (isMobile && isMobileFullBleedPath(pathname));
 
   if (isAdminPanelPath(pathname) || isInstructorAppPath(pathname)) {
-    return <>{children}</>;
+    return (
+      <>
+        <BatumiLocaleGuard />
+        {children}
+      </>
+    );
   }
 
   if (skipWrapper) {
     return (
       <>
+        <BatumiLocaleGuard />
         <Navbar />
         <main className="mt-16 flex min-h-0 flex-1 flex-col">{children}</main>
         {pendingInstructor ? null : <ChatFloatingButton />}
@@ -99,6 +106,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
 
   return (
     <>
+      <BatumiLocaleGuard />
       <Navbar />
       <main className="mt-16 flex min-h-0 flex-1 flex-col">
         <Wrapper className="flex flex-1 flex-col">{children}</Wrapper>
