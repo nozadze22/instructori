@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Contact, Home, Info, Map, Users } from "lucide-react";
+import { BookOpen, Contact, Home, Info, Map, Users } from "lucide-react";
 
 import type { AccessStatus, Role } from "@/features/auth/login/api/login";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ export type NavbarLinkKey =
   | "home"
   | "routes"
   | "instructors"
+  | "sarchvevi"
   | "about"
   | "contact";
 
@@ -26,6 +27,12 @@ export const navbarLinks: NavbarLink[] = [
     href: "/instructors",
     icon: Users,
     visibility: "student",
+  },
+  {
+    labelKey: "sarchvevi",
+    href: "/sarchvevi",
+    icon: BookOpen,
+    visibility: "always",
   },
   { labelKey: "about", href: "/about", icon: Info, visibility: "guest" },
   { labelKey: "contact", href: "/contact", icon: Contact, visibility: "always" },

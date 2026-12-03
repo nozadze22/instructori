@@ -115,12 +115,26 @@ export class S3StorageService {
     userId: string,
     file: UploadedImageFile,
   ): Promise<string> {
+    return this.uploadImage(`certificates/${userId}`, file);
+  }
+
+  async uploadQuizQuestionImage(
+    quizId: string,
+    file: UploadedImageFile,
+  ): Promise<string> {
+    return this.uploadImage(`quizzes/${quizId}`, file);
+  }
+
+  private async uploadImage(
+    folder: string,
+    file: UploadedImageFile,
+  ): Promise<string> {
     const mime = file.mimetype.toLowerCase();
     if (!ALLOWED_MIME.has(mime)) {
       throw new BadRequestException('Unsupported image type');
     }
     const ext = EXT_BY_MIME[mime] ?? 'bin';
-    const key = `certificates/${userId}/${randomUUID()}.${ext}`;
+    const key = `${folder}/${randomUUID()}.${ext}`;
 
     try {
       await this.client.send(

@@ -3,6 +3,7 @@ import { CurrentUser } from '../auth/auth_guard/current_user_decorator';
 import { OptionalJwtAuthGuard } from '../auth/auth_guard/optional-jwt-auth.guard';
 import type { AuthUser } from '../auth/dto/auth-types';
 import { FeaturedInstructorsQueryDto } from './dto/featured-instructors.dto';
+import { InstructorCatalogQueryDto } from './dto/instructor-catalog-query.dto';
 import { InstructorsService } from './instructors.service';
 
 @Controller('public/instructors')
@@ -25,13 +26,14 @@ export class PublicInstructorsController {
   @Get('catalog-preview')
   @UseGuards(OptionalJwtAuthGuard)
   catalogPreview(
-    @Query() query: FeaturedInstructorsQueryDto,
+    @Query() query: InstructorCatalogQueryDto,
     @CurrentUser() user?: AuthUser,
   ) {
     const limit = query.limit ?? 10;
     const exposeContact = Boolean(user?.userId);
     return this.instructorsService.listPublicCatalogPreview(limit, {
       exposeContact,
+      sort: query.sort ?? 'rating',
     });
   }
 

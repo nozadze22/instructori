@@ -107,6 +107,7 @@ export class NotificationClientService implements NotificationRouteEvents {
     title: string;
     body: string;
     adminUserId: string;
+    recipientUserIds: string[];
   }): Promise<void> {
     return this.publishSystemMessageAsync(payload);
   }
@@ -145,22 +146,14 @@ export class NotificationClientService implements NotificationRouteEvents {
     title: string;
     body: string;
     adminUserId: string;
+    recipientUserIds: string[];
   }): Promise<void> {
-    const recipientUserIds = await this.listBroadcastUserIds();
     await this.post('system-message', {
       title: payload.title,
       body: payload.body,
       adminUserId: payload.adminUserId,
-      recipientUserIds,
+      recipientUserIds: payload.recipientUserIds,
     });
-  }
-
-  private async listBroadcastUserIds(): Promise<string[]> {
-    const rows = await this.prisma.user.findMany({
-      where: { accessStatus: { not: 'BLOCKED' } },
-      select: { id: true },
-    });
-    return rows.map((row) => row.id);
   }
 
   private async listAdminUserIds(): Promise<string[]> {

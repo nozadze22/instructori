@@ -85,6 +85,10 @@ const EXACT_API_MESSAGES: Record<string, string> = {
     "მოთხოვნა უკვე გაგზავნილია — დაელოდე ინსტრუქტორს.",
   "pending request not found":
     "მოთხოვნა ვერ მოიძებნა — შესაძლოა უკვე გადაწყვეტილია.",
+  "maximum attempts reached for this quiz":
+    "ამ ვიქტორინაზე 5 მცდელობა უკვე ამოიწურა — ნახე სწორი პასუხები.",
+  "you already have an in-progress attempt for this quiz":
+    "გაქვს მიმდინარე მცდელობა — გააგრძელე ან დაასრულე იგი.",
 };
 
 /** Substring match → Georgian */

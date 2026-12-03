@@ -55,6 +55,14 @@ export class UpdateUserAccessDto {
   accessSource?: AccessSource;
 }
 
+export const SYSTEM_MESSAGE_AUDIENCES = [
+  'INSTRUCTORS',
+  'USERS',
+  'ALL',
+] as const;
+
+export type SystemMessageAudience = (typeof SYSTEM_MESSAGE_AUDIENCES)[number];
+
 export class BroadcastSystemMessageDto {
   @IsString()
   @IsNotEmpty()
@@ -65,6 +73,9 @@ export class BroadcastSystemMessageDto {
   @IsNotEmpty()
   @MaxLength(4000)
   body!: string;
+
+  @IsIn(SYSTEM_MESSAGE_AUDIENCES)
+  audience!: SystemMessageAudience;
 }
 
 export const ADMIN_EMAIL_AUDIENCES = [

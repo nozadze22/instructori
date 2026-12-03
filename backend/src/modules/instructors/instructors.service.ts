@@ -10,6 +10,7 @@ import { publicInstructorWhere } from '../auth/user-account-visibility';
 import type { AuthUser } from '../auth/dto/auth-types';
 import { ChatClientService } from '../chat-client/chat-client.service';
 import { NotificationClientService } from '../notification-client/notification-client.service';
+import type { InstructorCatalogSort } from './dto/instructor-catalog-query.dto';
 import { CreateInstructorMessageDto } from './dto/instructor.dto';
 
 const instructorSelect = {
@@ -167,9 +168,14 @@ export class InstructorsService {
 
   async listPublicCatalogPreview(
     limit: number,
-    options: { exposeContact: boolean },
+    options: { exposeContact: boolean; sort?: InstructorCatalogSort },
   ) {
     const where = publicInstructorWhere();
+    const sort = options.sort ?? 'rating';
+
+    // Fetch a wider pool when sorting by rating so top-rated aren't cut by name order.
+    const fetchTake =
+      sort === 'rating' ? Math.max(limit * 5, 50) : limit;
 
     const [total, rows] = await this.prisma.$transaction([
       this.prisma.user.count({ where }),
@@ -198,29 +204,39 @@ export class InstructorsService {
             },
           },
         },
-        orderBy: { fullName: 'asc' },
-        take: limit,
+        orderBy:
+          sort === 'newest'
+            ? { createdAt: 'desc' }
+            : sort === 'oldest'
+              ? { createdAt: 'asc' }
+              : { fullName: 'asc' },
+        take: fetchTake,
       }),
     ]);
 
+    const mapped = rows.map((instructor) => ({
+      id: instructor.id,
+      fullName: instructor.fullName,
+      email: options.exposeContact ? instructor.email : null,
+      createdAt: instructor.createdAt,
+      instructorCategories: instructor.instructorCategories,
+      bio: instructor.profile?.bio ?? null,
+      phone: options.exposeContact
+        ? (instructor.profile?.phone ?? null)
+        : null,
+      avatarUrl: instructor.profile?.avatarUrl ?? null,
+      city: instructor.profile?.city ?? null,
+      workingHours: instructor.profile?.workingHours ?? null,
+      hourlyRate: instructor.profile?.hourlyRate ?? null,
+      packageDeal: instructor.profile?.packageDeal ?? null,
+      studentCount: instructor._count.students,
+    }));
+
+    const withRatings = await this.attachRatingSummaries(mapped);
+    const sorted = this.sortCatalogItems(withRatings, sort).slice(0, limit);
+
     return {
-      items: rows.map((instructor) => ({
-        id: instructor.id,
-        fullName: instructor.fullName,
-        email: options.exposeContact ? instructor.email : null,
-        createdAt: instructor.createdAt,
-        instructorCategories: instructor.instructorCategories,
-        bio: instructor.profile?.bio ?? null,
-        phone: options.exposeContact
-          ? (instructor.profile?.phone ?? null)
-          : null,
-        avatarUrl: instructor.profile?.avatarUrl ?? null,
-        city: instructor.profile?.city ?? null,
-        workingHours: instructor.profile?.workingHours ?? null,
-        hourlyRate: instructor.profile?.hourlyRate ?? null,
-        packageDeal: instructor.profile?.packageDeal ?? null,
-        studentCount: instructor._count.students,
-      })),
+      items: sorted,
       total,
       limit,
     };
@@ -288,16 +304,23 @@ export class InstructorsService {
     };
   }
 
-  async listActive() {
+  async listActive(sort: InstructorCatalogSort = 'rating') {
     const instructors = await this.prisma.user.findMany({
       where: publicInstructorWhere(),
       select: instructorSelect,
-      orderBy: { fullName: 'asc' },
+      orderBy:
+        sort === 'newest'
+          ? { createdAt: 'desc' }
+          : sort === 'oldest'
+            ? { createdAt: 'asc' }
+            : { fullName: 'asc' },
     });
 
-    return instructors.map((instructor) =>
+    const mapped = instructors.map((instructor) =>
       this.toInstructor(instructor, { exposeContact: true }),
     );
+    const withRatings = await this.attachRatingSummaries(mapped);
+    return this.sortCatalogItems(withRatings, sort);
   }
 
   async getActive(id: string) {
@@ -310,7 +333,9 @@ export class InstructorsService {
       throw new NotFoundException('Instructor not found');
     }
 
-    return this.toInstructor(instructor, { exposeContact: true });
+    const mapped = this.toInstructor(instructor, { exposeContact: true });
+    const [withRating] = await this.attachRatingSummaries([mapped]);
+    return withRating ?? { ...mapped, rating: null };
   }
 
   async sendMessage(
@@ -526,6 +551,89 @@ export class InstructorsService {
     },
   } as const;
 
+  private async attachRatingSummaries<T extends { id: string }>(
+    items: T[],
+  ): Promise<
+    (T & {
+      rating: { average: number; count: number } | null;
+    })[]
+  > {
+    if (items.length === 0) return [];
+
+    const ranked = await this.prisma.instructorReview.groupBy({
+      by: ['instructorId'],
+      where: { instructorId: { in: items.map((item) => item.id) } },
+      _avg: { rating: true },
+      _count: { _all: true },
+    });
+
+    const summaryByInstructor = new Map(
+      ranked.map((row) => [
+        row.instructorId,
+        {
+          average:
+            row._avg.rating != null
+              ? Math.round(row._avg.rating * 100) / 100
+              : null,
+          count: row._count._all,
+        },
+      ]),
+    );
+
+    return items.map((item) => {
+      const summary = summaryByInstructor.get(item.id);
+      return {
+        ...item,
+        rating:
+          summary?.average != null
+            ? { average: summary.average, count: summary.count }
+            : null,
+      };
+    });
+  }
+
+  private sortCatalogItems<
+    T extends {
+      fullName: string;
+      createdAt: Date | string;
+      rating: { average: number; count: number } | null;
+    },
+  >(items: T[], sort: InstructorCatalogSort): T[] {
+    const copy = [...items];
+
+    if (sort === 'newest') {
+      copy.sort(
+        (left, right) =>
+          new Date(right.createdAt).getTime() -
+          new Date(left.createdAt).getTime(),
+      );
+      return copy;
+    }
+
+    if (sort === 'oldest') {
+      copy.sort(
+        (left, right) =>
+          new Date(left.createdAt).getTime() -
+          new Date(right.createdAt).getTime(),
+      );
+      return copy;
+    }
+
+    copy.sort((left, right) => {
+      const avgLeft = left.rating?.average ?? 0;
+      const avgRight = right.rating?.average ?? 0;
+      if (avgRight !== avgLeft) return avgRight - avgLeft;
+
+      const countLeft = left.rating?.count ?? 0;
+      const countRight = right.rating?.count ?? 0;
+      if (countRight !== countLeft) return countRight - countLeft;
+
+      return left.fullName.localeCompare(right.fullName, 'ka');
+    });
+
+    return copy;
+  }
+
   private toInstructor(
     instructor: {
     id: string;
@@ -571,7 +679,7 @@ export class InstructorsService {
     return {
       id: instructor.id,
       fullName: instructor.fullName,
-      email: null,
+      email: options.exposeContact ? instructor.email : null,
       createdAt: instructor.createdAt,
       instructorCategories: instructor.instructorCategories,
       bio: instructor.profile?.bio ?? null,

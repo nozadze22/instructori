@@ -337,6 +337,36 @@ export class AdminService {
     });
   }
 
+  private async resolveSystemMessageRecipientIds(
+    audience: BroadcastSystemMessageDto['audience'],
+  ): Promise<string[]> {
+    const baseWhere = {
+      accessStatus: { not: 'BLOCKED' as const },
+    };
+
+    if (audience === 'INSTRUCTORS') {
+      const rows = await this.prisma.user.findMany({
+        where: { ...baseWhere, role: 'INSTRUCTOR' },
+        select: { id: true },
+      });
+      return rows.map((row) => row.id);
+    }
+
+    if (audience === 'USERS') {
+      const rows = await this.prisma.user.findMany({
+        where: { ...baseWhere, role: 'USER' },
+        select: { id: true },
+      });
+      return rows.map((row) => row.id);
+    }
+
+    const rows = await this.prisma.user.findMany({
+      where: { ...baseWhere, role: { in: ['INSTRUCTOR', 'USER'] } },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
   async broadcastSystemMessage(admin: AuthUser, dto: BroadcastSystemMessageDto) {
     const title = dto.title.trim();
     const body = dto.body.trim();
@@ -344,11 +374,12 @@ export class AdminService {
       throw new BadRequestException('Title and body are required');
     }
 
-    const recipientRows = await this.prisma.user.findMany({
-      where: { accessStatus: { not: 'BLOCKED' } },
-      select: { id: true },
-    });
-    const recipientUserIds = recipientRows.map((row) => row.id);
+    const recipientUserIds = await this.resolveSystemMessageRecipientIds(
+      dto.audience,
+    );
+    if (recipientUserIds.length === 0) {
+      throw new BadRequestException('No recipients match this audience');
+    }
 
     const inboxPromise = this.chatClient.publishSystemBroadcast({
       title,
@@ -359,6 +390,7 @@ export class AdminService {
       title,
       body,
       adminUserId: admin.userId,
+      recipientUserIds,
     });
     const [inboxResult] = await Promise.all([inboxPromise, notifyPromise]);
 

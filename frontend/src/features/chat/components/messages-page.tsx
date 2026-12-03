@@ -57,12 +57,18 @@ import { isSystemChatPeerId } from "@/features/chat/lib/chat-system-peer";
 import {
   systemMessageChatAvatar,
   systemMessageChatBubble,
+  systemMessageChatBubbleBody,
   systemMessageChatBubbleHeader,
+  systemMessageChatBubbleLabel,
+  systemMessageChatBubbleMeta,
+  systemMessageChatBubbleTitle,
   systemMessageChatFooter,
   systemMessageChatIconBox,
+  systemMessageChatListPreview,
   systemMessageChatListSelected,
-  systemMessageChatMutedText,
-  systemMessageChatText,
+  systemMessageChatListTitle,
+  systemMessageChatThreadBg,
+  systemMessageChatThreadHeader,
 } from "@/lib/system-message-ui";
 import { userInitials } from "@/lib/user-display";
 import { cn } from "@/lib/utils";
@@ -103,46 +109,65 @@ function sameMinute(a: string, b: string) {
   );
 }
 
-function SystemMessageBubble({ message }: { message: { title?: string; body: string; createdAt: string } }) {
+function SystemMessageBubble({
+  message,
+}: {
+  message: { title?: string; body: string; createdAt: string };
+}) {
   return (
     <article
       className={cn(
-        "w-full max-w-md rounded-2xl border px-4 py-3.5",
+        "relative w-full max-w-lg overflow-hidden rounded-2xl border px-4 py-4 sm:px-5 sm:py-4",
         systemMessageChatBubble,
       )}
     >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-amber-400 via-amber-500 to-amber-600"
+      />
       <header
         className={cn(
-          "mb-2.5 flex items-center gap-2",
+          "mb-3 flex items-center gap-2.5 pl-1",
           systemMessageChatBubbleHeader,
         )}
       >
         <span
           className={cn(
-            "inline-flex size-7 shrink-0 items-center justify-center rounded-lg",
+            "inline-flex size-8 shrink-0 items-center justify-center rounded-xl",
             systemMessageChatIconBox,
           )}
         >
-          <Megaphone className="size-3.5" aria-hidden />
+          <Megaphone className="size-4" aria-hidden />
         </span>
-        <span className="text-[10px] font-semibold tracking-[0.12em] text-white uppercase">
+        <span className={systemMessageChatBubbleLabel}>
           სისტემური შეტყობინება
         </span>
       </header>
       {message.title ? (
-        <p className={cn("text-sm font-semibold", systemMessageChatText)}>
+        <p
+          className={cn(
+            "pl-1 text-base font-bold leading-snug tracking-tight",
+            systemMessageChatBubbleTitle,
+          )}
+        >
           {message.title}
         </p>
       ) : null}
       <p
         className={cn(
-          "text-[13px] leading-5 whitespace-pre-wrap text-white/90",
-          message.title && "mt-1",
+          "pl-1 text-[13px] leading-6 whitespace-pre-wrap",
+          systemMessageChatBubbleBody,
+          message.title && "mt-1.5",
         )}
       >
         {message.body}
       </p>
-      <p className="mt-2.5 text-right text-[10px] text-white/40">
+      <p
+        className={cn(
+          "mt-3 pl-1 text-right text-[11px] font-medium tabular-nums",
+          systemMessageChatBubbleMeta,
+        )}
+      >
         {formatTime(message.createdAt)}
       </p>
     </article>
@@ -315,10 +340,14 @@ export function MessagesPanel({
       return groups;
     }
     const instructor = direct.filter(
-      (item) => item.peer.relation === "instructor",
+      (item) =>
+        item.peer.relation === "instructor" ||
+        (item.peer.relation === "classmate" &&
+          item.peer.role === "INSTRUCTOR"),
     );
     const classmates = direct.filter(
-      (item) => item.peer.relation === "classmate",
+      (item) =>
+        item.peer.relation === "classmate" && item.peer.role !== "INSTRUCTOR",
     );
     if (instructor.length > 0) {
       groups.push({
@@ -498,11 +527,13 @@ export function MessagesPanel({
                                     className={cn(
                                       "truncate text-sm font-semibold",
                                       item.peer.relation === "system"
-                                        ? systemMessageChatText
+                                        ? systemMessageChatListTitle
                                         : "text-foreground",
                                     )}
                                   >
-                                    {item.peer.fullName}
+                                    {item.peer.relation === "system"
+                                      ? "სისტემა"
+                                      : item.peer.fullName}
                                   </p>
                                   {item.lastMessage ? (
                                     <span className="shrink-0 text-[10px] text-muted-foreground/80">
@@ -515,15 +546,25 @@ export function MessagesPanel({
                                     className={cn(
                                       "min-w-0 flex-1 truncate text-xs",
                                       item.peer.relation === "system"
-                                        ? systemMessageChatMutedText
+                                        ? systemMessageChatListPreview
                                         : "text-muted-foreground",
                                     )}
                                   >
-                                    {item.lastMessage?.body ??
-                                      "საუბრი ჯერ ცარიელია"}
+                                    {item.peer.relation === "system"
+                                      ? item.lastMessage?.body?.trim() ||
+                                        "განცხადებები აქ გამოჩნდება"
+                                      : (item.lastMessage?.body ??
+                                        "საუბრი ჯერ ცარიელია")}
                                   </p>
                                   {item.unreadCount > 0 ? (
-                                    <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
+                                    <span
+                                      className={cn(
+                                        "inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold",
+                                        item.peer.relation === "system"
+                                          ? "bg-amber-500 text-amber-950"
+                                          : "bg-primary text-primary-foreground",
+                                      )}
+                                    >
                                       {item.unreadCount}
                                     </span>
                                   ) : null}
@@ -544,6 +585,7 @@ export function MessagesPanel({
         <section
           className={cn(
             "relative flex min-h-0 flex-col bg-surface",
+            isSystemThread && systemMessageChatThreadBg,
             showThreadPanel ? "flex" : "hidden",
             !isDrawer && !isCompact && "min-h-[480px]",
             !isDrawer && isCompact && "min-h-[calc(100dvh-4rem)]",
@@ -562,7 +604,14 @@ export function MessagesPanel({
             </div>
           ) : (
             <>
-              <header className="relative z-10 flex items-center gap-2 border-b border-border/70 bg-surface-low/90 px-2 py-2.5 backdrop-blur-md sm:gap-3 sm:px-4 sm:py-3">
+              <header
+                className={cn(
+                  "relative z-10 flex items-center gap-2 border-b px-2 py-2.5 sm:gap-3 sm:px-4 sm:py-3",
+                  isSystemThread
+                    ? systemMessageChatThreadHeader
+                    : "border-border/70 bg-surface-low/90 backdrop-blur-md",
+                )}
+              >
                 {isCompact ? (
                   <button
                     type="button"
@@ -598,16 +647,16 @@ export function MessagesPanel({
                   <p
                     className={cn(
                       "truncate text-sm font-semibold tracking-tight",
-                      peer.relation === "system" && systemMessageChatText,
+                      peer.relation === "system" && systemMessageChatListTitle,
                     )}
                   >
-                    {peer.fullName}
+                    {peer.relation === "system" ? "სისტემა" : peer.fullName}
                   </p>
                   <p
                     className={cn(
                       "truncate text-[11px]",
                       peer.relation === "system"
-                        ? systemMessageChatMutedText
+                        ? systemMessageChatListPreview
                         : "text-muted-foreground",
                     )}
                   >
@@ -699,6 +748,12 @@ export function MessagesPanel({
                   </div>
                 ) : (
                   <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-end">
+                    {isSystemThread ? (
+                      <p className="mb-3 px-1 text-center text-xs leading-relaxed text-amber-900/70 dark:text-amber-200/70">
+                        ადმინისტრაციის ოფიციალური განცხადებები — პასუხის
+                        გაცემა შეუძლებელია.
+                      </p>
+                    ) : null}
                     <div className="flex flex-col">
                       {messagesQuery.hasNextPage ||
                       messagesQuery.isFetchingNextPage ? (
@@ -725,7 +780,7 @@ export function MessagesPanel({
                           return (
                             <div
                               key={message.id}
-                              className="mt-3 flex w-full justify-center px-1 first:mt-0"
+                              className="mt-4 flex w-full justify-center px-1 first:mt-0 sm:mt-5"
                             >
                               <SystemMessageBubble message={message} />
                             </div>
@@ -839,12 +894,12 @@ export function MessagesPanel({
                     systemMessageChatFooter,
                   )}
                 >
-                  <div className="mx-auto flex max-w-2xl items-center justify-center gap-2 text-center text-xs leading-relaxed">
+                  <div className="mx-auto flex max-w-2xl items-center justify-center gap-2 rounded-xl border border-amber-400/25 bg-white/60 px-3 py-2 text-center text-xs leading-relaxed dark:bg-amber-950/20">
                     <Megaphone
-                      className="size-3.5 shrink-0 text-white/75"
+                      className="size-3.5 shrink-0 text-amber-700 dark:text-amber-300"
                       aria-hidden
                     />
-                    <span>
+                    <span className="font-medium">
                       სისტემურ შეტყობინებებზე პასუხის გაცემა შეუძლებელია.
                     </span>
                   </div>

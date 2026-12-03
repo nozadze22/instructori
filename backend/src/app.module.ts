@@ -17,6 +17,7 @@ import { EmailClientModule } from './modules/email-client/email-client.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
 import { NotificationClientModule } from './modules/notification-client/notification-client.module';
 import { ProfileModule } from './modules/profile/profile.module';
+import { QuizModule } from './modules/quiz/quiz.module';
 import { RoutesModule } from './modules/routes/routes.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
@@ -49,6 +50,7 @@ import { TurnstileModule } from './lib/turnstile/turnstile.module';
     InstructorReviewsModule,
     DrivingSessionsModule,
     MistakeCatalogModule,
+    QuizModule,
   ],
   controllers: [AppController],
   providers: [AppService],

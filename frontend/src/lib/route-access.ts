@@ -3,6 +3,8 @@ const APP_USER_PUBLIC_PATHS = [
   /^\/$/,
   /^\/contact$/,
   /^\/about$/,
+  /^\/sarchvevi$/,
+  /^\/quizzes(\/.*)?$/,
   /^\/profile(\/.*)?$/,
   /^\/instructors(\/.*)?$/,
   /^\/messages(\/.*)?$/,

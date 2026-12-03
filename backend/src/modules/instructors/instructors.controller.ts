@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { AccessGuard } from '../auth/auth_guard/access.guard';
@@ -13,6 +14,7 @@ import { CurrentUser } from '../auth/auth_guard/current_user_decorator';
 import { RolesGuard } from '../auth/auth_guard/guard';
 import { Roles } from '../auth/auth_guard/roles.decorator';
 import type { AuthUser } from '../auth/dto/auth-types';
+import { InstructorCatalogQueryDto } from './dto/instructor-catalog-query.dto';
 import { CreateInstructorMessageDto } from './dto/instructor.dto';
 import { InstructorsService } from './instructors.service';
 
@@ -22,8 +24,8 @@ export class InstructorsController {
   constructor(private readonly instructorsService: InstructorsService) {}
 
   @Get()
-  listActive() {
-    return this.instructorsService.listActive();
+  listActive(@Query() query: InstructorCatalogQueryDto) {
+    return this.instructorsService.listActive(query.sort ?? 'rating');
   }
 
   @Get('messages')
