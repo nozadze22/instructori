@@ -121,9 +121,12 @@ export class ChatService {
     );
 
     const systemItem = await this.buildSystemConversation(actor.userId);
-    const allItems = systemItem ? [...items, systemItem] : items;
+    const allItems = [...items, systemItem];
 
     allItems.sort((a, b) => {
+      const aSystem = a.peer.relation === 'system';
+      const bSystem = b.peer.relation === 'system';
+      if (aSystem !== bSystem) return aSystem ? -1 : 1;
       const aTime = a.lastMessage?.createdAt ?? '';
       const bTime = b.lastMessage?.createdAt ?? '';
       if (aTime !== bTime) return bTime.localeCompare(aTime);
@@ -463,7 +466,13 @@ export class ChatService {
       }),
     ]);
 
-    if (!last) return null;
+    if (!last) {
+      return {
+        peer: this.systemPeer(),
+        lastMessage: null,
+        unreadCount: 0,
+      };
+    }
 
     const preview = last.title.trim()
       ? `${last.title}: ${last.body}`

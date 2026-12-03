@@ -52,9 +52,7 @@ export class ChatClientService {
       return;
     }
 
-    return this.request('POST', path, body) as Promise<
-      { recipientCount: number } | void
-    >;
+    return this.request('POST', path, body);
   }
 
   private async request(
