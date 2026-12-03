@@ -53,6 +53,8 @@ type Mode =
   | { kind: "playing"; quiz: PublicQuiz; attemptId: string }
   | { kind: "result"; quiz: PublicQuiz; result: AttemptResult };
 
+type DeepLinkMode = Exclude<Mode, { kind: "list" }>;
+
 export function SarchveviQuizSection() {
   const { data: me, isPending: meLoading } = useGetMe();
   const { data: quizzes = [], isLoading, isError, error } =
@@ -75,7 +77,7 @@ export function SarchveviQuizSection() {
   const maxAttempts =
     studentState?.maxAttemptsPerQuiz ?? QUIZ_MAX_ATTEMPTS_PER_USER;
 
-  const deepLinkTarget = useMemo((): Mode | null => {
+  const deepLinkTarget = useMemo((): DeepLinkMode | null => {
     const openSlug = searchParams.get("open");
     const viewMode = searchParams.get("mode");
     if (!openSlug || quizzes.length === 0) return null;
