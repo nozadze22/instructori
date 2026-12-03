@@ -153,6 +153,7 @@ export class NotificationAmqpConsumer
         return;
       case 'system-message':
         await this.notifications.createFromSystemMessage({
+          broadcastId: String(payload.broadcastId),
           title: String(payload.title),
           body: String(payload.body),
           adminUserId: String(payload.adminUserId),

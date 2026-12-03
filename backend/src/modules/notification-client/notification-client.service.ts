@@ -104,12 +104,25 @@ export class NotificationClientService implements NotificationRouteEvents {
   }
 
   publishSystemMessage(payload: {
+    broadcastId: string;
     title: string;
     body: string;
     adminUserId: string;
     recipientUserIds: string[];
   }): Promise<void> {
     return this.publishSystemMessageAsync(payload);
+  }
+
+  reviseSystemMessage(payload: {
+    broadcastId: string;
+    title: string;
+    body: string;
+  }): Promise<void> {
+    return this.request('PATCH', 'system-message', payload);
+  }
+
+  deleteSystemMessage(broadcastId: string): Promise<void> {
+    return this.request('DELETE', 'system-message', { broadcastId });
   }
 
   private async publishInstructorRegistrationAsync(
@@ -143,12 +156,14 @@ export class NotificationClientService implements NotificationRouteEvents {
   }
 
   private async publishSystemMessageAsync(payload: {
+    broadcastId: string;
     title: string;
     body: string;
     adminUserId: string;
     recipientUserIds: string[];
   }): Promise<void> {
     await this.post('system-message', {
+      broadcastId: payload.broadcastId,
       title: payload.title,
       body: payload.body,
       adminUserId: payload.adminUserId,
@@ -187,6 +202,14 @@ export class NotificationClientService implements NotificationRouteEvents {
       return;
     }
 
+    await this.request('POST', path, body);
+  }
+
+  private async request(
+    method: string,
+    path: string,
+    body: unknown,
+  ): Promise<void> {
     const baseUrl = this.config.get<string>('NOTIFICATION_SERVICE_URL')?.trim();
     const secret = this.config
       .get<string>('NOTIFICATION_INTERNAL_SECRET')
@@ -210,7 +233,7 @@ export class NotificationClientService implements NotificationRouteEvents {
 
     try {
       const response = await fetch(url, {
-        method: 'POST',
+        method,
         headers: {
           'Content-Type': 'application/json',
           'X-Notification-Secret': secret,

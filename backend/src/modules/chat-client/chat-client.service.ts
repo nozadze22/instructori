@@ -12,11 +12,24 @@ export class ChatClientService {
   ) {}
 
   publishSystemBroadcast(payload: {
+    broadcastId: string;
     title: string;
     body: string;
     recipientUserIds: string[];
   }): Promise<{ recipientCount: number } | void> {
     return this.post('system-broadcast', payload);
+  }
+
+  async reviseSystemBroadcast(payload: {
+    broadcastId: string;
+    title: string;
+    body: string;
+  }): Promise<void> {
+    await this.request('PATCH', 'system-broadcast', payload);
+  }
+
+  async deleteSystemBroadcast(broadcastId: string): Promise<void> {
+    await this.request('DELETE', 'system-broadcast', { broadcastId });
   }
 
   seedDirectMessage(payload: {
@@ -32,16 +45,23 @@ export class ChatClientService {
     body: unknown,
   ): Promise<{ recipientCount: number } | void> {
     if (path === 'system-broadcast' || path === 'seed-direct-message') {
-      await this.eventPublisher.publishChat(
-        path,
-        body,
-      );
+      await this.eventPublisher.publishChat(path, body);
     }
 
     if (!this.eventPublisher.shouldPublishHttp()) {
       return;
     }
 
+    return this.request('POST', path, body) as Promise<
+      { recipientCount: number } | void
+    >;
+  }
+
+  private async request(
+    method: string,
+    path: string,
+    body: unknown,
+  ): Promise<void | { recipientCount: number }> {
     const baseUrl = this.config.get<string>('CHAT_SERVICE_URL')?.trim();
     const secret = this.config.get<string>('CHAT_INTERNAL_SECRET')?.trim();
 
@@ -63,7 +83,7 @@ export class ChatClientService {
 
     try {
       const response = await fetch(url, {
-        method: 'POST',
+        method,
         headers: {
           'Content-Type': 'application/json',
           'X-Chat-Secret': secret,
@@ -83,7 +103,9 @@ export class ChatClientService {
         return;
       }
 
-      return (await response.json()) as { recipientCount: number };
+      if (method === 'POST') {
+        return (await response.json()) as { recipientCount: number };
+      }
     } catch (error) {
       this.logger.warn(
         `Chat publish failed: ${error instanceof Error ? error.message : String(error)}`,

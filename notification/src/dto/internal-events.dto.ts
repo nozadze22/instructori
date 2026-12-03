@@ -145,6 +145,9 @@ export class SystemRouteDto {
 }
 
 export class SystemMessageDto {
+  @IsUUID()
+  broadcastId!: string;
+
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
@@ -161,4 +164,24 @@ export class SystemMessageDto {
   @IsArray()
   @IsUUID('4', { each: true })
   recipientUserIds!: string[];
+}
+
+export class ReviseSystemMessageDto {
+  @IsUUID()
+  broadcastId!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  title!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4000)
+  body!: string;
+}
+
+export class DeleteSystemMessageDto {
+  @IsUUID()
+  broadcastId!: string;
 }

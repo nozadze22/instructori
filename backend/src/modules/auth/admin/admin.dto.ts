@@ -78,6 +78,18 @@ export class BroadcastSystemMessageDto {
   audience!: SystemMessageAudience;
 }
 
+export class UpdateSystemMessageBroadcastDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  title!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(4000)
+  body!: string;
+}
+
 export const ADMIN_EMAIL_AUDIENCES = [
   'ALL',
   'INSTRUCTORS',

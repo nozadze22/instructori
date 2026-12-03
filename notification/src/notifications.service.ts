@@ -224,6 +224,7 @@ export class NotificationsService {
   }
 
   async createFromSystemMessage(event: {
+    broadcastId: string;
     title: string;
     body: string;
     adminUserId: string;
@@ -241,6 +242,7 @@ export class NotificationsService {
       body: event.body,
       data: {
         kind: 'system_message',
+        broadcastId: event.broadcastId,
         sentByAdminId: event.adminUserId,
       },
     };
@@ -264,6 +266,34 @@ export class NotificationsService {
     }
 
     return { ok: true, recipientCount: uniqueIds.length };
+  }
+
+  async reviseSystemMessage(event: {
+    broadcastId: string;
+    title: string;
+    body: string;
+  }) {
+    const updated = await this.prisma.notification.updateMany({
+      where: {
+        type: 'SYSTEM_MESSAGE',
+        data: { path: ['broadcastId'], equals: event.broadcastId },
+      },
+      data: {
+        title: event.title,
+        body: event.body,
+      },
+    });
+    return { ok: true, updatedCount: updated.count };
+  }
+
+  async deleteSystemMessage(broadcastId: string) {
+    const deleted = await this.prisma.notification.deleteMany({
+      where: {
+        type: 'SYSTEM_MESSAGE',
+        data: { path: ['broadcastId'], equals: broadcastId },
+      },
+    });
+    return { ok: true, deletedCount: deleted.count };
   }
 
   private async notifyRecipients(

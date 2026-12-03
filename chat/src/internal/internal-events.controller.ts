@@ -1,5 +1,17 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
-import { SeedDirectMessageDto, SystemBroadcastDto } from '../dto/chat.dto';
+import {
+  Body,
+  Controller,
+  Delete,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  DeleteSystemBroadcastDto,
+  ReviseSystemBroadcastDto,
+  SeedDirectMessageDto,
+  SystemBroadcastDto,
+} from '../dto/chat.dto';
 import { ChatService } from '../chat.service';
 import { SystemInboxService } from '../system-inbox.service';
 import { InternalSecretGuard } from './internal-secret.guard';
@@ -15,10 +27,25 @@ export class InternalEventsController {
   @Post('system-broadcast')
   systemBroadcast(@Body() dto: SystemBroadcastDto) {
     return this.systemInbox.fanOutFromBroadcast(
+      dto.broadcastId,
       dto.title,
       dto.body,
       dto.recipientUserIds,
     );
+  }
+
+  @Patch('system-broadcast')
+  reviseBroadcast(@Body() dto: ReviseSystemBroadcastDto) {
+    return this.systemInbox.reviseBroadcast(
+      dto.broadcastId,
+      dto.title,
+      dto.body,
+    );
+  }
+
+  @Delete('system-broadcast')
+  deleteBroadcast(@Body() dto: DeleteSystemBroadcastDto) {
+    return this.systemInbox.deleteBroadcast(dto.broadcastId);
   }
 
   @Post('seed-direct-message')
