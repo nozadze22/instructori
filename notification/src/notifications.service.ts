@@ -257,7 +257,9 @@ export class NotificationsService {
         ),
       );
       await Promise.all(
-        rows.map((row) => this.publishNew(row.userId, this.toDto(row))),
+        batch.map((userId, index) =>
+          this.publishNew(userId, this.toDto(rows[index]!)),
+        ),
       );
     }
 
