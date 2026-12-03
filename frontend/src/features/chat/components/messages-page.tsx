@@ -454,6 +454,20 @@ export function MessagesPanel({
                 size={28}
                 message="იტვირთება..."
               />
+            ) : conversationsQuery.isError ? (
+              <div className="space-y-3 px-3 py-6 text-center">
+                <p className="text-sm text-destructive">
+                  საუბრების ჩატვირთვა ვერ მოხერხდა.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void conversationsQuery.refetch()}
+                >
+                  ხელახლა
+                </Button>
+              </div>
             ) : conversations.length === 0 ? (
               <div className="px-2 py-6">
                 <ChatEmptyState
