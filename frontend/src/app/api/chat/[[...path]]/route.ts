@@ -55,6 +55,17 @@ function upstreamPath(segments: string[] | undefined): string {
   return tail ? `/chat/${tail}` : "/chat";
 }
 
+/** Vercel: allow cold-start retries when Fly machine wakes from stop. */
+export const maxDuration = 60;
+
+const WAKE_RETRY_STATUS = new Set([502, 503, 504]);
+const WAKE_ATTEMPTS = 5;
+const WAKE_PAUSE_MS = 2_500;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function proxy(
   request: NextRequest,
   context: { params: Promise<{ path?: string[] }> },
@@ -76,12 +87,40 @@ async function proxy(
         ? undefined
         : await request.arrayBuffer();
 
-    const upstream = await fetch(url, {
-      method,
-      headers,
-      body,
-      redirect: "manual",
-    });
+    const retryWake =
+      method === "GET" || method === "HEAD" || method === "OPTIONS";
+    let upstream: Response | null = null;
+
+    for (let attempt = 0; attempt < WAKE_ATTEMPTS; attempt++) {
+      try {
+        upstream = await fetch(url, {
+          method,
+          headers,
+          body,
+          redirect: "manual",
+        });
+      } catch {
+        if (attempt < WAKE_ATTEMPTS - 1) {
+          await sleep(WAKE_PAUSE_MS);
+          continue;
+        }
+        throw new Error("chat upstream unreachable");
+      }
+
+      if (
+        retryWake &&
+        WAKE_RETRY_STATUS.has(upstream.status) &&
+        attempt < WAKE_ATTEMPTS - 1
+      ) {
+        await sleep(WAKE_PAUSE_MS);
+        continue;
+      }
+      break;
+    }
+
+    if (!upstream) {
+      throw new Error("chat proxy failed");
+    }
 
     const responseHeaders = new Headers();
     const contentType = upstream.headers.get("content-type");

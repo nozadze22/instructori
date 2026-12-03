@@ -82,12 +82,18 @@ export function useNotificationSocket() {
 
           if (
             payload.item.type === "CHAT_REQUEST_ACCEPTED" ||
-            payload.item.type === "INSTRUCTOR_MESSAGE"
+            payload.item.type === "INSTRUCTOR_MESSAGE" ||
+            payload.item.type === "SYSTEM_MESSAGE"
           ) {
-            void queryClient.invalidateQueries({ queryKey: ["instructors"] });
+            if (payload.item.type !== "SYSTEM_MESSAGE") {
+              void queryClient.invalidateQueries({ queryKey: ["instructors"] });
+            }
             void queryClient.invalidateQueries({
               queryKey: ["chat", "conversations"],
             });
+            if (payload.item.type === "SYSTEM_MESSAGE") {
+              void queryClient.invalidateQueries({ queryKey: ["chat", "messages"] });
+            }
           }
         });
 
