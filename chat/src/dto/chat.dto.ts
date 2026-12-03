@@ -45,6 +45,9 @@ export class SeedDirectMessageDto {
 }
 
 export class SystemBroadcastDto {
+  @IsUUID()
+  broadcastId!: string;
+
   @IsString()
   @MinLength(1)
   @MaxLength(500)
@@ -58,4 +61,24 @@ export class SystemBroadcastDto {
   @IsArray()
   @IsUUID('4', { each: true })
   recipientUserIds!: string[];
+}
+
+export class ReviseSystemBroadcastDto {
+  @IsUUID()
+  broadcastId!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(500)
+  title!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8000)
+  body!: string;
+}
+
+export class DeleteSystemBroadcastDto {
+  @IsUUID()
+  broadcastId!: string;
 }

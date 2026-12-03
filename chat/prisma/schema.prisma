@@ -38,13 +38,15 @@ model ChatThreadClear {
 
 /// Admin broadcast — shown in the in-app chat under the system thread.
 model SystemInboxMessage {
-  id        String    @id @default(uuid())
-  userId    String
-  title     String
-  body      String
-  readAt    DateTime?
-  createdAt DateTime  @default(now())
+  id          String    @id @default(uuid())
+  userId      String
+  broadcastId String?
+  title       String
+  body        String
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, readAt])
+  @@index([broadcastId])
 }

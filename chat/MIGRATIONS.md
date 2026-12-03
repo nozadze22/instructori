@@ -23,6 +23,16 @@ After tables exist on the chat branch, export from **main API** Neon and import 
 
 ## Fly.io (`simdrive-pro-chat`)
 
+If `simdrive-pro-chat.fly.dev` does not resolve or Vercel logs `chat upstream unreachable`,
+the app may have **no public IPs** (unlike API/notification). Check `fly ips list -a simdrive-pro-chat`;
+if empty, allocate and keep one machine up:
+
+```powershell
+fly ips allocate-v4 --shared -a simdrive-pro-chat
+fly ips allocate-v6 -a simdrive-pro-chat
+fly machine start <id> -a simdrive-pro-chat
+```
+
 Set secrets (mirror notification + API):
 
 ```powershell

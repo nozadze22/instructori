@@ -108,6 +108,7 @@ model User {
   instructorReviewsReceived InstructorReview[] @relation("InstructorReviewsReceived")
   instructorReviewsAuthored InstructorReview[] @relation("InstructorReviewsAuthored")
   quizAttempts              QuizAttempt[]
+  systemMessageBroadcastsAuthored SystemMessageBroadcast[]
 
   @@index([linkedInstructorId])
   @@index([isDeactivated])
@@ -528,4 +529,20 @@ model AttemptAnswer {
   @@unique([attemptId, sortOrder])
   @@index([attemptId])
   @@index([questionId])
+}
+
+/// Admin in-app system message broadcast (chat + bell fan-out).
+model SystemMessageBroadcast {
+  id             String   @id @default(uuid())
+  title          String
+  body           String
+  audience       String
+  adminUserId    String
+  admin          User     @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
+  recipientCount Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([createdAt(sort: Desc)])
+  @@index([adminUserId])
 }

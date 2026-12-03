@@ -60,6 +60,7 @@ export class ChatAmqpConsumer implements OnModuleInit, OnModuleDestroy {
   ): Promise<void> {
     if (routingKey === chatRoutingKey('system-broadcast')) {
       await this.systemInbox.fanOutFromBroadcast(
+        String(payload.broadcastId),
         String(payload.title),
         String(payload.body),
         (payload.recipientUserIds as string[]) ?? [],

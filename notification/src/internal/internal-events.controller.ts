@@ -1,10 +1,19 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   AccessPendingDto,
   ChatRequestAcceptedDto,
+  DeleteSystemMessageDto,
   InstructorMessageCreatedDto,
   InstructorRegistrationDto,
   InstructorReviewCreatedDto,
+  ReviseSystemMessageDto,
   StudentLinkedDto,
   StudentRegistrationDto,
   SystemMessageDto,
@@ -87,10 +96,25 @@ export class InternalEventsController {
   @Post('system-message')
   systemMessage(@Body() dto: SystemMessageDto) {
     return this.notifications.createFromSystemMessage({
+      broadcastId: dto.broadcastId,
       title: dto.title,
       body: dto.body,
       adminUserId: dto.adminUserId,
       recipientUserIds: dto.recipientUserIds,
     });
+  }
+
+  @Patch('system-message')
+  reviseSystemMessage(@Body() dto: ReviseSystemMessageDto) {
+    return this.notifications.reviseSystemMessage({
+      broadcastId: dto.broadcastId,
+      title: dto.title,
+      body: dto.body,
+    });
+  }
+
+  @Delete('system-message')
+  deleteSystemMessage(@Body() dto: DeleteSystemMessageDto) {
+    return this.notifications.deleteSystemMessage(dto.broadcastId);
   }
 }

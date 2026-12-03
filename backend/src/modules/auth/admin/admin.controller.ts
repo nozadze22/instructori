@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -22,6 +23,7 @@ import {
   AdminCreateDto,
   AdminLoginDto,
   BroadcastSystemMessageDto,
+  UpdateSystemMessageBroadcastDto,
   UpdateUserAccessDto,
 } from './admin.dto';
 import { AdminService } from './admin.service';
@@ -93,6 +95,13 @@ export class AdminController {
     return this.adminService.updateUserAccess(id, dto);
   }
 
+  @Get('system-messages')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  listSystemMessages() {
+    return this.adminService.listSystemMessageBroadcasts();
+  }
+
   @Post('system-messages')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -101,6 +110,23 @@ export class AdminController {
     @Body() dto: BroadcastSystemMessageDto,
   ) {
     return this.adminService.broadcastSystemMessage(admin, dto);
+  }
+
+  @Patch('system-messages/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  updateSystemMessage(
+    @Param('id') id: string,
+    @Body() dto: UpdateSystemMessageBroadcastDto,
+  ) {
+    return this.adminService.updateSystemMessageBroadcast(id, dto);
+  }
+
+  @Delete('system-messages/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  deleteSystemMessage(@Param('id') id: string) {
+    return this.adminService.deleteSystemMessageBroadcast(id);
   }
 
   @Get('email-recipients')

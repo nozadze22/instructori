@@ -27,6 +27,7 @@ import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAdminEmailRecipients } from "@/features/admin/hooks/admin-emails";
+import { AdminSystemMessageHistory } from "@/features/admin/components/admin-system-message-history";
 import { useBroadcastSystemMessage } from "@/features/admin/hooks/system-messages";
 import {
   broadcastSystemMessageSchema,
@@ -316,6 +317,8 @@ export function AdminSystemMessagesPage() {
           </form>
         </Form>
       </ContentPanel>
+
+      <AdminSystemMessageHistory />
     </PageFrame>
   );
 }

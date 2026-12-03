@@ -28,3 +28,13 @@ export const defaultBroadcastSystemMessageValues: BroadcastSystemMessageSchema =
     body: "",
     audience: "INSTRUCTORS",
   };
+
+export const updateSystemMessageContentSchema =
+  broadcastSystemMessageSchema.pick({
+    title: true,
+    body: true,
+  });
+
+export type UpdateSystemMessageContentSchema = z.infer<
+  typeof updateSystemMessageContentSchema
+>;

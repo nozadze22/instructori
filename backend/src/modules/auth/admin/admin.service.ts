@@ -19,6 +19,7 @@ import {
   AdminCreateDto,
   AdminLoginDto,
   BroadcastSystemMessageDto,
+  UpdateSystemMessageBroadcastDto,
   UpdateUserAccessDto,
 } from './admin.dto';
 
@@ -367,6 +368,36 @@ export class AdminService {
     return rows.map((row) => row.id);
   }
 
+  async listSystemMessageBroadcasts() {
+    const rows = await this.prisma.systemMessageBroadcast.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: {
+        id: true,
+        title: true,
+        body: true,
+        audience: true,
+        recipientCount: true,
+        createdAt: true,
+        updatedAt: true,
+        admin: { select: { id: true, fullName: true } },
+      },
+    });
+
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        body: row.body,
+        audience: row.audience,
+        recipientCount: row.recipientCount,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+        adminFullName: row.admin.fullName,
+      })),
+    };
+  }
+
   async broadcastSystemMessage(admin: AuthUser, dto: BroadcastSystemMessageDto) {
     const title = dto.title.trim();
     const body = dto.body.trim();
@@ -381,12 +412,25 @@ export class AdminService {
       throw new BadRequestException('No recipients match this audience');
     }
 
+    const record = await this.prisma.systemMessageBroadcast.create({
+      data: {
+        title,
+        body,
+        audience: dto.audience,
+        adminUserId: admin.userId,
+        recipientCount: recipientUserIds.length,
+      },
+    });
+
+    const broadcastId = record.id;
     const inboxPromise = this.chatClient.publishSystemBroadcast({
+      broadcastId,
       title,
       body,
       recipientUserIds,
     });
     const notifyPromise = this.notifications.publishSystemMessage({
+      broadcastId,
       title,
       body,
       adminUserId: admin.userId,
@@ -399,7 +443,57 @@ export class AdminService {
         ? inboxResult.recipientCount
         : recipientUserIds.length;
 
-    return { ok: true, recipientCount };
+    return { ok: true, recipientCount, id: broadcastId };
+  }
+
+  async updateSystemMessageBroadcast(
+    id: string,
+    dto: UpdateSystemMessageBroadcastDto,
+  ) {
+    const title = dto.title.trim();
+    const body = dto.body.trim();
+    if (!title || !body) {
+      throw new BadRequestException('Title and body are required');
+    }
+
+    const existing = await this.prisma.systemMessageBroadcast.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('System message not found');
+    }
+
+    await this.prisma.systemMessageBroadcast.update({
+      where: { id },
+      data: { title, body },
+    });
+
+    await Promise.all([
+      this.chatClient.reviseSystemBroadcast({ broadcastId: id, title, body }),
+      this.notifications.reviseSystemMessage({ broadcastId: id, title, body }),
+    ]);
+
+    return { ok: true };
+  }
+
+  async deleteSystemMessageBroadcast(id: string) {
+    const existing = await this.prisma.systemMessageBroadcast.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('System message not found');
+    }
+
+    await Promise.all([
+      this.chatClient.deleteSystemBroadcast(id),
+      this.notifications.deleteSystemMessage(id),
+    ]);
+
+    await this.prisma.systemMessageBroadcast.delete({ where: { id } });
+
+    return { ok: true };
   }
 
   async updateUserAccess(userId: string, dto: UpdateUserAccessDto) {
