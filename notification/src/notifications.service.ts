@@ -229,17 +229,39 @@ export class NotificationsService {
     adminUserId: string;
     recipientUserIds: string[];
   }) {
-    await this.notifyRecipients(event.recipientUserIds, {
-      type: 'SYSTEM_MESSAGE',
+    const uniqueIds = [...new Set(event.recipientUserIds.filter(Boolean))];
+    if (!uniqueIds.length) {
+      this.logger.warn('No recipients for SYSTEM_MESSAGE notification — skipped');
+      return { ok: true, recipientCount: 0 };
+    }
+
+    const payload = {
+      type: 'SYSTEM_MESSAGE' as const,
       title: event.title,
       body: event.body,
       data: {
         kind: 'system_message',
         sentByAdminId: event.adminUserId,
       },
-    });
+    };
 
-    return { ok: true, recipientCount: event.recipientUserIds.length };
+    const fanoutBatch = 250;
+    for (let offset = 0; offset < uniqueIds.length; offset += fanoutBatch) {
+      const batch = uniqueIds.slice(offset, offset + fanoutBatch);
+      const rows = await Promise.all(
+        batch.map((userId) =>
+          this.prisma.notification.create({
+            data: { userId, ...payload },
+            select: notificationSelect,
+          }),
+        ),
+      );
+      await Promise.all(
+        rows.map((row) => this.publishNew(row.userId, this.toDto(row))),
+      );
+    }
+
+    return { ok: true, recipientCount: uniqueIds.length };
   }
 
   private async notifyRecipients(
