@@ -40,6 +40,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ContentPanel } from "@/features/instructor/components/page-frame";
 import { LoadingFallback } from "@/components/shared/loading";
+import { cn } from "@/lib/utils";
 
 const audienceLabels: Record<SystemMessageAudience, string> = {
   INSTRUCTORS: "ინსტრუქტორები",
@@ -58,8 +59,15 @@ function formatWhen(iso: string) {
   }
 }
 
-export function AdminSystemMessageHistory() {
-  const { data, isLoading, isError } = useSystemMessageBroadcasts();
+type AdminSystemMessageHistoryProps = {
+  embedded?: boolean;
+};
+
+export function AdminSystemMessageHistory({
+  embedded = false,
+}: AdminSystemMessageHistoryProps) {
+  const { data, isLoading, isError, error, refetch, isFetching } =
+    useSystemMessageBroadcasts();
   const update = useUpdateSystemMessageBroadcast();
   const remove = useDeleteSystemMessageBroadcast();
   const [editing, setEditing] = useState<SystemMessageBroadcastItem | null>(
@@ -81,19 +89,48 @@ export function AdminSystemMessageHistory() {
 
   return (
     <>
-      <ContentPanel className="mx-auto mt-8 max-w-2xl space-y-4 p-5 sm:p-6">
-        <div>
-          <h2 className="text-lg font-bold tracking-tight">გაგზავნილი შეტყობინებები</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            სათაურისა და ტექსტის შეცვლა ყველა მიმღებთან გამოჩნდება (ზარი +
-            ჩატის „სისტემა“).
+      <ContentPanel
+        className={cn(
+          "mx-auto max-w-2xl space-y-4 p-5 sm:p-6",
+          embedded ? "mt-0" : "mt-8",
+        )}
+      >
+        {!embedded ? (
+          <div>
+            <h2 className="text-lg font-bold tracking-tight">
+              გაგზავნილი შეტყობინებები
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              სათაურისა და ტექსტის შეცვლა ყველა მიმღებთან გამოჩნდება (ზარი +
+              ჩატის „სისტემა“).
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            რედაქტირება ან წაშლა ყველა მიმღებთან (ზარი + ჩატის „სისტემა“) მოქმედებს.
           </p>
-        </div>
+        )}
 
         {isLoading ? (
           <LoadingFallback message="იტვირთება..." />
         ) : isError ? (
-          <p className="text-sm text-destructive">სია ვერ ჩაიტვირთა.</p>
+          <div className="space-y-3 rounded-2xl border border-dashed border-destructive/40 bg-destructive/5 px-4 py-6 text-center">
+            <p className="text-sm font-medium text-destructive">
+              სია ვერ ჩაიტვირთა.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {error instanceof Error ? error.message : "უცნობი შეცდომა"}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isFetching}
+              onClick={() => void refetch()}
+            >
+              {isFetching ? "იტვირთება..." : "ხელახლა"}
+            </Button>
+          </div>
         ) : items.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border/70 px-4 py-10 text-center text-sm text-muted-foreground">
             ჯერ გაგზავნილი სისტემური შეტყობინება არ არის.
@@ -113,7 +150,7 @@ export function AdminSystemMessageHistory() {
                   <p className="text-xs text-muted-foreground">
                     {audienceLabels[item.audience]} ·{" "}
                     {item.recipientCount.toLocaleString("ka-GE")} მიმღები ·{" "}
-                    {formatWhen(item.createdAt)}
+                    {item.adminFullName} · {formatWhen(item.createdAt)}
                     {item.updatedAt !== item.createdAt
                       ? " · განახლებული"
                       : null}

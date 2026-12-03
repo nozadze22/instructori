@@ -20,9 +20,7 @@ const serwist = new Serwist({
   navigationPreload: true,
   runtimeCaching: [
     {
-      matcher: ({ url }) =>
-        url.pathname.startsWith("/api/chat") ||
-        url.pathname.startsWith("/api/notifications"),
+      matcher: ({ url }) => url.pathname.startsWith("/api/"),
       handler: new NetworkOnly(),
     },
     ...defaultCache,

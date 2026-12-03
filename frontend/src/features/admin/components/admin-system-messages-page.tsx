@@ -9,7 +9,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import type { AdminEmailRecipient } from "@/features/admin/api/admin-emails";
@@ -28,7 +28,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAdminEmailRecipients } from "@/features/admin/hooks/admin-emails";
 import { AdminSystemMessageHistory } from "@/features/admin/components/admin-system-message-history";
-import { useBroadcastSystemMessage } from "@/features/admin/hooks/system-messages";
+import {
+  useBroadcastSystemMessage,
+  useSystemMessageBroadcasts,
+} from "@/features/admin/hooks/system-messages";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   broadcastSystemMessageSchema,
   defaultBroadcastSystemMessageValues,
@@ -100,6 +104,9 @@ function countForAudience(
 }
 
 export function AdminSystemMessagesPage() {
+  const [tab, setTab] = useState<"compose" | "history">("compose");
+  const historyQuery = useSystemMessageBroadcasts();
+  const sentCount = historyQuery.data?.items.length ?? 0;
   const { data: recipientsData, isLoading: recipientsLoading } =
     useAdminEmailRecipients();
   const users = useMemo(() => recipientsData?.users ?? [], [recipientsData?.users]);
@@ -132,7 +139,27 @@ export function AdminSystemMessagesPage() {
         description="in-app განცხადება ზარსა და ჩატის „სისტემა“-ში — არჩეული აუდიტორიის მიხედვით."
       />
 
-      <ContentPanel className="mx-auto max-w-2xl overflow-hidden p-0">
+      <Tabs
+        value={tab}
+        onValueChange={(value) =>
+          setTab(value === "history" ? "history" : "compose")
+        }
+        className="mx-auto max-w-2xl gap-4"
+      >
+        <TabsList variant="line" className="w-full justify-start px-1">
+          <TabsTrigger value="compose">ახალი გაგზავნა</TabsTrigger>
+          <TabsTrigger value="history">
+            გაგზავნილი
+            {sentCount > 0 ? (
+              <Badge variant="secondary" className="ml-2 tabular-nums">
+                {sentCount}
+              </Badge>
+            ) : null}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="compose" className="mt-0">
+      <ContentPanel className="overflow-hidden p-0">
         <div
           className={cn(
             "flex items-start gap-4 border-b px-5 py-5 sm:px-6",
@@ -164,7 +191,10 @@ export function AdminSystemMessagesPage() {
             noValidate
             onSubmit={form.handleSubmit((values) =>
               broadcast.mutate(values, {
-                onSuccess: () => form.reset(defaultBroadcastSystemMessageValues),
+                onSuccess: () => {
+                  form.reset(defaultBroadcastSystemMessageValues);
+                  setTab("history");
+                },
               }),
             )}
           >
@@ -317,8 +347,12 @@ export function AdminSystemMessagesPage() {
           </form>
         </Form>
       </ContentPanel>
+        </TabsContent>
 
-      <AdminSystemMessageHistory />
+        <TabsContent value="history" className="mt-0">
+          <AdminSystemMessageHistory embedded />
+        </TabsContent>
+      </Tabs>
     </PageFrame>
   );
 }
