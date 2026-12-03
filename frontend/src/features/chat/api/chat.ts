@@ -50,16 +50,48 @@ export type ChatMessagesResponse = {
 
 export const CHAT_PAGE_SIZE = 30;
 
+const WAKE_GATEWAY_STATUS = new Set([502, 503, 504]);
+/** Fly scale-to-zero: browser waits while Vercel proxy (≈10s) may not. */
+const WAKE_RETRY_ATTEMPTS = 8;
+const WAKE_RETRY_PAUSE_MS = 2_500;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function chatRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const normalized = path.startsWith("/") ? path : `/${path}`;
-  const response = await fetch(`${CHAT_API_BASE}${normalized}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
+  const method = (init?.method ?? "GET").toUpperCase();
+  const allowWakeRetry =
+    method === "GET" || method === "HEAD" || method === "OPTIONS";
+
+  let response: Response | null = null;
+
+  for (let attempt = 0; attempt < WAKE_RETRY_ATTEMPTS; attempt++) {
+    response = await fetch(`${CHAT_API_BASE}${normalized}`, {
+      ...init,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+    });
+
+    if (
+      response.ok ||
+      !allowWakeRetry ||
+      !WAKE_GATEWAY_STATUS.has(response.status) ||
+      attempt >= WAKE_RETRY_ATTEMPTS - 1
+    ) {
+      break;
+    }
+
+    await sleep(WAKE_RETRY_PAUSE_MS);
+  }
+
+  if (!response) {
+    throw new Error("ჩატის მოთხოვნა ვერ შესრულდა");
+  }
 
   if (!response.ok) {
     const text = (await response.text()).trim();

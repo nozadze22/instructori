@@ -9,7 +9,7 @@ function isBlockedHost(hostname: string): boolean {
   if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
     return true;
   }
-  if (host.endsWith(".local")) return true;
+  if (host.endsWith(".internal") || host.endsWith(".local")) return true;
   if (/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host)) {
     return true;
   }
@@ -59,8 +59,21 @@ function upstreamPath(segments: string[] | undefined): string {
 export const maxDuration = 60;
 
 const WAKE_RETRY_STATUS = new Set([502, 503, 504]);
-const WAKE_ATTEMPTS = 5;
-const WAKE_PAUSE_MS = 2_500;
+/** Fit inside Vercel Hobby ≈10s function limit while still retrying cold start. */
+const WAKE_ATTEMPTS = 2;
+const WAKE_PAUSE_MS = 800;
+const UPSTREAM_TIMEOUT_MS = 4_200;
+
+async function wakeChatMachine(baseUrl: string): Promise<void> {
+  try {
+    await fetch(`${baseUrl}/`, {
+      method: "GET",
+      signal: AbortSignal.timeout(2_500),
+    });
+  } catch {
+    /* triggers Fly auto_start; best-effort */
+  }
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -91,6 +104,11 @@ async function proxy(
       method === "GET" || method === "HEAD" || method === "OPTIONS";
     let upstream: Response | null = null;
 
+    const chatBase = resolveChatUrl();
+    if (retryWake) {
+      await wakeChatMachine(chatBase);
+    }
+
     for (let attempt = 0; attempt < WAKE_ATTEMPTS; attempt++) {
       try {
         upstream = await fetch(url, {
@@ -98,6 +116,7 @@ async function proxy(
           headers,
           body,
           redirect: "manual",
+          signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
         });
       } catch {
         if (attempt < WAKE_ATTEMPTS - 1) {
@@ -142,9 +161,17 @@ async function proxy(
     const message =
       process.env.NODE_ENV === "development"
         ? "chat სერვისი მიუწვდომელია (127.0.0.1:4003)."
-        : "ჩატის სერვისი დროებით მიუწვდომელია.";
+        : "ჩატის სერვისი ეშვება — სცადე ხელახლა 10–20 წამში.";
 
-    return Response.json({ message, detail }, { status: 502 });
+    return Response.json(
+      {
+        message,
+        detail,
+        wake: true,
+        upstream: resolveChatUrl(),
+      },
+      { status: 502 },
+    );
   }
 }
 
