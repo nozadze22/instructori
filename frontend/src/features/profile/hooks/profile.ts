@@ -22,6 +22,8 @@ export function useGetProfile(options?: { enabled?: boolean }) {
     queryFn: () => getProfile(),
     retry: false,
     enabled: options?.enabled ?? true,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
 }
 

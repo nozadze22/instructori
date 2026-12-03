@@ -38,7 +38,8 @@ export function useNotificationUnreadCount(enabled: boolean) {
     enabled,
     retry: false,
     refetchInterval: enabled ? 120_000 : false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false,
+    staleTime: 30_000,
   });
 }
 

@@ -38,6 +38,8 @@ export function useGetMe() {
     queryKey: ["me"],
     queryFn: () => getMe(),
     retry: false,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
 }
 

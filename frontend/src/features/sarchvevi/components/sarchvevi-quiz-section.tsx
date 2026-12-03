@@ -53,7 +53,7 @@ type Mode =
   | { kind: "playing"; quiz: PublicQuiz; attemptId: string }
   | { kind: "result"; quiz: PublicQuiz; result: AttemptResult };
 
-type DeepLinkMode = Extract<Mode, { kind: "browse" } | { kind: "answerKey" }>;
+type DeepLinkMode = Exclude<Mode, { kind: "list" }>;
 
 export function SarchveviQuizSection() {
   const { data: me, isPending: meLoading } = useGetMe();

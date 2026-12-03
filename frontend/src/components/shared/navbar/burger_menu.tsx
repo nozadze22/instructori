@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/shared/app-link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
@@ -58,7 +58,7 @@ function MobileNavLink({
 }: MobileNavLinkProps) {
   const active = isNavbarLinkActive(pathname, href);
   return (
-    <Link
+    <AppLink
       href={href}
       onClick={onNavigate}
       className={mobileNavLinkClass(active)}
@@ -66,7 +66,7 @@ function MobileNavLink({
     >
       {icon}
       <span>{label}</span>
-    </Link>
+    </AppLink>
   );
 }
 

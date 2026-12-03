@@ -61,14 +61,16 @@ export function QuizAttemptsHistoryPanel({
   compact,
   showTitle = true,
   fullPage,
+  queriesEnabled = true,
 }: {
   className?: string;
   compact?: boolean;
   showTitle?: boolean;
   fullPage?: boolean;
+  queriesEnabled?: boolean;
 }) {
-  const { data = [], isLoading, isError, error } = useMyQuizAttempts();
-  const { data: studentState } = useQuizStudentState(true);
+  const { data = [], isLoading, isError, error } = useMyQuizAttempts(queriesEnabled);
+  const { data: studentState } = useQuizStudentState(queriesEnabled);
   const maxAttempts =
     studentState?.maxAttemptsPerQuiz ?? QUIZ_MAX_ATTEMPTS_PER_USER;
 

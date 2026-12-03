@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/shared/app-link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -55,14 +55,14 @@ export function Navbar({ className }: NavbarProps) {
             accessStatus={me?.accessStatus}
             isLoggedIn={Boolean(me)}
           />
-          <Link
+          <AppLink
             href={
               me ? (isAppUser(me) ? "/" : appHomeForUser(me)) : "/"
             }
             className="text-xl font-semibold tracking-tight text-primary"
           >
             {tNav("brand")}
-          </Link>
+          </AppLink>
         </div>
 
         <div className="hidden h-full items-stretch gap-6 md:flex">
@@ -70,7 +70,7 @@ export function Navbar({ className }: NavbarProps) {
             (link) => {
               const active = isNavbarLinkActive(pathname, link.href);
               return (
-                <Link
+                <AppLink
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
@@ -80,7 +80,7 @@ export function Navbar({ className }: NavbarProps) {
                   )}
                 >
                   {tNav(link.labelKey)}
-                </Link>
+                </AppLink>
               );
             },
           )}

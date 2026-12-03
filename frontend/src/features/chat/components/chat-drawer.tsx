@@ -46,7 +46,9 @@ export function ChatDrawer() {
           <SheetDescription>ჩატი</SheetDescription>
         </SheetHeader>
         <div className="flex h-full min-h-0 flex-col">
-          <MessagesPanel variant="drawer" onClose={closeChat} />
+          {open ? (
+            <MessagesPanel variant="drawer" onClose={closeChat} />
+          ) : null}
         </div>
       </SheetContent>
     </Sheet>
