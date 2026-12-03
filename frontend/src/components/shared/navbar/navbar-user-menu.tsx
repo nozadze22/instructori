@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
@@ -45,8 +46,9 @@ export function NavbarUserMenu({ user }: NavbarUserMenuProps) {
   const appUser = isAppUser(user);
   const isPendingAccess =
     user.role === "INSTRUCTOR" && user.accessStatus === "PENDING";
+  const [menuOpen, setMenuOpen] = useState(false);
   const { data: profile } = useGetProfile({
-    enabled: !isPendingAccess,
+    enabled: !isPendingAccess && menuOpen,
   });
   const { openChat } = useChatDrawer();
 
@@ -78,7 +80,7 @@ export function NavbarUserMenu({ user }: NavbarUserMenuProps) {
           : "ინსტრუქტორი";
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger className="relative z-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
         <span className="pointer-events-none absolute inset-0 rounded-full bg-primary/25 opacity-0 blur-md transition-opacity duration-300 group-hover:opacity-100 data-popup-open:opacity-100" />
         <Avatar className="pointer-events-none relative size-9 ring-2 ring-primary/35 ring-offset-2 ring-offset-surface">

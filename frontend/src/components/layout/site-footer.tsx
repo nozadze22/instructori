@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink } from "@/components/shared/app-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -48,12 +48,12 @@ export function SiteFooter() {
             <ul className="space-y-2 text-base text-muted-foreground">
               {platformLinks.map((link) => (
                 <li key={link.label}>
-                  <Link
+                  <AppLink
                     href={link.href}
                     className="transition-colors hover:text-primary"
                   >
                     {link.label}
-                  </Link>
+                  </AppLink>
                 </li>
               ))}
             </ul>
@@ -66,12 +66,12 @@ export function SiteFooter() {
             <ul className="space-y-2 text-base text-muted-foreground">
               {companyLinks.map((link) => (
                 <li key={link.label}>
-                  <Link
+                  <AppLink
                     href={link.href}
                     className="transition-colors hover:text-primary"
                   >
                     {link.label}
-                  </Link>
+                  </AppLink>
                 </li>
               ))}
             </ul>
@@ -104,13 +104,13 @@ export function SiteFooter() {
           </p>
           <div className="flex flex-wrap justify-center gap-6 text-xs font-semibold text-muted-foreground md:gap-8">
             {legalLinks.map((link) => (
-              <Link
+              <AppLink
                 key={link.label}
                 href={link.href}
                 className="transition-colors hover:text-primary"
               >
                 {link.label}
-              </Link>
+              </AppLink>
             ))}
           </div>
         </div>

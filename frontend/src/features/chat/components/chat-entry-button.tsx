@@ -10,10 +10,12 @@ import { usePwaInstall } from "@/components/shared/pwa-install-provider";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { useChatDrawer } from "@/features/chat/components/chat-drawer-context";
 import { useChatConversations } from "@/features/chat/hooks/chat";
+import { useChatRealtimeActive } from "@/features/realtime/use-app-realtime-scope";
 import { cn } from "@/lib/utils";
 
-function useChatUnreadTotal(enabled: boolean) {
-  const { data } = useChatConversations(enabled);
+function useChatUnreadTotal(canChat: boolean) {
+  const chatActive = useChatRealtimeActive();
+  const { data } = useChatConversations(canChat && chatActive);
   return (data?.items ?? []).reduce((sum, item) => sum + item.unreadCount, 0);
 }
 
