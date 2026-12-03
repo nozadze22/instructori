@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BookOpenCheck,
   Home,
   LayoutDashboard,
   Map,
@@ -35,6 +36,11 @@ const navItems = [
     href: "/admin/mistake-catalog",
     label: "შეცდომები",
     icon: TriangleAlert,
+  },
+  {
+    href: "/admin/quizzes",
+    label: "ვიქტორინები",
+    icon: BookOpenCheck,
   },
   {
     href: "/admin/system-messages",

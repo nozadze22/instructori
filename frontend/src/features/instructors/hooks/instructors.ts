@@ -14,33 +14,44 @@ import {
   acceptInstructorMessage,
   rejectInstructorMessage,
   sendInstructorMessage,
+  type InstructorCatalogSort,
 } from "@/features/instructors/api/instructors";
-export function useInstructors() {
+export function useInstructors(sort: InstructorCatalogSort = "rating") {
   return useQuery({
-    queryKey: ["instructors"],
-    queryFn: getInstructors,
+    queryKey: ["instructors", sort],
+    queryFn: () => getInstructors(sort),
     retry: false,
   });
 }
 
-export function useInstructorCatalog() {
+export function useInstructorCatalog(
+  sort: InstructorCatalogSort = "rating",
+) {
   const { data: me, isPending: isMePending, isFetched: isMeFetched } =
     useGetMe();
   const authSettled = isMeFetched;
   const fullAccess = Boolean(me);
 
   const previewQuery = useQuery({
-    queryKey: ["instructors", "catalog-preview", INSTRUCTOR_CATALOG_PREVIEW_LIMIT],
+    queryKey: [
+      "instructors",
+      "catalog-preview",
+      INSTRUCTOR_CATALOG_PREVIEW_LIMIT,
+      sort,
+    ],
     queryFn: () =>
-      getPublicInstructorCatalogPreview(INSTRUCTOR_CATALOG_PREVIEW_LIMIT),
+      getPublicInstructorCatalogPreview(
+        INSTRUCTOR_CATALOG_PREVIEW_LIMIT,
+        sort,
+      ),
     enabled: authSettled && !fullAccess,
     staleTime: 60_000,
     retry: false,
   });
 
   const fullQuery = useQuery({
-    queryKey: ["instructors", "full"],
-    queryFn: getInstructors,
+    queryKey: ["instructors", "full", sort],
+    queryFn: () => getInstructors(sort),
     enabled: authSettled && fullAccess,
     retry: false,
   });

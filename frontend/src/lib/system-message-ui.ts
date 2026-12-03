@@ -27,24 +27,49 @@ export const systemNotificationBorderAccent =
 export const systemAvatarFallback =
   "bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-400";
 
-/** Dark chat shell (#0b1220) — not tied to `html.dark`. */
+/** Messages page — light chat shell with amber accent (readable text). */
+export const systemMessageChatThreadBg =
+  "bg-gradient-to-b from-amber-50/90 via-background to-background dark:from-amber-950/25 dark:via-background";
+
 export const systemMessageChatBubble =
-  "border-amber-400/30 bg-linear-to-b from-amber-500/16 to-amber-600/6 shadow-[0_16px_40px_-28px_rgba(251,191,36,0.55)] ring-1 ring-amber-400/15";
+  "border-amber-400/45 bg-gradient-to-br from-amber-50 via-white to-amber-100/60 shadow-[0_14px_36px_-22px_rgba(251,191,36,0.55)] ring-1 ring-amber-400/25 dark:border-amber-500/30 dark:from-amber-500/12 dark:via-card dark:to-amber-500/6";
 
-export const systemMessageChatBubbleHeader = "text-white/90";
+export const systemMessageChatBubbleHeader = "text-amber-900 dark:text-amber-200";
 
-export const systemMessageChatText = "text-white";
+export const systemMessageChatBubbleLabel =
+  "text-[10px] font-bold tracking-[0.14em] text-amber-800 uppercase dark:text-amber-300";
 
-export const systemMessageChatMutedText = "text-white/55";
+export const systemMessageChatBubbleTitle = "text-amber-950 dark:text-amber-50";
+
+export const systemMessageChatBubbleBody =
+  "text-amber-950/90 dark:text-amber-50/90";
+
+export const systemMessageChatBubbleMeta =
+  "text-amber-800/55 dark:text-amber-200/50";
+
+export const systemMessageChatListTitle =
+  "text-amber-950 dark:text-amber-100";
+
+export const systemMessageChatListPreview =
+  "text-amber-900/70 dark:text-amber-200/65";
+
+/** @deprecated use systemMessageChatListTitle — kept for gradual migration */
+export const systemMessageChatText = systemMessageChatListTitle;
+
+/** @deprecated use systemMessageChatListPreview */
+export const systemMessageChatMutedText = systemMessageChatListPreview;
 
 export const systemMessageChatIconBox =
-  "bg-amber-400/20 text-white ring-1 ring-amber-400/25";
+  "bg-amber-500 text-amber-950 shadow-sm ring-1 ring-amber-600/20 dark:bg-amber-500/25 dark:text-amber-100";
 
 export const systemMessageChatAvatar =
-  "bg-amber-400/20 text-white ring-1 ring-amber-400/25";
+  "bg-amber-100 text-amber-900 ring-1 ring-amber-400/35 dark:bg-amber-500/20 dark:text-amber-100";
 
 export const systemMessageChatListSelected =
-  "bg-amber-500/12 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.28)]";
+  "bg-amber-500/14 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.35)] dark:bg-amber-500/12";
+
+export const systemMessageChatThreadHeader =
+  "border-amber-300/35 bg-amber-50/80 backdrop-blur-md dark:border-amber-500/20 dark:bg-amber-950/30";
 
 export const systemMessageChatFooter =
-  "border-amber-400/20 bg-[#0b1220]/95 text-white/70";
+  "border-amber-300/40 bg-amber-50/95 text-amber-900/80 dark:border-amber-500/25 dark:bg-amber-950/40 dark:text-amber-100/75";

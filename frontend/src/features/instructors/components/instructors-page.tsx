@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useQueryState } from "nuqs";
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
@@ -9,6 +10,7 @@ import {
   Lock,
   MapPin,
   Search,
+  Star,
   Users,
 } from "lucide-react";
 
@@ -18,11 +20,19 @@ import type { InstructorDirectoryItem } from "@/features/instructors/api/instruc
 import { InstructorDirectoryCard } from "@/features/instructors/components/instructor-directory-card";
 import { InstructorModal } from "@/features/instructors/components/modale/instructor-modal";
 import { useInstructorCatalog } from "@/features/instructors/hooks/instructors";
+import { searchParams } from "@/lib/search-params";
 
 const LOGIN_NEXT = `/login?next=${encodeURIComponent("/instructors")}`;
 
 export function InstructorsPage() {
   const router = useRouter();
+  const [sort, setSort] = useQueryState(
+    "instructorSort",
+    searchParams.instructorSort.withOptions({
+      history: "replace",
+      shallow: true,
+    }),
+  );
   const {
     instructors,
     totalCount,
@@ -32,7 +42,7 @@ export function InstructorsPage() {
     isLoading,
     isError,
     error,
-  } = useInstructorCatalog();
+  } = useInstructorCatalog(sort);
   const [search, setSearch] = useState("");
   const [city, setCity] = useState("all");
   const [modalOpen, setModalOpen] = useState(false);
@@ -114,36 +124,56 @@ export function InstructorsPage() {
         </p>
       </div>
 
-      {fullAccess ? (
-        <div className="grid gap-4 rounded-2xl border border-white/8 bg-surface-low p-4 lg:grid-cols-12">
-          <div className="relative lg:col-span-8">
-            <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="მოძებნე სახელით, ქალაქით ან ბიოთი"
-              className="h-12 w-full rounded-xl border border-white/10 bg-surface-container pr-4 pl-12 text-sm outline-none focus:border-primary/50"
-            />
-          </div>
-          <div className="relative lg:col-span-4">
-            <MapPin className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
-            <select
-              value={city}
-              onChange={(event) => setCity(event.target.value)}
-              className="h-12 w-full cursor-pointer appearance-none rounded-xl border border-white/10 bg-surface-container pr-10 pl-12 text-sm outline-none focus:border-primary/50"
-            >
-              <option value="all">ყველა ქალაქი</option>
-              {cities.map((item) => (
-                <option key={item} value={item ?? ""}>
-                  {item}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" />
-          </div>
+      <div className="grid gap-4 rounded-2xl border border-white/8 bg-surface-low p-4 lg:grid-cols-12">
+        {fullAccess ? (
+          <>
+            <div className="relative lg:col-span-5">
+              <Search className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="მოძებნე სახელით, ქალაქით ან ბიოთი"
+                className="h-12 w-full rounded-xl border border-white/10 bg-surface-container pr-4 pl-12 text-sm outline-none focus:border-primary/50"
+              />
+            </div>
+            <div className="relative lg:col-span-3">
+              <MapPin className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+              <select
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                className="h-12 w-full cursor-pointer appearance-none rounded-xl border border-white/10 bg-surface-container pr-10 pl-12 text-sm outline-none focus:border-primary/50"
+              >
+                <option value="all">ყველა ქალაქი</option>
+                {cities.map((item) => (
+                  <option key={item} value={item ?? ""}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" />
+            </div>
+          </>
+        ) : null}
+        <div className={`relative ${fullAccess ? "lg:col-span-4" : "lg:col-span-12"}`}>
+          <Star className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-amber-400" />
+          <select
+            value={sort}
+            onChange={(event) =>
+              void setSort(
+                event.target.value as "rating" | "newest" | "oldest",
+              )
+            }
+            className="h-12 w-full cursor-pointer appearance-none rounded-xl border border-white/10 bg-surface-container pr-10 pl-12 text-sm outline-none focus:border-primary/50"
+            aria-label="დალაგება"
+          >
+            <option value="rating">რეიტინგით</option>
+            <option value="newest">უახლესი</option>
+            <option value="oldest">უძველესი</option>
+          </select>
+          <ChevronDown className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground" />
         </div>
-      ) : null}
+      </div>
 
       {isLoading || isMeLoading ? (
         <LoadingFallback message="ინსტრუქტორები იტვირთება..." />

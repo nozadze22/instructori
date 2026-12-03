@@ -1,9 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Megaphone, Send } from "lucide-react";
+import {
+  Check,
+  GraduationCap,
+  Megaphone,
+  Send,
+  UserRound,
+  Users,
+} from "lucide-react";
+import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import type { AdminEmailRecipient } from "@/features/admin/api/admin-emails";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -16,11 +26,13 @@ import {
 import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useAdminEmailRecipients } from "@/features/admin/hooks/admin-emails";
 import { useBroadcastSystemMessage } from "@/features/admin/hooks/system-messages";
 import {
   broadcastSystemMessageSchema,
   defaultBroadcastSystemMessageValues,
   type BroadcastSystemMessageSchema,
+  type SystemMessageAudience,
 } from "@/features/admin/schema/system-message.schema";
 import {
   ContentPanel,
@@ -31,10 +43,65 @@ import {
 import {
   systemMessageCallout,
   systemMessageIconBox,
+  systemMessageLabelText,
 } from "@/lib/system-message-ui";
 import { cn } from "@/lib/utils";
 
+const audienceOptions: {
+  value: SystemMessageAudience;
+  title: string;
+  description: string;
+  icon: typeof Users;
+}[] = [
+  {
+    value: "INSTRUCTORS",
+    title: "ინსტრუქტორები",
+    description: "ინსტრუქტორის ანგარიში",
+    icon: GraduationCap,
+  },
+  {
+    value: "USERS",
+    title: "სტუდენტები",
+    description: "სტუდენტის ანგარიში",
+    icon: UserRound,
+  },
+  {
+    value: "ALL",
+    title: "ყველა",
+    description: "ორივე როლი",
+    icon: Users,
+  },
+];
+
+const audienceSubmitLabel: Record<SystemMessageAudience, string> = {
+  INSTRUCTORS: "გაგზავნა ინსტრუქტორებზე",
+  USERS: "გაგზავნა სტუდენტებზე",
+  ALL: "გაგზავნა ყველაზე",
+};
+
+const audienceHint: Record<SystemMessageAudience, string> = {
+  INSTRUCTORS: "აქტიური ინსტრუქტორები",
+  USERS: "აქტიური სტუდენტები",
+  ALL: "ინსტრუქტორები და სტუდენტები",
+};
+
+function countForAudience(
+  audience: SystemMessageAudience,
+  users: AdminEmailRecipient[],
+): number {
+  if (audience === "INSTRUCTORS") {
+    return users.filter((u) => u.role === "INSTRUCTOR").length;
+  }
+  if (audience === "USERS") {
+    return users.filter((u) => u.role === "USER").length;
+  }
+  return users.length;
+}
+
 export function AdminSystemMessagesPage() {
+  const { data: recipientsData, isLoading: recipientsLoading } =
+    useAdminEmailRecipients();
+  const users = useMemo(() => recipientsData?.users ?? [], [recipientsData?.users]);
   const broadcast = useBroadcastSystemMessage();
   const form = useForm<BroadcastSystemMessageSchema>({
     resolver: zodResolver(broadcastSystemMessageSchema),
@@ -44,8 +111,13 @@ export function AdminSystemMessagesPage() {
 
   const title = useWatch({ control: form.control, name: "title" });
   const body = useWatch({ control: form.control, name: "body" });
+  const audience = useWatch({ control: form.control, name: "audience" });
   const titleLen = title?.length ?? 0;
   const bodyLen = body?.length ?? 0;
+  const recipientCount = useMemo(
+    () => countForAudience(audience ?? "INSTRUCTORS", users),
+    [audience, users],
+  );
 
   return (
     <PageFrame>
@@ -56,36 +128,38 @@ export function AdminSystemMessagesPage() {
           </PageEyebrow>
         }
         title="სისტემური შეტყობინება"
-        description="გაუგზავნეთ ერთი შეტყობინება ყველა აქტიურ მომხმარებელს (დაბლოკილის გარდა). ის გამოჩნდება შეტყობინებების ზარის ქვეშ გამორჩეული სისტემური ეტიკეტით."
+        description="in-app განცხადება ზარსა და ჩატის „სისტემა“-ში — არჩეული აუდიტორიის მიხედვით."
       />
 
-      <ContentPanel className="mx-auto max-w-2xl">
+      <ContentPanel className="mx-auto max-w-2xl overflow-hidden p-0">
         <div
           className={cn(
-            "mb-6 flex items-start gap-3 rounded-xl border p-4",
+            "flex items-start gap-4 border-b px-5 py-5 sm:px-6",
             systemMessageCallout,
           )}
         >
           <div
             className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-lg",
+              "flex size-11 shrink-0 items-center justify-center rounded-xl shadow-sm",
               systemMessageIconBox,
             )}
           >
             <Megaphone className="size-5" aria-hidden />
           </div>
-          <div className="text-sm text-muted-foreground">
-            <p className="font-medium text-foreground">როგორ ხედავენ მომხმარებლები</p>
+          <div className="min-w-0 text-sm leading-relaxed text-muted-foreground">
+            <p className={cn("font-semibold", systemMessageLabelText)}>
+              როგორ ხედავენ მომხმარებლები
+            </p>
             <p className="mt-1">
-              შეტყობინებას ექნება თეგი „სისტემური შეტყობინება“ და ყვითელი
-              აქცენტი, რათა განსხვავდებოდეს ჩვეულებრივი შეტყობინებებისგან.
+              თეგი „სისტემური შეტყობინება“ და ყვითელი აქცენტი — ჩვეულებრივი
+              შეტყობინებისგან გასანსხვავებლად.
             </p>
           </div>
         </div>
 
         <Form {...form}>
           <form
-            className="space-y-6"
+            className="px-5 py-6 sm:px-6"
             noValidate
             onSubmit={form.handleSubmit((values) =>
               broadcast.mutate(values, {
@@ -93,54 +167,150 @@ export function AdminSystemMessagesPage() {
               }),
             )}
           >
-            <FieldGroup className="space-y-5">
-              <Field data-invalid={!!form.formState.errors.title}>
-                <FieldLabel htmlFor="system-message-title">სათაური</FieldLabel>
+            <FieldGroup className="space-y-6">
+              <Field>
+                <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                  <FieldLabel className="mb-0">მიმღებები</FieldLabel>
+                  <Badge
+                    variant="secondary"
+                    className="tabular-nums font-medium"
+                  >
+                    {recipientsLoading
+                      ? "…"
+                      : `${recipientCount.toLocaleString("ka-GE")} მიმღები`}
+                  </Badge>
+                </div>
                 <FieldContent>
-                  <Input
-                    id="system-message-title"
-                    placeholder="მაგ. განახლება და ახალი ფუნქციები"
-                    maxLength={200}
-                    className="h-11 rounded-xl border-white/10 bg-surface-lowest"
-                    {...form.register("title")}
-                  />
-                  <FieldDescription className="text-right tabular-nums">
-                    {titleLen}/200
+                  <div
+                    className="grid gap-2.5 sm:grid-cols-3"
+                    role="radiogroup"
+                    aria-label="მიმღებების აუდიტორია"
+                  >
+                    {audienceOptions.map((opt) => {
+                      const Icon = opt.icon;
+                      const active = audience === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() =>
+                            form.setValue("audience", opt.value, {
+                              shouldValidate: true,
+                            })
+                          }
+                          className={cn(
+                            "group flex cursor-pointer items-start gap-2.5 rounded-2xl border p-3 text-left outline-none transition-all duration-200 sm:gap-3 sm:p-3.5",
+                            "select-none focus-visible:ring-2 focus-visible:ring-primary/45 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                            "active:scale-[0.98]",
+                            active
+                              ? "border-primary/55 bg-primary/12 shadow-[0_8px_24px_-12px] shadow-primary/25 ring-1 ring-primary/30"
+                              : "border-border/80 bg-surface-lowest hover:border-primary/35 hover:bg-primary/[0.04] hover:shadow-sm",
+                          )}
+                        >
+                          <div
+                            className={cn(
+                              "flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-200",
+                              active
+                                ? "bg-primary text-primary-foreground shadow-sm"
+                                : "bg-muted/90 text-muted-foreground group-hover:bg-primary/15 group-hover:text-primary",
+                            )}
+                          >
+                            <Icon className="size-[1.125rem]" aria-hidden />
+                          </div>
+                          <div className="min-w-0 flex-1 pt-0.5">
+                            <p className="text-sm font-semibold leading-snug tracking-tight text-foreground">
+                              {opt.title}
+                            </p>
+                            <p className="mt-0.5 text-[11px] font-medium leading-snug text-muted-foreground">
+                              {opt.description}
+                            </p>
+                          </div>
+                          <span
+                            className={cn(
+                              "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full transition-opacity",
+                              active
+                                ? "bg-primary text-primary-foreground shadow-sm"
+                                : "opacity-0",
+                            )}
+                            aria-hidden={!active}
+                          >
+                            <Check
+                              className={cn("size-3", !active && "invisible")}
+                              strokeWidth={2.5}
+                              aria-hidden
+                            />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <FieldDescription className="mt-2.5 text-xs">
+                    <span className="text-muted-foreground">
+                      {audienceHint[audience ?? "INSTRUCTORS"]}
+                    </span>
+                    <span className="text-muted-foreground/80">
+                      {" "}
+                      · დაბლოკილი ანგარიშები არ შედის
+                    </span>
                   </FieldDescription>
-                  <FieldError errors={[form.formState.errors.title]} />
+                  <FieldError errors={[form.formState.errors.audience]} />
                 </FieldContent>
               </Field>
 
-              <Field data-invalid={!!form.formState.errors.body}>
-                <FieldLabel htmlFor="system-message-body">ტექსტი</FieldLabel>
-                <FieldContent>
-                  <Textarea
-                    id="system-message-body"
-                    placeholder="დეტალური აღწერა, რომელიც ყველას ნახავს..."
-                    maxLength={4000}
-                    rows={8}
-                    className="min-h-[10rem] resize-y rounded-xl border-white/10 bg-surface-lowest"
-                    {...form.register("body")}
-                  />
-                  <FieldDescription className="text-right tabular-nums">
-                    {bodyLen}/4000
-                  </FieldDescription>
-                  <FieldError errors={[form.formState.errors.body]} />
-                </FieldContent>
-              </Field>
+              <div className="space-y-5 rounded-2xl border border-border/60 bg-surface-lowest/40 p-4 sm:p-5">
+                <Field data-invalid={!!form.formState.errors.title}>
+                  <FieldLabel htmlFor="system-message-title">სათაური</FieldLabel>
+                  <FieldContent>
+                    <Input
+                      id="system-message-title"
+                      placeholder="მაგ. განახლება და ახალი ფუნქციები"
+                      maxLength={200}
+                      className="h-11 rounded-xl border-border/70 bg-background shadow-xs"
+                      {...form.register("title")}
+                    />
+                    <FieldDescription className="text-right text-[11px] tabular-nums text-muted-foreground">
+                      {titleLen}/200
+                    </FieldDescription>
+                    <FieldError errors={[form.formState.errors.title]} />
+                  </FieldContent>
+                </Field>
+
+                <Field data-invalid={!!form.formState.errors.body}>
+                  <FieldLabel htmlFor="system-message-body">ტექსტი</FieldLabel>
+                  <FieldContent>
+                    <Textarea
+                      id="system-message-body"
+                      placeholder="დეტალური აღწერა, რომელიც არჩეულ აუდიტორიას ნახავს..."
+                      maxLength={4000}
+                      rows={8}
+                      className="min-h-[11rem] resize-y rounded-xl border-border/70 bg-background shadow-xs"
+                      {...form.register("body")}
+                    />
+                    <FieldDescription className="text-right text-[11px] tabular-nums text-muted-foreground">
+                      {bodyLen}/4000
+                    </FieldDescription>
+                    <FieldError errors={[form.formState.errors.body]} />
+                  </FieldContent>
+                </Field>
+              </div>
             </FieldGroup>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-muted-foreground">
-                გაგზავნისას მომხმარებლებს მიეღებათ in-app შეტყობინება (ზარი).
+            <div className="-mx-5 mt-8 flex flex-col gap-4 border-t border-border/60 bg-surface-low/50 px-5 py-5 sm:-mx-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+                ზარი და ჩატის ნაკადი „სისტემა“ — ერთდროულად გაიგზავნება.
               </p>
               <Button
                 type="submit"
-                className="gap-2 rounded-xl"
-                disabled={broadcast.isPending}
+                size="lg"
+                className="w-full shrink-0 cursor-pointer gap-2 rounded-xl shadow-md shadow-primary/20 sm:w-auto"
+                disabled={broadcast.isPending || recipientCount === 0}
               >
                 <Send className="size-4" aria-hidden />
-                {broadcast.isPending ? "იგზავნება..." : "გაგზავნა ყველას"}
+                {broadcast.isPending
+                  ? "იგზავნება..."
+                  : audienceSubmitLabel[audience ?? "INSTRUCTORS"]}
               </Button>
             </div>
           </form>

@@ -107,6 +107,7 @@ model User {
   instructorCertificates     InstructorCertificate[]
   instructorReviewsReceived InstructorReview[] @relation("InstructorReviewsReceived")
   instructorReviewsAuthored InstructorReview[] @relation("InstructorReviewsAuthored")
+  quizAttempts              QuizAttempt[]
 
   @@index([linkedInstructorId])
   @@index([isDeactivated])
@@ -419,4 +420,112 @@ model ExamRegion {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum QuizAttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+model Quiz {
+  id          String         @id @default(uuid())
+  title       String
+  slug        String         @unique
+  description String?
+  status      QuizStatus     @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  questions   Question[]
+  attempts    QuizAttempt[]
+
+  @@index([status])
+  @@index([slug])
+}
+
+model Question {
+  id              String           @id @default(uuid())
+  quizId          String
+  quiz            Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  sortOrder       Int
+  prompt          String
+  imageUrl        String?
+  explanation     String?
+  /// Set when options are ready; must reference one of this question's options.
+  correctOptionId String?          @unique
+  correctOption   QuestionOption?  @relation("QuestionCorrectOption", fields: [correctOptionId], references: [id], onDelete: SetNull)
+  options         QuestionOption[] @relation("QuestionOptions")
+  attemptAnswers  AttemptAnswer[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([quizId, sortOrder])
+  @@index([quizId])
+}
+
+model QuestionOption {
+  id         String    @id @default(uuid())
+  questionId String
+  question   Question  @relation("QuestionOptions", fields: [questionId], references: [id], onDelete: Cascade)
+  sortOrder  Int
+  text       String
+  correctFor Question? @relation("QuestionCorrectOption")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([questionId, sortOrder])
+  @@index([questionId])
+}
+
+model QuizAttempt {
+  id             String            @id @default(uuid())
+  quizId         String
+  quiz           Quiz              @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status         QuizAttemptStatus @default(IN_PROGRESS)
+  startedAt      DateTime          @default(now())
+  completedAt    DateTime?
+  scorePercent   Float?
+  correctCount   Int?
+  incorrectCount Int?
+  answers        AttemptAnswer[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([userId, quizId])
+  @@index([userId, completedAt])
+  @@index([quizId])
+  @@index([status])
+}
+
+/// Per-question snapshot for an attempt (immutable content after start).
+model AttemptAnswer {
+  id                       String      @id @default(uuid())
+  attemptId                String
+  attempt                  QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId               String
+  question                 Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  sortOrder                Int
+  promptSnapshot           String
+  imageUrlSnapshot         String?
+  explanationSnapshot      String?
+  /// [{ id, sortOrder, text }]
+  optionsSnapshot          Json
+  /// Stored at start for scoring; never exposed to client until COMPLETED.
+  correctOptionIdSnapshot  String
+  selectedOptionId         String?
+  createdAt                DateTime    @default(now())
+  updatedAt                DateTime    @updatedAt
+
+  @@unique([attemptId, questionId])
+  @@unique([attemptId, sortOrder])
+  @@index([attemptId])
+  @@index([questionId])
 }

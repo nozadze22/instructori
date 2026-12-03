@@ -13,6 +13,8 @@ const STATIC_PUBLIC: {
   { path: "/instructors", changeFrequency: "daily", priority: 0.9 },
   { path: "/register", changeFrequency: "monthly", priority: 0.85 },
   { path: "/about", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/sarchvevi", changeFrequency: "monthly", priority: 0.65 },
+  { path: "/quizzes", changeFrequency: "weekly", priority: 0.75 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.7 },
   { path: "/login", changeFrequency: "monthly", priority: 0.35 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },

@@ -47,6 +47,11 @@ export const searchParams = {
   notificationsFilter: parseAsStringEnum(["all", "unread"] as const).withDefault(
     "all",
   ),
+  instructorSort: parseAsStringEnum([
+    "rating",
+    "newest",
+    "oldest",
+  ] as const).withDefault("rating"),
 };
 
 /** Server Components: parse searchParams once per request */

@@ -3,6 +3,13 @@ import type { InstructorVehicle } from "@/features/profile/api/instructor-vehicl
 import type { InstructorTrainingStep } from "@/features/profile/api/instructor-training-steps";
 import type { InstructorCertificate } from "@/features/profile/api/instructor-certificates";
 
+export type InstructorCatalogSort = "rating" | "newest" | "oldest";
+
+export type InstructorRatingSummary = {
+  average: number;
+  count: number;
+};
+
 export type InstructorDirectoryItem = {
   id: string;
   fullName: string;
@@ -18,6 +25,7 @@ export type InstructorDirectoryItem = {
   hourlyRate: number | null;
   packageDeal: string | null;
   studentCount: number;
+  rating?: InstructorRatingSummary | null;
   vehicles?: InstructorVehicle[];
   trainingSteps?: InstructorTrainingStep[];
   certificates?: InstructorCertificate[];
@@ -50,9 +58,14 @@ export const INSTRUCTOR_CATALOG_PREVIEW_LIMIT = 10;
 
 export function getPublicInstructorCatalogPreview(
   limit = INSTRUCTOR_CATALOG_PREVIEW_LIMIT,
+  sort: InstructorCatalogSort = "rating",
 ) {
+  const search = new URLSearchParams({
+    limit: String(limit),
+    sort,
+  });
   return apiRequest<InstructorCatalogPreviewResponse>(
-    `/public/instructors/catalog-preview?limit=${limit}`,
+    `/public/instructors/catalog-preview?${search.toString()}`,
     { method: "GET" },
   );
 }
@@ -68,10 +81,14 @@ export function getPublicInstructor(id: string) {
   );
 }
 
-export function getInstructors() {
-  return apiRequest<InstructorDirectoryItem[]>("/instructors", {
-    method: "GET",
-  });
+export function getInstructors(sort: InstructorCatalogSort = "rating") {
+  const search = new URLSearchParams({ sort });
+  return apiRequest<InstructorDirectoryItem[]>(
+    `/instructors?${search.toString()}`,
+    {
+      method: "GET",
+    },
+  );
 }
 
 export function getInstructor(id: string) {

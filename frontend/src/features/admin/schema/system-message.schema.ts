@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+export const systemMessageAudiences = ["INSTRUCTORS", "USERS", "ALL"] as const;
+
+export type SystemMessageAudience = (typeof systemMessageAudiences)[number];
+
 export const broadcastSystemMessageSchema = z.object({
   title: z
     .string()
@@ -11,6 +15,7 @@ export const broadcastSystemMessageSchema = z.object({
     .trim()
     .min(1, "ტექსტი სავალდებულოა")
     .max(4000, "ტექსტი ძალიან გრძელია"),
+  audience: z.enum(systemMessageAudiences),
 });
 
 export type BroadcastSystemMessageSchema = z.infer<
@@ -21,4 +26,5 @@ export const defaultBroadcastSystemMessageValues: BroadcastSystemMessageSchema =
   {
     title: "",
     body: "",
+    audience: "INSTRUCTORS",
   };

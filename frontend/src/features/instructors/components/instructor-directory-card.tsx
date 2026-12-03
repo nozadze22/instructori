@@ -12,6 +12,7 @@ import {
   MapPin,
   Phone,
   ShieldCheck,
+  Star,
   Tag,
   UserRound,
   Users,
@@ -227,6 +228,37 @@ export function InstructorDirectoryCard({
                 <Users className="size-3.5 shrink-0 text-primary" />
                 {instructor.studentCount.toLocaleString("ka-GE")} სტუდენტი
               </p>
+              {instructor.rating ? (
+                <p
+                  className="flex items-center gap-1.5"
+                  title={`${instructor.rating.count} შეფასება`}
+                >
+                  <span className="inline-flex text-amber-400" aria-hidden>
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <Star
+                        key={index}
+                        className={cn(
+                          "size-3.5",
+                          index < Math.round(instructor.rating!.average)
+                            ? "fill-current"
+                            : "fill-none text-amber-400/25",
+                        )}
+                      />
+                    ))}
+                  </span>
+                  <span className="font-semibold tabular-nums text-foreground">
+                    {instructor.rating.average.toFixed(1)}
+                  </span>
+                  <span className="text-muted-foreground">
+                    ({instructor.rating.count})
+                  </span>
+                </p>
+              ) : (
+                <p className="flex items-center gap-1.5 text-muted-foreground">
+                  <Star className="size-3.5 text-amber-400/40" />
+                  შეფასება არ არის
+                </p>
+              )}
             </div>
             {instructor.hourlyRate != null ? (
               <p className="inline-flex items-baseline gap-0.5 rounded-lg bg-surface-container px-2 py-0.5 text-sm font-semibold text-primary">
