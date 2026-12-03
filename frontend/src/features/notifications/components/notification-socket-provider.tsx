@@ -40,7 +40,7 @@ export function NotificationSocketProvider({ children }: { children: ReactNode }
   }, [me, pathname]);
 
   const socketActive =
-    Boolean(me) &&
+    me != null &&
     me.accessStatus !== "BLOCKED" &&
     !IDLE_SOCKET_PATHS.has(pathname) &&
     idleReady;
