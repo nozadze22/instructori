@@ -25,6 +25,8 @@ export function useChatConversations(enabled = true) {
     queryFn: getChatConversations,
     enabled,
     staleTime: 30_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
   });
 }
 

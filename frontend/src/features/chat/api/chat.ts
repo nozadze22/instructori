@@ -51,9 +51,9 @@ export type ChatMessagesResponse = {
 export const CHAT_PAGE_SIZE = 30;
 
 const WAKE_GATEWAY_STATUS = new Set([502, 503, 504]);
-/** Fly scale-to-zero: browser waits while Vercel proxy (≈10s) may not. */
-const WAKE_RETRY_ATTEMPTS = 8;
-const WAKE_RETRY_PAUSE_MS = 2_500;
+/** Chat VM stays up; brief retries only — avoid retry storms (503 on Vercel). */
+const WAKE_RETRY_ATTEMPTS = 3;
+const WAKE_RETRY_PAUSE_MS = 1_200;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
