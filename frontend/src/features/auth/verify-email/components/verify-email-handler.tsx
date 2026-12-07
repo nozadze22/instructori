@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ShieldCheck, XCircle } from "lucide-react";
 import { Loading } from "@/components/shared/loading";
 
@@ -12,12 +12,10 @@ import { useVerifyEmail } from "../hooks/verify-email";
 export function VerifyEmailHandler() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token")?.trim() ?? "";
-  const started = useRef(false);
-  const { mutate: verify, isPending, isError, isSuccess } = useVerifyEmail();
+  const { mutate: verify, isError, isSuccess } = useVerifyEmail();
 
   useEffect(() => {
-    if (!token || started.current) return;
-    started.current = true;
+    if (!token) return;
     verify(token);
   }, [token, verify]);
 
@@ -40,16 +38,6 @@ export function VerifyEmailHandler() {
     );
   }
 
-  if (isPending) {
-    return (
-      <StatusCard
-        icon={<Loading size={28} />}
-        title="ელფოსტა მოწმდება..."
-        description="ერთი წამი — ანგარიში იქმნება დადასტურების შემდეგ."
-      />
-    );
-  }
-
   if (isSuccess) {
     return (
       <StatusCard
@@ -65,7 +53,7 @@ export function VerifyEmailHandler() {
       <StatusCard
         icon={<XCircle className="size-7 text-destructive" />}
         title="ბმული ვადაგასულია ან არასწორია"
-        description="სცადე ახალი რეგისტრაცია ან მოითხოვე ახალი დადასტურების წერილი."
+        description="ბმულის ვადა ამოიწურა, უკვე გამოყენებულია ან ანგარიში უკვე არსებობს. სცადი შესვლა; საჭიროებისას დარეგისტრირდი თავიდან ან მოითხოვე ახალი დადასტურების წერილი."
         action={
           <div className="flex w-full flex-col gap-2">
             <Button
@@ -89,7 +77,13 @@ export function VerifyEmailHandler() {
     );
   }
 
-  return null;
+  return (
+    <StatusCard
+      icon={<Loading size={28} />}
+      title="ელფოსტა მოწმდება..."
+      description="ერთი წამი — ანგარიში იქმნება დადასტურების შემდეგ."
+    />
+  );
 }
 
 function StatusCard({

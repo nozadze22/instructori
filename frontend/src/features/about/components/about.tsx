@@ -1,7 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Headphones, Map, MessageCircle, Route, Users } from "lucide-react";
+import {
+  BookOpenCheck,
+  Headphones,
+  Map,
+  MessageCircle,
+  Route,
+  Users,
+} from "lucide-react";
 
+import { PublicContactChannels } from "@/components/shared/public-contact-channels";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -45,6 +53,55 @@ const features = [
 ] as const;
 
 const cities = ["ბათუმი", "თბილისი", "ქუთაისი", "რუსთავი"] as const;
+
+/** სრული აღწერა საჯარო გვერდზე (რეგისტრაცია, კონტაქტი, SEO). */
+const serviceAudience = [
+  {
+    title: "მძღოლები და სტუდენტები",
+    text: "ვინც ამზადდება მართვის თეორიულ ან პრაქტიკულ გამოცდაზე და სურს, გაიმეოროს საგამოცდო მარშრუტი და იპოვოს ავტოინსტრუქტორი.",
+  },
+  {
+    title: "ავტოინსტრუქტორები",
+    text: "ვისაც სჭირდება პირადი პროფილი, სტუდენტებთან ურთიერთობა, ჩატი და პრაქტიკის გაკვეთილების ორგანიზება ერთ ციფრულ სივრცეში.",
+  },
+  {
+    title: "ავტოსკოლები და სასწავლო ცენტრები",
+    text: "ვისაც სურს, გაზარდოს ხილვადობა, გაუზიაროს სასწავლო მასალა სტუდენტებს და გამოიყენოს ონლაინ ინსტრუმენტები მომზადებისთვის.",
+  },
+] as const;
+
+const serviceComponents = [
+  {
+    title: "საგამოცდო მარშრუტების სიმულაცია",
+    details:
+      "ინტერაქტიული რუკა, მარშრუტის ნაბიჯები, მიმართულებები და ხმოვანი ბრძანებები — გამოცდის რეალურ პირობებთან მაქსიმალურად მიახლოებული ვარჯიში.",
+  },
+  {
+    title: "ინსტრუქტორების კატალოგი და პროფილები",
+    details:
+      "საჯარო ძიება და ინსტრუქტორის პროფილი (საკონტაქტო ინფორმაცია, ტარიფი, რეიტინგი, ავტოპარკი), მოთხოვნის გაგზავნა და დაკავშირება პლატფორმის შიგნით.",
+  },
+  {
+    title: "შეტყობინებები და ჩატი",
+    details:
+      "ორმხრივი კომუნიკაცია ინსტრუქტორსა და სტუდენტს შორის, სისტემური განცხადებები და შეტყობინებების ცენტრი რეალურ დროში.",
+  },
+  {
+    title: "ვიქტორინები და სასწავლო მასალა",
+    details:
+      "ონლაინ ტესტები და თეორიული კითხვების გადამოწმება მართვის გამოცდის მოსამზადებლად (რეგისტრაციისა და წვდომის დონის მიხედვით).",
+  },
+  {
+    title: "პირადი პროფილი და პროგრესი",
+    details:
+      "მომხმარებლის ანგარიში, პარამეტრები, პრაქტიკის ჩანაწერები და პროგრესის ასახვა ერთ სივრცეში.",
+  },
+  {
+    title: "ტექნიკური მხარდაჭერა",
+    details:
+      "კონტაქტის ფორმა, ელფოსტა და ტელეფონი — დახმარება რეგისტრაციაში, პლატფორმის გამოყენებასა და ტექნიკურ საკითხებში.",
+  },
+] as const;
 
 /** საჯარო «ჩვენს შესახებ» — მუქი ტექსტი ღია ფონზე, Instructorebi ბრენდი. */
 export function About() {
@@ -173,6 +230,92 @@ export function About() {
         </div>
       </section>
 
+      <section
+        id="product-service"
+        className="scroll-mt-24 border-b border-slate-200 bg-white px-6 py-16 dark:border-slate-800 dark:bg-slate-950"
+      >
+        <div className="mx-auto max-w-3xl">
+          <p className="mb-2 text-xs font-bold tracking-[0.2em] text-sky-600 uppercase dark:text-sky-400">
+            ოფიციალური აღწერა
+          </p>
+          <h2 className="mb-4 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl dark:text-white">
+            პროდუქტისა და მომსახურების აღწერა
+          </h2>
+          <div className="mb-8 h-1 w-14 rounded-full bg-sky-600 dark:bg-sky-500" />
+
+          <div className="max-w-none space-y-5 text-base leading-relaxed text-slate-700 dark:text-slate-300">
+            <p>
+              <strong className="text-slate-900 dark:text-white">
+                {APP_BRAND_NAME}
+              </strong>{" "}
+              ({APP_BRAND_NAME_LATIN}) — ონლაინ სერვისების პლატფორმაა, რომელიც
+              მომხმარებლს უზრუნველყოფს მართვის პრაქტიკული გამოცდისა და
+              პრაქტიკის გაკვეთილების მომზადებისთვის საჭირო ინსტრუმენტებს.
+              მომსახურება მიეწოდება ინტერნეტის საშუალებით, ბრაუზერით ან
+              მობილურ მოწყობილობაზე, რეგისტრაციის გავლის შემდეგ.
+            </p>
+            <p>
+              პლატფორმა სავალდებულო ავტოსკოლას არ წარმოადგენს და სახელმწიფოს
+              მიერ დაწესებულ გამოცდის პროცესს არ ცვლის; ეს არის დამატებითი
+              სასწავლო და საკომუნიკაციო სივრცე, სადაც შესაძლებელია მარშრუტის
+              განმეორება, ინსტრუქტორთან კავშირი და სასწავლო მასალის
+              გამოყენება.
+            </p>
+          </div>
+
+          <h3 className="mt-10 mb-4 text-lg font-bold text-slate-900 dark:text-white">
+            სამიზნე აუდიტორია
+          </h3>
+          <ul className="space-y-4">
+            {serviceAudience.map((item) => (
+              <li
+                key={item.title}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900/60"
+              >
+                <p className="font-semibold text-slate-900 dark:text-white">
+                  {item.title}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {item.text}
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          <h3 className="mt-10 mb-4 flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
+            <BookOpenCheck className="size-5 text-sky-600 dark:text-sky-400" />
+            მომსახურების ძირითადი კომპონენტები
+          </h3>
+          <ol className="list-decimal space-y-4 pl-5 marker:font-bold marker:text-sky-600 dark:marker:text-sky-400">
+            {serviceComponents.map((item) => (
+              <li key={item.title} className="pl-1">
+                <p className="font-semibold text-slate-900 dark:text-white">
+                  {item.title}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {item.details}
+                </p>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-10 rounded-xl border border-sky-200 bg-sky-50 p-5 text-sm leading-relaxed text-slate-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-slate-300">
+            <p className="font-semibold text-slate-900 dark:text-white">
+              მომსახურების მიწოდების ფორმა
+            </p>
+            <p className="mt-2">
+              ზემოთ ჩამოთვლილი ყველა ფუნქცია ელექტრონულურად ხორციელდება{" "}
+              {APP_BRAND_NAME_LATIN}-ის ვებპლატფორმაზე (
+              <span className="whitespace-nowrap">instructorebi.com</span>
+              ). ზოგიერთი შესაძლებლობა შეიძლება საჭიროებდეს ანგარიშის
+              შექმნას, ავტორიზაციას ან ინსტრუქტორთან დამოკიდებულის ურთიერთობის
+              დადგენას. ტექნიკური მხარდაჭერა ხელმისაწვდომია კონტაქტის გვერდზე
+              მითითებული საკონტაქტო არხებით.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* Cities */}
       <section className="px-6 py-14">
         <p className="mb-6 text-center text-xs font-semibold tracking-widest text-slate-500 uppercase dark:text-slate-400">
@@ -187,6 +330,18 @@ export function About() {
               {city}
             </span>
           ))}
+        </div>
+      </section>
+
+      <section className="border-t border-slate-200 bg-slate-50 px-6 py-14 dark:border-slate-800 dark:bg-slate-900/50">
+        <div className="mx-auto max-w-lg">
+          <p className="mb-2 text-center text-xs font-bold tracking-[0.2em] text-sky-600 uppercase dark:text-sky-400">
+            კონტაქტი
+          </p>
+          <h2 className="mb-8 text-center text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            დაგვიკავშირდით
+          </h2>
+          <PublicContactChannels variant="plain" />
         </div>
       </section>
 

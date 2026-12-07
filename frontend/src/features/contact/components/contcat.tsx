@@ -2,46 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Clock3,
-  Headphones,
-  Mail,
-  MapPin,
-  Phone,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, Clock3, Headphones, ShieldCheck } from "lucide-react";
 import { ContactForm } from "@/features/contact/components/contact-form";
+import { PublicContactChannels } from "@/components/shared/public-contact-channels";
 import {
   APP_BRAND_NAME,
   APP_BRAND_NAME_LATIN,
-  APP_SUPPORT_EMAIL,
 } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
 const HERO_IMAGE =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuCOoFI-_HToor0LPw_IvLc8NvbmrI8POGTrARkwRC_fp174Ae8Qv9ChKP0GWBol9ErxmEydGOsbAHDBUWsWrajkkw0yyvSPadHMX003JZW61t1U0Lo88ssaS3dgq9ry-oApA2QvkrlHpVAyK9WI2SPg-NiWo0KQkmD-FdB0TyKyUDTg74ZpqdOJpZ9EKMU5v2onNR7pz0aFW1T_uR2hzbC74ZkJHP_iKMmhxi6OE3qxFCyvJpXeGxNDKHVJlfMTXNgefDZhf4tSFdsB";
-
-const contactChannels = [
-  {
-    icon: Mail,
-    label: "ელ-ფოსტა",
-    value: APP_SUPPORT_EMAIL,
-    href: `mailto:${APP_SUPPORT_EMAIL}`,
-  },
-  {
-    icon: Phone,
-    label: "ტელეფონი",
-    value: "+995 322 00 00 00",
-    href: "tel:+995322000000",
-  },
-  {
-    icon: MapPin,
-    label: "მისამართი",
-    value: "ილია ჭავჭავაძის გამზირი 37, თბილისი",
-    href: "https://maps.google.com/?q=Ilia+Chavchavadze+Avenue+37+Tbilisi",
-  },
-] as const;
 
 const supportHighlights = [
   {
@@ -113,8 +84,8 @@ export function Contact() {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-linear-to-b from-primary/5 to-transparent" />
 
         <div className="relative z-10 mx-auto max-w-container space-y-16 md:space-y-24">
-          <section className="grid grid-cols-1 gap-8 pt-8 md:pt-14">
-            <div className="glass group relative mx-auto w-full max-w-3xl overflow-hidden rounded-[2rem] border-0 p-6 pt-10 shadow-[0_30px_80px_rgb(0_0_0_/_45%)] ring-1 ring-white/10 md:p-10 md:pt-12">
+          <section className="grid grid-cols-1 gap-8 pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-start lg:pt-14">
+            <div className="glass group relative w-full overflow-hidden rounded-[2rem] border-0 p-6 pt-10 shadow-[0_30px_80px_rgb(0_0_0_/_45%)] ring-1 ring-white/10 md:p-10 md:pt-12">
               <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-primary/10 blur-3xl transition-opacity duration-500 group-hover:opacity-100" />
               <div className="relative pt-2 md:pt-4">
                 <p className="mb-2 text-xs font-semibold tracking-[0.2em] text-primary uppercase">
@@ -135,70 +106,14 @@ export function Contact() {
               </div>
             </div>
 
-              {/* საკონტაქტო ინფორმაცია ჯერ არ სჭირდება */}
-              {false && (
-              <div className="glass relative overflow-hidden rounded-[2rem] p-7 shadow-[0_24px_70px_rgb(0_0_0_/_40%)] ring-1 ring-white/10 md:p-8">
-                <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-primary/10 via-transparent to-transparent" />
-                <div className="relative">
-                  <h3 className="mb-6 text-xl font-bold tracking-tight">
-                    საკონტაქტო ინფორმაცია
-                  </h3>
-                  <div className="space-y-5">
-                    {contactChannels.map(({ icon: Icon, label, value, href }) => (
-                      <a
-                        key={label}
-                        href={href}
-                        target={href.startsWith("http") ? "_blank" : undefined}
-                        rel={
-                          href.startsWith("http")
-                            ? "noopener noreferrer"
-                            : undefined
-                        }
-                        className="group/item flex items-start gap-4 rounded-2xl border border-transparent p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/10 hover:bg-white/5"
-                      >
-                        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-linear-to-br from-primary/20 to-primary/5 text-primary shadow-[0_0_24px_rgb(173_198_255_/_12%)] transition-transform duration-300 group-hover/item:scale-105">
-                          <Icon className="size-5" />
-                        </div>
-                        <div className="min-w-0 pt-1">
-                          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                            {label}
-                          </p>
-                          <p className="mt-1 font-semibold text-foreground break-words">
-                            {value}
-                          </p>
-                        </div>
-                      </a>
-                    ))}
-                  </div>
-
-                  <div className="mt-8 border-t border-white/10 pt-6">
-                    <p className="mb-4 text-xs font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-                      სამუშაო საათები
-                    </p>
-                    <div className="space-y-3 text-sm">
-                      <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-lowest/60 px-4 py-3">
-                        <span className="text-muted-foreground">
-                          ორშაბათი – პარასკევი
-                        </span>
-                        <span className="font-semibold text-primary">
-                          09:00 – 20:00
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-lowest/60 px-4 py-3">
-                        <span className="text-muted-foreground">
-                          შაბათი – კვირა
-                        </span>
-                        <span className="font-semibold text-primary">
-                          10:00 – 18:00
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+            <div className="glass relative overflow-hidden rounded-[2rem] p-7 shadow-[0_24px_70px_rgb(0_0_0_/_40%)] ring-1 ring-white/10 md:p-8 lg:sticky lg:top-24">
+              <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-primary/10 via-transparent to-transparent" />
+              <div className="relative">
+                <PublicContactChannels variant="glass" />
               </div>
-              )}
+            </div>
 
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3 lg:col-span-2">
               {supportHighlights.map(({ icon: Icon, title, description }) => (
                 <div
                   key={title}

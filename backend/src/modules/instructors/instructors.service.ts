@@ -11,6 +11,8 @@ import type { AuthUser } from '../auth/dto/auth-types';
 import { ChatClientService } from '../chat-client/chat-client.service';
 import { NotificationClientService } from '../notification-client/notification-client.service';
 import type { InstructorCatalogSort } from './dto/instructor-catalog-query.dto';
+import { InstructorEntitlementsService } from '../platform-services/instructor-entitlements.service';
+import { PLATFORM_SERVICE_SLUGS } from '../platform-services/platform-service-slugs';
 import { CreateInstructorMessageDto } from './dto/instructor.dto';
 
 const instructorSelect = {
@@ -81,6 +83,7 @@ export class InstructorsService {
     private readonly prisma: PrismaService,
     private readonly notificationClient: NotificationClientService,
     private readonly chatClient: ChatClientService,
+    private readonly entitlements: InstructorEntitlementsService,
   ) {}
 
   async listFeaturedTopRated(
@@ -102,26 +105,51 @@ export class InstructorsService {
       return right._count._all - left._count._all;
     });
 
-    const topIds = ranked.slice(0, limit).map((row) => row.instructorId);
-    if (topIds.length === 0) {
-      return [];
-    }
-
     const summaryByInstructor = new Map(
-      ranked.slice(0, limit).map((row) => [
+      ranked.map((row) => [
         row.instructorId,
         {
           average:
             row._avg.rating != null
               ? Math.round(row._avg.rating * 100) / 100
-              : null,
+              : 0,
           count: row._count._all,
         },
       ]),
     );
 
+    const promotedIds =
+      await this.entitlements.listInstructorIdsWithActiveAccess(
+        PLATFORM_SERVICE_SLUGS.FEATURED_PLACEMENT,
+      );
+
+    const ratedIds = ranked
+      .filter((row) => row._avg.rating != null)
+      .map((row) => row.instructorId);
+
+    const orderedIds: string[] = [];
+    const seen = new Set<string>();
+
+    for (const id of promotedIds) {
+      if (orderedIds.length >= limit) break;
+      if (seen.has(id)) continue;
+      orderedIds.push(id);
+      seen.add(id);
+    }
+
+    for (const id of ratedIds) {
+      if (orderedIds.length >= limit) break;
+      if (seen.has(id)) continue;
+      orderedIds.push(id);
+      seen.add(id);
+    }
+
+    if (orderedIds.length === 0) {
+      return [];
+    }
+
     const instructors = await this.prisma.user.findMany({
-      where: publicInstructorWhere({ id: { in: topIds } }),
+      where: publicInstructorWhere({ id: { in: orderedIds } }),
       select: {
         id: true,
         fullName: true,
@@ -139,13 +167,15 @@ export class InstructorsService {
 
     const byId = new Map(instructors.map((row) => [row.id, row]));
 
-    return topIds
+    return orderedIds
       .map((id) => {
         const instructor = byId.get(id);
-        const summary = summaryByInstructor.get(id);
-        if (!instructor || !summary || summary.average == null) {
-          return null;
-        }
+        if (!instructor) return null;
+
+        const summary = summaryByInstructor.get(id) ?? {
+          average: 0,
+          count: 0,
+        };
 
         return {
           id: instructor.id,

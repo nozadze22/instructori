@@ -19,6 +19,7 @@ const STATIC_PUBLIC: {
   { path: "/login", changeFrequency: "monthly", priority: 0.35 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/refund", changeFrequency: "yearly", priority: 0.3 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

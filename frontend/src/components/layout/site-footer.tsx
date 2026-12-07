@@ -24,6 +24,7 @@ const companyLinks = [
 const legalLinks = [
   { label: "კონფიდენციალურობა", href: "/privacy" },
   { label: "მომსახურების პირობები", href: "/terms" },
+  { label: "გაუქმება და დაბრუნება", href: "/refund" },
 ];
 
 export function SiteFooter() {

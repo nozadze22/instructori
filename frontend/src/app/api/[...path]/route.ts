@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { appendUpstreamCookies } from "@/lib/proxy-upstream-cookies";
 import {
   LOCAL_BACKEND_URL,
   PRODUCTION_BACKEND_URL,
@@ -50,12 +51,6 @@ const FORWARD_REQUEST_HEADERS = new Set([
   "cookie",
 ]);
 
-function appCookie(header: string): string {
-  return header
-    .replace(/;\s*Domain=[^;]*/gi, "")
-    .replace(/;\s*SameSite=None/gi, "; SameSite=Lax");
-}
-
 async function proxy(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
@@ -96,9 +91,7 @@ async function proxy(
       responseHeaders.set("content-type", contentType);
     }
 
-    for (const cookie of upstream.headers.getSetCookie()) {
-      responseHeaders.append("set-cookie", appCookie(cookie));
-    }
+    appendUpstreamCookies(upstream, responseHeaders);
 
     return new Response(upstream.body, {
       status: upstream.status,
