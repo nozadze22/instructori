@@ -14,6 +14,7 @@ import { EmailClientService } from '../email-client/email-client.service';
 import { findInstructorByCodeForStudentLink } from '../profile/instructor-code.util';
 import type { RegisterDto, RegisterStudentDto } from './dto/auth.dto';
 import type { EmailVerificationPendingResponse } from './dto/registration-result';
+import { resolvePublicAppUrl } from '../../lib/public-app-url';
 import { buildVerificationEmailContent } from './email-verification-content';
 
 export type InstructorPendingPayload = {
@@ -225,9 +226,7 @@ export class PendingRegistrationService {
   }): Promise<void> {
     const link = this.verificationUrl(input.token);
     const hours = this.ttlHours();
-    const siteUrl =
-      this.config.get<string>('FRONTEND_URL')?.trim() ||
-      'http://localhost:3001';
+    const siteUrl = resolvePublicAppUrl(this.config);
     const { html, text } = buildVerificationEmailContent({
       fullName: input.fullName,
       verificationLink: link,
@@ -250,11 +249,7 @@ export class PendingRegistrationService {
   }
 
   private verificationUrl(token: string): string {
-    const base =
-      this.config.get<string>('FRONTEND_URL')?.trim() ||
-      'http://localhost:3001';
-    const root = base.replace(/\/$/, '');
-    return `${root}/verify-email?token=${encodeURIComponent(token)}`;
+    return `${resolvePublicAppUrl(this.config)}/verify-email?token=${encodeURIComponent(token)}`;
   }
 
   private ttlHours(): number {

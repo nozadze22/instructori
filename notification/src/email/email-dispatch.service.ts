@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { emailRoutingKey, type EmailEventPath } from '../lib/messaging/index.js';
 import { buildBroadcastEmailContent } from './broadcast-email-content';
+import { resolvePublicAppUrl } from '../lib/public-app-url.js';
 import { ResendMailService } from './resend/resend-mail.service';
 
 @Injectable()
@@ -187,9 +188,7 @@ export class EmailDispatchService {
   }
 
   private frontendUrl(): string {
-    return (
-      this.config.get<string>('FRONTEND_URL')?.trim().replace(/\/$/, '') || ''
-    );
+    return resolvePublicAppUrl(this.config);
   }
 
   private requireString(value: unknown): string {
