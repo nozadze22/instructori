@@ -109,6 +109,8 @@ model User {
   instructorReviewsAuthored InstructorReview[] @relation("InstructorReviewsAuthored")
   quizAttempts              QuizAttempt[]
   systemMessageBroadcastsAuthored SystemMessageBroadcast[]
+  serviceEntitlements         InstructorServiceEntitlement[] @relation("InstructorServiceEntitlements")
+  serviceEntitlementsGranted  InstructorServiceEntitlement[] @relation("ServiceEntitlementsGranted")
 
   @@index([linkedInstructorId])
   @@index([isDeactivated])
@@ -545,4 +547,53 @@ model SystemMessageBroadcast {
 
   @@index([createdAt(sort: Desc)])
   @@index([adminUserId])
+}
+
+/// Sellable platform capabilities (featured placement, boosts, etc.).
+model PlatformService {
+  id              String                       @id @default(uuid())
+  slug            String                       @unique
+  name            String
+  description     String?
+  /// List price in whole GEL (lari).
+  priceGel        Int
+  /// Typical period in days; null = not time-limited in catalog metadata.
+  durationDays    Int?
+  isActive        Boolean                      @default(true)
+  sortOrder       Int                          @default(0)
+  createdAt       DateTime                     @default(now())
+  updatedAt       DateTime                     @updatedAt
+  entitlements    InstructorServiceEntitlement[]
+
+  @@index([isActive, sortOrder])
+}
+
+enum ServiceEntitlementSource {
+  ADMIN_GRANT
+  PAYMENT
+}
+
+/// Per-instructor access/price override for a platform service.
+model InstructorServiceEntitlement {
+  id             String                  @id @default(uuid())
+  instructorId   String
+  instructor     User                    @relation("InstructorServiceEntitlements", fields: [instructorId], references: [id], onDelete: Cascade)
+  serviceId      String
+  service        PlatformService         @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  isFree         Boolean                 @default(false)
+  /// Whole GEL; when set with isFree=false, overrides catalog list price.
+  customPriceGel Int?
+  startsAt       DateTime                @default(now())
+  expiresAt      DateTime?
+  reason         String?
+  grantedById    String?
+  grantedBy      User?                   @relation("ServiceEntitlementsGranted", fields: [grantedById], references: [id], onDelete: SetNull)
+  revokedAt      DateTime?
+  source         ServiceEntitlementSource @default(ADMIN_GRANT)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  @@index([instructorId, serviceId])
+  @@index([instructorId, revokedAt, expiresAt])
+  @@index([serviceId])
 }

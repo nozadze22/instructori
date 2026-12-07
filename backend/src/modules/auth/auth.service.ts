@@ -107,34 +107,61 @@ export class AuthService {
       throw new BadRequestException('Invalid or expired verification link');
     }
 
-    const emailTaken = await this.prisma.user.findUnique({
+    const sessionUserSelect = {
+      id: true,
+      email: true,
+      fullName: true,
+      role: true,
+      accessStatus: true,
+      accessSource: true,
+    } as const;
+
+    const existing = await this.prisma.user.findUnique({
       where: { email: pending.email },
-      select: { id: true },
+      select: sessionUserSelect,
     });
-    if (emailTaken) {
+    if (existing) {
       await this.pendingRegistration.deleteById(pending.id);
-      throw new ConflictException('Email already registered');
+      return this.issueSession(this.toAuthTokenUser(existing), {
+        replaceAllSessions: true,
+      });
     }
 
     let user: DbAuthUser;
 
-    if (pending.kind === 'INSTRUCTOR') {
-      const payload =
-        this.pendingRegistration.parseInstructorPayload(pending);
-      user = await this.createInstructorUser({
-        email: pending.email,
-        fullName: pending.fullName,
-        passwordHash: pending.passwordHash,
-        payload,
-      });
-    } else {
-      const payload = this.pendingRegistration.parseStudentPayload(pending);
-      user = await this.createStudentUser({
-        email: pending.email,
-        fullName: pending.fullName,
-        passwordHash: pending.passwordHash,
-        payload,
-      });
+    try {
+      if (pending.kind === 'INSTRUCTOR') {
+        const payload =
+          this.pendingRegistration.parseInstructorPayload(pending);
+        user = await this.createInstructorUser({
+          email: pending.email,
+          fullName: pending.fullName,
+          passwordHash: pending.passwordHash,
+          payload,
+        });
+      } else {
+        const payload = this.pendingRegistration.parseStudentPayload(pending);
+        user = await this.createStudentUser({
+          email: pending.email,
+          fullName: pending.fullName,
+          passwordHash: pending.passwordHash,
+          payload,
+        });
+      }
+    } catch (error) {
+      if (this.isPrismaUniqueViolation(error)) {
+        const raced = await this.prisma.user.findUnique({
+          where: { email: pending.email },
+          select: sessionUserSelect,
+        });
+        if (raced) {
+          await this.pendingRegistration.deleteById(pending.id);
+          return this.issueSession(this.toAuthTokenUser(raced), {
+            replaceAllSessions: true,
+          });
+        }
+      }
+      throw error;
     }
 
     await this.pendingRegistration.deleteById(pending.id);
@@ -718,6 +745,15 @@ export class AuthService {
       if (!taken) return code;
     }
     throw new BadRequestException('Could not generate instructor code');
+  }
+
+  private isPrismaUniqueViolation(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code: string }).code === 'P2002'
+    );
   }
 
   private hashRefreshToken(token: string) {

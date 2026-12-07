@@ -11,6 +11,9 @@ const APP_USER_PUBLIC_PATHS = [
   /^\/login$/,
   /^\/register(\/.*)?$/,
   /^\/verify-email$/,
+  /^\/terms$/,
+  /^\/privacy$/,
+  /^\/refund$/,
   /^\/forbidden$/,
 ] as const;
 

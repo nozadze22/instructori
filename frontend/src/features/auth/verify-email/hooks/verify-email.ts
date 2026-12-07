@@ -6,10 +6,8 @@ import { toast } from "sonner";
 
 import { defaultPathForUser } from "@/lib/post-auth-path";
 import { toastApiError } from "@/lib/toast-api";
-import {
-  resendEmailVerification,
-  verifyEmail,
-} from "../api/verify-email";
+import { resendEmailVerification } from "../api/verify-email";
+import { verifyEmailOnce } from "../api/verify-email-cache";
 
 export function useVerifyEmail() {
   const queryClient = useQueryClient();
@@ -17,7 +15,7 @@ export function useVerifyEmail() {
 
   return useMutation({
     mutationKey: ["auth", "verify-email"],
-    mutationFn: (token: string) => verifyEmail(token),
+    mutationFn: (token: string) => verifyEmailOnce(token),
     onSuccess: (data) => {
       toast.success("ელფოსტა დადასტურებულია — კეთილი იყოს თქვენი მობრძანება!");
       queryClient.setQueryData(["me"], data.user);
