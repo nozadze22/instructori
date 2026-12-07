@@ -12,6 +12,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 import { ChatClientService } from '../../chat-client/chat-client.service';
 import { EmailClientService } from '../../email-client/email-client.service';
 import { NotificationClientService } from '../../notification-client/notification-client.service';
+import { resolvePublicAppUrl } from '../../../lib/public-app-url';
 import { AuthService } from '../auth.service';
 import type { AuthUser } from '../dto/auth-types';
 import {
@@ -35,9 +36,7 @@ export class AdminService {
   ) {}
 
   private appUrlForEmail(): string {
-    const fromEnv = this.config.get<string>('FRONTEND_URL')?.trim();
-    if (fromEnv) return fromEnv.replace(/\/$/, '');
-    return 'https://www.instructorebi.com';
+    return resolvePublicAppUrl(this.config);
   }
 
   async getSetupStatus() {
