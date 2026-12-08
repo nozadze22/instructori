@@ -73,7 +73,11 @@ export function RegisterForm() {
     ensureTurnstileToken,
     resetTurnstile,
   } = useTurnstileSubmit();
-  const { data: examCities, isLoading: citiesLoading } = useExamCities();
+  const {
+    data: examCities,
+    isLoading: citiesLoading,
+    isError: citiesError,
+  } = useExamCities();
 
   const form = useForm<UserRegistrationSchema>({
     resolver: zodResolver(userRegistrationSchema),
@@ -344,9 +348,16 @@ export function RegisterForm() {
                                   <p className="px-3 py-4 text-center text-sm text-muted-foreground">
                                     ქალაქები იტვირთება...
                                   </p>
+                                ) : citiesError ? (
+                                  <p className="px-3 py-4 text-center text-sm text-destructive">
+                                    ქალაქების ჩამონათვალი ვერ ჩაიტვირთა. სცადე ხელახლა ან
+                                    დაელოდე რამდენიმე წუთს.
+                                  </p>
                                 ) : filteredCities.length === 0 ? (
                                   <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-                                    ქალაქი ვერ მოიძებნა
+                                    {citySearch.trim()
+                                      ? "ქალაქი ვერ მოიძებნა"
+                                      : "ქალაქები ცარიელია"}
                                   </p>
                                 ) : (
                                   filteredCities.map((city) => (
