@@ -117,7 +117,7 @@ export function BankDemoPaymentPage({ sessionId }: Props) {
           title="სატესტო გადახდა"
           description="დემო რეჟიმი — რეალური თანხა არ ჩამოგეჭრებათ. ეს გვერდი ბანკის პორტალის ვიზუალური ანალოგიაა."
         />
-        <PackageSelectionSteps activeIndex={2} />
+        <PackageSelectionSteps activeIndex={3} />
       </div>
 
       <div className="mx-auto mt-10 w-full max-w-lg">

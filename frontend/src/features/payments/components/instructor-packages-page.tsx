@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { FlaskConical, Package } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -10,16 +10,16 @@ import {
   fetchBankDemoEligibility,
   fetchPlatformServiceCatalog as fetchDemoCatalog,
 } from "@/features/bank-demo/api/bank-demo";
+import type { PlatformServiceCatalogItem } from "@/features/payments/api/payments";
+import { fetchPlatformServiceCatalog } from "@/features/payments/api/payments";
 import {
-  fetchPaymentOffer,
-  fetchPlatformServiceCatalog,
-} from "@/features/payments/api/payments";
+  PackageCartFab,
+  PackageCartSheet,
+} from "@/features/payments/components/package-cart-sheet";
 import {
-  displayPackageTitle,
   PackageCatalogSkeleton,
   PackageCatalogTrustNote,
   PackagePlanCard,
-  PackageSelectionBar,
   PackageSelectionSteps,
   PackagesCatalogShell,
 } from "@/features/payments/components/package-plan-catalog-ui";
@@ -48,7 +48,10 @@ function pickFeaturedSlug(
 export function InstructorPackagesPage() {
   const router = useRouter();
   const { data: me, isLoading: meLoading } = useGetMe();
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [cartItem, setCartItem] = useState<PlatformServiceCatalogItem | null>(
+    null,
+  );
+  const [cartOpen, setCartOpen] = useState(false);
 
   const demo = useQuery({
     queryKey: ["bank-demo", "eligibility"],
@@ -64,21 +67,21 @@ export function InstructorPackagesPage() {
     enabled: Boolean(me?.role === "INSTRUCTOR"),
   });
 
-  const continueToCheckout = useMutation({
-    mutationFn: async (slug: string) => {
-      const offer = await fetchPaymentOffer(slug);
-      return { slug, offer };
-    },
-    onSuccess: ({ slug }) => {
-      sessionStorage.setItem(SELECTED_PACKAGE_KEY, slug);
-      router.push(`/checkout?slug=${encodeURIComponent(slug)}`);
-    },
-  });
-
   const items = useMemo(() => catalog.data ?? [], [catalog.data]);
   const featuredSlug = useMemo(() => pickFeaturedSlug(items), [items]);
 
-  const selectedItem = items.find((item) => item.slug === selectedSlug) ?? null;
+  const addToCart = (item: PlatformServiceCatalogItem) => {
+    setCartItem(item);
+    sessionStorage.setItem(SELECTED_PACKAGE_KEY, item.slug);
+    setCartOpen(true);
+  };
+
+  const goToCheckout = () => {
+    if (!cartItem) return;
+    router.push(`/checkout?slug=${encodeURIComponent(cartItem.slug)}`);
+  };
+
+  const stepIndex: 0 | 1 | 2 | 3 = cartOpen ? 2 : 1;
 
   if (meLoading || demo.isLoading) {
     return (
@@ -124,11 +127,11 @@ export function InstructorPackagesPage() {
             title="აირჩიეთ პაკეტი"
             description={
               bankDemoMode
-                ? "სატესტო გადახდა ბანკის პარტნიორის ჩვენებისთვის — იგივე ნაბიჯები, რეალური თანხა არ ჩამოგეჭრებათ."
-                : "რეგისტრაცია უფასოა. პლატფორმის გამოსაყენებლად აირჩიეთ ერთი პაკეტი და დაასრულეთ გადახდა ბანკის დაცულ გვერდზე."
+                ? "აირჩიეთ პაკეტი → კალათა იხსნება ავტომატურად → Checkout → ბანკის გადახდა (დემო, თანხა არ ჩამოგეჭრებათ)."
+                : "დაამატეთ პაკეტი კალათაში, დაადასტურეთ checkout-ზე და გადახვიდეთ ბანკის დაცულ გვერდზე."
             }
           />
-          <PackageSelectionSteps activeIndex={1} />
+          <PackageSelectionSteps activeIndex={stepIndex} />
         </div>
 
         <div className="mt-10">
@@ -150,13 +153,9 @@ export function InstructorPackagesPage() {
                 <li key={item.id} className="min-h-[17rem]">
                   <PackagePlanCard
                     item={item}
-                    selected={selectedSlug === item.slug}
+                    selected={cartItem?.slug === item.slug}
                     featured={item.slug === featuredSlug}
-                    busy={
-                      continueToCheckout.isPending &&
-                      continueToCheckout.variables === item.slug
-                    }
-                    onSelect={() => setSelectedSlug(item.slug)}
+                    onSelect={() => addToCart(item)}
                   />
                 </li>
               ))}
@@ -164,27 +163,27 @@ export function InstructorPackagesPage() {
           )}
         </div>
 
-        <PackageSelectionBar
-          selectedName={
-            selectedItem ? displayPackageTitle(selectedItem) : null
-          }
-          selectedPriceGel={selectedItem?.priceGel ?? null}
-          busy={continueToCheckout.isPending}
-          onContinue={() => {
-            if (selectedSlug) continueToCheckout.mutate(selectedSlug);
-          }}
-        />
-
-        {continueToCheckout.isError ? (
-          <p className="mt-4 text-center text-sm text-destructive">
-            {continueToCheckout.error instanceof Error
-              ? continueToCheckout.error.message
-              : "შეცდომა მოხდა"}
-          </p>
-        ) : null}
-
         <PackageCatalogTrustNote />
       </PageFrame>
+
+      <PackageCartSheet
+        open={cartOpen}
+        onOpenChange={setCartOpen}
+        item={cartItem}
+        demoMode={bankDemoMode}
+        onCheckout={goToCheckout}
+        onRemove={() => {
+          setCartItem(null);
+          sessionStorage.removeItem(SELECTED_PACKAGE_KEY);
+          setCartOpen(false);
+        }}
+      />
+
+      <PackageCartFab
+        itemCount={cartItem ? 1 : 0}
+        totalGel={cartItem?.priceGel ?? null}
+        onClick={() => setCartOpen(true)}
+      />
     </PackagesCatalogShell>
   );
 }
