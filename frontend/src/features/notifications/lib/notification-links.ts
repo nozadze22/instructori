@@ -4,7 +4,7 @@ export function notificationHref(item: NotificationItem): string | null {
   const data = item.data ?? {};
 
   if (item.type === "INSTRUCTOR_MESSAGE") {
-    return "/dashboard";
+    return "/profile";
   }
 
   if (item.type === "INSTRUCTOR_REVIEW") {

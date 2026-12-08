@@ -37,12 +37,12 @@ function AdminProfileRedirect() {
 }
 
 function ProfileContent({ variant = "instructor" }: ProfilePageProps) {
-  const { data: me, isLoading } = useGetMe();
-  const { data: profile } = useGetProfile({
-    enabled: Boolean(me) && me?.role !== "ADMIN",
+  const { data: me, isLoading: isMeLoading } = useGetMe();
+  const { data: profile, isLoading: isProfileLoading } = useGetProfile({
+    enabled: me?.role !== "ADMIN",
   });
 
-  if (isLoading) {
+  if (isMeLoading || (me != null && me.role !== "ADMIN" && isProfileLoading && !profile)) {
     return <LoadingFallback message="პროფილი იტვირთება..." />;
   }
 

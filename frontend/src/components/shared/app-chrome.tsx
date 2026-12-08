@@ -11,6 +11,7 @@ import { ChatFloatingButton } from "@/features/chat/components/chat-entry-button
 import { useIsMobile } from "@/hooks/use-mobile";
 import { isAppUser, isPendingInstructor } from "@/lib/auth-paths";
 import { canTrustMeForRouteGuards } from "@/lib/auth-session";
+import { appHomeForUser } from "@/lib/auth-paths";
 import {
   canAccessBankDemoFrontend,
   forbiddenPath,
@@ -90,7 +91,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
       !canAccessBankDemoFrontend(me)
     ) {
       router.replace(
-        isPendingInstructor(me) ? "/packages" : "/dashboard",
+        isPendingInstructor(me) ? "/packages" : appHomeForUser(me),
       );
       return;
     }

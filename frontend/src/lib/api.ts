@@ -43,6 +43,18 @@ const AUTH_SKIP_REFRESH = new Set([
 
 let refreshInFlight: Promise<boolean> | null = null;
 
+/** Fail fast when Fly/Vercel proxy or API is slow — avoids hung parallel queries. */
+const API_REQUEST_TIMEOUT_MS = 12_000;
+
+function withTimeoutSignal(init: RequestInit = {}): RequestInit {
+  const timeoutSignal = AbortSignal.timeout(API_REQUEST_TIMEOUT_MS);
+  const signal =
+    init.signal != null
+      ? AbortSignal.any([init.signal, timeoutSignal])
+      : timeoutSignal;
+  return { ...init, signal };
+}
+
 async function parseErrorMessage(response: Response): Promise<string> {
   const text = (await response.text()).trim();
   if (!text) {
@@ -97,11 +109,14 @@ function requestInit(init: RequestInit = {}): RequestInit {
 
 async function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
-    refreshInFlight = fetch(getApiUrl("/auth/refresh"), {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-    })
+    refreshInFlight = fetch(
+      getApiUrl("/auth/refresh"),
+      withTimeoutSignal({
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+      }),
+    )
       .then((response) => response.ok)
       .catch(() => false)
       .finally(() => {
@@ -119,7 +134,7 @@ export async function apiRequest<T>(
   let response: Response;
 
   try {
-    response = await fetch(getApiUrl(path), requestInit(init));
+    response = await fetch(getApiUrl(path), withTimeoutSignal(requestInit(init)));
   } catch (error) {
     throw new Error(humanizeApiError(error));
   }
@@ -134,7 +149,10 @@ export async function apiRequest<T>(
     const refreshed = await refreshSession();
     if (refreshed) {
       try {
-        const retried = await fetch(getApiUrl(path), requestInit(init));
+        const retried = await fetch(
+          getApiUrl(path),
+          withTimeoutSignal(requestInit(init)),
+        );
         return readResponse<T>(retried);
       } catch (error) {
         throw new Error(humanizeApiError(error));

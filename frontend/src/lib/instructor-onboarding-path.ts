@@ -10,5 +10,5 @@ export function instructorPostAuthPath(user: AuthUser): string {
     return "/packages";
   }
 
-  return "/dashboard";
+  return "/profile";
 }

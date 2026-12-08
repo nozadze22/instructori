@@ -34,7 +34,9 @@ export default function BankDemoLayout({ children }: { children: ReactNode }) {
       return;
     }
     if (!allowed) {
-      router.replace(me.accessStatus === "PENDING" ? "/packages" : "/dashboard");
+      router.replace(
+        me.accessStatus === "PENDING" ? "/packages" : "/profile",
+      );
     }
   }, [
     allowed,

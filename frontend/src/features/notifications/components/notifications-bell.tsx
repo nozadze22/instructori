@@ -24,6 +24,7 @@ import { InstructorMessageRequestActions } from "@/features/instructors/componen
 import { NotificationListItem } from "@/features/notifications/components/notification-list-item";
 import { notificationHref } from "@/features/notifications/lib/notification-links";
 import { notificationLoadErrorCopy } from "@/features/notifications/lib/notification-load-error";
+import { useRequestIdleReady } from "@/hooks/use-request-idle-ready";
 import { cn } from "@/lib/utils";
 
 type NotificationsBellProps = {
@@ -38,8 +39,9 @@ export function NotificationsBell({
   const router = useRouter();
   const { data: me } = useGetMe();
   const enabled = Boolean(me) && me?.accessStatus !== "BLOCKED";
+  const idleReady = useRequestIdleReady(enabled, me?.userId);
   const [open, setOpen] = useState(false);
-  const unreadQuery = useNotificationUnreadCount(enabled);
+  const unreadQuery = useNotificationUnreadCount(idleReady);
   const listQuery = useNotificationsList(enabled, open);
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();

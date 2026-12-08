@@ -2,12 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  LogOut,
-  Map,
-  UserRound,
-} from "lucide-react";
+import { LogOut, Map, UserRound } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -24,9 +19,8 @@ import { useGetProfile } from "@/features/profile/hooks/profile";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/dashboard", label: "დაშბორდი", icon: LayoutDashboard, exact: true },
+  { href: "/profile", label: "პროფილი", icon: UserRound, exact: true },
   { href: "/routes", label: "მარშრუტები", icon: Map },
-  { href: "/profile", label: "პროფილი", icon: UserRound },
 ] as const;
 
 export function InstructorSidebar() {
@@ -48,7 +42,7 @@ export function InstructorSidebar() {
     <aside className="fixed top-0 left-0 z-40 flex h-screen w-64 flex-col border-r border-white/10 bg-surface-low/85 p-4 shadow-xl backdrop-blur-xl">
       <div className="mb-7 px-2">
         <Link
-          href="/dashboard"
+          href="/profile"
           className="text-xl font-semibold tracking-tight text-primary"
         >
           ინსტრუქტორი

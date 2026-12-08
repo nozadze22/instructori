@@ -37,7 +37,7 @@ export function appHomeForUser(user: {
     if (user.accessStatus === "PENDING" || user.bankDemoAccessEnabled) {
       return "/packages";
     }
-    return "/dashboard";
+    return "/profile";
   }
   return "/marshrutebi";
 }
