@@ -66,9 +66,10 @@ describe('PaymentProviderConfig', () => {
     expect(() => cfg.onModuleInit()).toThrow(/not permitted in production/);
   });
 
-  it('requires BOG callback public key in production', () => {
+  it('allows production boot without BOG callback key (callbacks rejected at runtime)', () => {
     const cfg = configFrom({ NODE_ENV: 'production' });
-    expect(() => cfg.onModuleInit()).toThrow(/BOG_CALLBACK_PUBLIC_KEY is required/);
+    expect(() => cfg.onModuleInit()).not.toThrow();
+    expect(cfg.bogCallbacksVerified()).toBe(false);
   });
 
   it('allows mock for admin only when production flag set', () => {
