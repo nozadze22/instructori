@@ -8,6 +8,7 @@ import {
   Loader2,
   Package,
   Shield,
+  ShoppingCart,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -25,11 +26,16 @@ export function PackagesCatalogShell({ children }: { children: ReactNode }) {
   );
 }
 
-export function PackageSelectionSteps({ activeIndex }: { activeIndex: 0 | 1 | 2 }) {
+export function PackageSelectionSteps({
+  activeIndex,
+}: {
+  activeIndex: 0 | 1 | 2 | 3;
+}) {
   const steps = [
     { label: "რეგისტრაცია", icon: Check },
     { label: "პაკეტის არჩევა", icon: Package },
-    { label: "ბანკის გადახდა", icon: CreditCard },
+    { label: "კალათა", icon: ShoppingCart },
+    { label: "Checkout", icon: CreditCard },
   ] as const;
 
   return (
@@ -108,8 +114,8 @@ export function PackagePlanCard({
   busy,
   disabled,
   onSelect,
-  selectLabel = "არჩევა",
-  selectedLabel = "არჩეულია",
+  selectLabel = "კალათაში",
+  selectedLabel = "კალათაშია",
 }: {
   item: PlatformServiceCatalogItem;
   selected: boolean;

@@ -80,7 +80,7 @@ export function BankDemoCheckoutPage({ sessionId }: Props) {
             title="გადახდის დადასტურება"
             description="დემო რეჟიმი — რეალური თანხა არ ჩამოგეჭრებათ."
           />
-          <PackageSelectionSteps activeIndex={2} />
+          <PackageSelectionSteps activeIndex={3} />
         </div>
 
         <div className="mt-10">

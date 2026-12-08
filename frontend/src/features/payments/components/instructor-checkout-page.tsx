@@ -159,7 +159,7 @@ export function InstructorCheckoutPage() {
                 : "ყველა თანხა და პაკეტის დეტალი მოდის სერვერიდან — გადახდა მხოლოდ ბანკის დაცულ გვერდზე გრძელდება."
             }
           />
-          <PackageSelectionSteps activeIndex={2} />
+          <PackageSelectionSteps activeIndex={3} />
         </div>
 
         <div className="mt-10">

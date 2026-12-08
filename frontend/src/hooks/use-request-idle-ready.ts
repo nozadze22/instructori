@@ -15,15 +15,22 @@ export function useRequestIdleReady(
   const fallbackMs = options?.fallbackMs ?? 2_000;
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (resetKey !== prevResetKey) {
+    setPrevResetKey(resetKey);
     setReady(false);
-  }, [resetKey]);
+  }
 
-  useEffect(() => {
+  const [prevEnabled, setPrevEnabled] = useState(enabled);
+  if (enabled !== prevEnabled) {
+    setPrevEnabled(enabled);
     if (!enabled) {
       setReady(false);
-      return;
     }
+  }
+
+  useEffect(() => {
+    if (!enabled) return;
     if (ready) return;
 
     const markReady = () => setReady(true);
@@ -34,7 +41,7 @@ export function useRequestIdleReady(
     }
     const t = window.setTimeout(markReady, fallbackMs);
     return () => window.clearTimeout(t);
-  }, [enabled, fallbackMs, ready, timeoutMs]);
+  }, [enabled, fallbackMs, ready, resetKey, timeoutMs]);
 
   return enabled && ready;
 }
