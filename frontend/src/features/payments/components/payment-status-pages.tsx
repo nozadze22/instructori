@@ -9,6 +9,7 @@ import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 import { getMe } from "@/features/auth/login/api/login";
+import { appHomeForUser } from "@/lib/auth-paths";
 import { fetchPaymentOrder } from "@/features/payments/api/payments";
 
 const PAID = "PAID";
@@ -39,7 +40,7 @@ export function PaymentSuccessStatusPage() {
     void getMe().then((user) => {
       queryClient.setQueryData(["me"], user);
       if (user.accessStatus === "ACTIVE") {
-        router.replace("/dashboard");
+        router.replace(appHomeForUser(user));
       }
     });
   }, [order.data?.status, queryClient, router]);
@@ -69,14 +70,14 @@ export function PaymentSuccessStatusPage() {
     return (
       <StatusShell title="გადახდა დადასტურებულია">
         <p className="text-muted-foreground">
-          პაკეტი გააქტიურდა. გადამისამართება დაშბორდზე...
+          პაკეტი გააქტიურდა.           გადამისამართება პროფილზე...
         </p>
         <Button
           className="mt-6"
-          render={<Link href="/dashboard" />}
+          render={<Link href="/profile" />}
           nativeButton={false}
         >
-          დაშბორდი
+          პროფილი
         </Button>
       </StatusShell>
     );

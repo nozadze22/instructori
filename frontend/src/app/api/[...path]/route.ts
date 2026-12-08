@@ -78,6 +78,7 @@ async function proxy(
       headers,
       body,
       redirect: "manual",
+      signal: AbortSignal.timeout(25_000),
     });
 
     const responseHeaders = new Headers();

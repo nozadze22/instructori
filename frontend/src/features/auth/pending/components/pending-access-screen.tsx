@@ -16,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { useGetMe, useLogout } from "@/features/auth/login/hooks/login";
 import { isAuthSessionLost } from "@/lib/auth-session";
+import { appHomeForUser } from "@/lib/auth-paths";
 import { cn } from "@/lib/utils";
 
 function PendingLoading() {
@@ -147,7 +148,7 @@ export function PendingAccessScreen() {
       return;
     }
     if (me.accessStatus === "ACTIVE") {
-      router.replace("/dashboard");
+      router.replace(appHomeForUser(me));
       return;
     }
     if (me.role === "INSTRUCTOR" && me.accessStatus === "PENDING") {

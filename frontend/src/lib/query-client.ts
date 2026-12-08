@@ -1,5 +1,7 @@
 import { QueryClient, isServer } from "@tanstack/react-query";
 
+import { shouldRetryQuery } from "@/lib/query-retry";
+
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
@@ -7,7 +9,7 @@ function makeQueryClient() {
         staleTime: 60 * 1000,
         gcTime: 5 * 60 * 1000,
         refetchOnWindowFocus: false,
-        retry: 1,
+        retry: shouldRetryQuery,
       },
       mutations: {
         retry: 0,

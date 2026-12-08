@@ -21,7 +21,7 @@ export function BankDemoResultGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (meLoading || eligibility.isLoading) return;
     if (!me || me.role !== "INSTRUCTOR" || !eligibility.data?.eligible) {
-      router.replace(me?.accessStatus === "ACTIVE" ? "/dashboard" : "/packages");
+      router.replace(me?.accessStatus === "ACTIVE" ? "/profile" : "/packages");
     }
   }, [eligibility.data?.eligible, eligibility.isLoading, me, meLoading, router]);
 

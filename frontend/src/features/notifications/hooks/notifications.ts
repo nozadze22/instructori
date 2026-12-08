@@ -37,7 +37,7 @@ export function useNotificationUnreadCount(enabled: boolean) {
     queryFn: getNotificationUnreadCount,
     enabled,
     retry: false,
-    refetchInterval: enabled ? 120_000 : false,
+    refetchInterval: enabled ? 300_000 : false,
     refetchOnWindowFocus: false,
     staleTime: 30_000,
   });
