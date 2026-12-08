@@ -8,8 +8,19 @@ import { ChatSocketProvider } from "@/features/chat/components/chat-socket-provi
 import { NotificationSocketProvider } from "@/features/notifications/components/notification-socket-provider";
 import { getQueryClient } from "@/lib/query-client";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import dynamic from "next/dynamic";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
+
+const ReactQueryDevtools =
+  process.env.NODE_ENV === "development"
+    ? dynamic(
+        () =>
+          import("@tanstack/react-query-devtools").then(
+            (mod) => mod.ReactQueryDevtools,
+          ),
+        { ssr: false },
+      )
+    : () => null;
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
@@ -26,7 +37,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
           </ChatSocketProvider>
         </ChatDrawerProvider>
         <Toaster richColors closeButton position="top-right" />
-        <ReactQueryDevtools initialIsOpen={false} />
+        {process.env.NODE_ENV === "development" ? (
+          <ReactQueryDevtools initialIsOpen={false} />
+        ) : null}
       </QueryClientProvider>
     </NuqsAdapter>
   );

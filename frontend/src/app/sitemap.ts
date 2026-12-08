@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { resolvePublicSiteUrl } from "@/lib/site-config";
 import { fetchPublicRouteIdsForSitemap } from "@/lib/seo";
 
+/** Regenerate sitemap periodically; build must stay under Vercel's route timeout. */
+export const revalidate = 3600;
+
 /** Public pages suitable for Google indexing. */
 const STATIC_PUBLIC: {
   path: string;

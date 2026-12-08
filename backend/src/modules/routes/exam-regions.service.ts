@@ -101,6 +101,7 @@ export class ExamRegionsService implements OnModuleInit {
   }
 
   async getActiveExamCities() {
+    await this.ensureDefaults();
     const regions = await this.loadRegions();
     return regions
       .filter((region) => region.isActive)
@@ -113,6 +114,7 @@ export class ExamRegionsService implements OnModuleInit {
   }
 
   async getAllExamCities() {
+    await this.ensureDefaults();
     const regions = await this.loadRegions();
     return regions.map((region) => ({
       id: region.id,
