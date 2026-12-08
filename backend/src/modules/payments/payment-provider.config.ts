@@ -30,10 +30,14 @@ export class PaymentProviderConfig implements OnModuleInit {
     }
 
     if (this.isProduction() && !this.bogCallbackPublicKey()) {
-      throw new Error(
-        'BOG_CALLBACK_PUBLIC_KEY is required in production for verified payment callbacks',
+      this.logger.warn(
+        'BOG_CALLBACK_PUBLIC_KEY is unset — API will start, but BOG payment callbacks are rejected until configured',
       );
     }
+  }
+
+  bogCallbacksVerified(): boolean {
+    return Boolean(this.bogCallbackPublicKey());
   }
 
   bogCallbackPublicKey(): string | undefined {

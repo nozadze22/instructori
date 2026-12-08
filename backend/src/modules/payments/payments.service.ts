@@ -304,6 +304,13 @@ export class PaymentsService {
         this.logger.warn('BOG callback signature verification failed');
         throw new ForbiddenException('Invalid callback signature');
       }
+    } else if (this.paymentProviderConfig.isProduction()) {
+      this.logger.error(
+        'BOG callback rejected: BOG_CALLBACK_PUBLIC_KEY is not configured',
+      );
+      throw new ServiceUnavailableException(
+        'Payment callbacks are not configured',
+      );
     } else {
       this.logger.warn(
         'BOG_CALLBACK_PUBLIC_KEY unset — accepting callback without signature verify',
