@@ -14,6 +14,7 @@ export type AdminUser = {
   accessSource: AccessSource | null;
   accessGrantedAt: string | null;
   createdAt: string;
+  bankDemoAccessEnabled: boolean;
 };
 
 export type ListUsersResponse = {
@@ -28,6 +29,19 @@ export async function listUsers(): Promise<ListUsersResponse> {
   return apiRequest<ListUsersResponse>("/admin/users", {
     method: "GET",
   });
+}
+
+export async function updateBankDemoAccess(
+  userId: string,
+  enabled: boolean,
+): Promise<UpdateUserAccessResponse> {
+  return apiRequest<UpdateUserAccessResponse>(
+    `/admin/users/${userId}/bank-demo-access`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ enabled }),
+    },
+  );
 }
 
 export async function updateUserAccess(

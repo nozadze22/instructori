@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Contact, Home, Info, Map, Users } from "lucide-react";
+import { BookOpen, Contact, Home, Info, Map, Package, Users } from "lucide-react";
 
 import type { AccessStatus, Role } from "@/features/auth/login/api/login";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,8 @@ export type NavbarLinkKey =
   | "instructors"
   | "sarchvevi"
   | "about"
-  | "contact";
+  | "contact"
+  | "packages";
 
 export type NavbarLink = {
   labelKey: NavbarLinkKey;
@@ -75,7 +76,15 @@ export function visibleNavbarLinks(
     role === "INSTRUCTOR" &&
     accessStatus === "PENDING"
   ) {
-    return navbarLinks.filter((link) => link.href === "/contact");
+    return [
+      {
+        labelKey: "packages" as NavbarLinkKey,
+        href: "/packages",
+        icon: Package,
+        visibility: "always" as const,
+      },
+      ...navbarLinks.filter((link) => link.href === "/contact"),
+    ];
   }
 
   if (isLoggedIn && role === "USER") {

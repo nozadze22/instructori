@@ -1,6 +1,7 @@
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsIn,
   IsNotEmpty,
@@ -44,6 +45,11 @@ export class AdminCreateDto {
   @IsOptional()
   @IsString()
   turnstileToken?: string;
+}
+
+export class UpdateBankDemoAccessDto {
+  @IsBoolean()
+  enabled!: boolean;
 }
 
 export class UpdateUserAccessDto {

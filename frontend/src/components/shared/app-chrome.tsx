@@ -10,9 +10,12 @@ import { useGetMe } from "@/features/auth/login/hooks/login";
 import { ChatFloatingButton } from "@/features/chat/components/chat-entry-button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { isAppUser, isPendingInstructor } from "@/lib/auth-paths";
+import { canTrustMeForRouteGuards } from "@/lib/auth-session";
 import {
+  canAccessBankDemoFrontend,
   forbiddenPath,
   isAppUserPublicPath,
+  isBankDemoPath,
   isInstructorOnlyPath,
   isPendingInstructorAllowedPath,
 } from "@/lib/route-access";
@@ -24,7 +27,7 @@ function isAdminPanelPath(pathname: string) {
 }
 
 function isInstructorAppPath(pathname: string) {
-  return pathname.startsWith("/dashboard") || pathname.startsWith("/routes");
+  return pathname.startsWith("/dashboard");
 }
 
 /** Always edge-to-edge (no Wrapper at any breakpoint). */
@@ -45,6 +48,8 @@ function isAlwaysFullBleedPath(pathname: string) {
     pathname.startsWith("/profile/") ||
     pathname === "/marshrutebi" ||
     pathname.startsWith("/marshrutebi/") ||
+    pathname === "/routes" ||
+    pathname.startsWith("/routes/") ||
     pathname === "/messages" ||
     pathname.startsWith("/messages/")
   );
@@ -66,11 +71,36 @@ export function AppChrome({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isMobile = useIsMobile();
-  const { data: me, isLoading: isMeLoading } = useGetMe();
+  const {
+    data: me,
+    isLoading: isMeLoading,
+    isFetching: isMeFetching,
+    isError: isMeError,
+  } = useGetMe();
 
   useEffect(() => {
-    if (isMeLoading || !me) return;
-    if (isPendingInstructor(me) && !isPendingInstructorAllowedPath(pathname)) {
+    if (!canTrustMeForRouteGuards(me, isMeLoading, isMeFetching, isMeError)) {
+      return;
+    }
+    if (!me) return;
+
+    if (
+      me.role === "INSTRUCTOR" &&
+      isBankDemoPath(pathname) &&
+      !canAccessBankDemoFrontend(me)
+    ) {
+      router.replace(
+        isPendingInstructor(me) ? "/packages" : "/dashboard",
+      );
+      return;
+    }
+
+    if (
+      isPendingInstructor(me) &&
+      !isPendingInstructorAllowedPath(pathname, {
+        bankDemoAccessEnabled: me.bankDemoAccessEnabled,
+      })
+    ) {
       router.replace("/pending");
       return;
     }
@@ -79,7 +109,7 @@ export function AppChrome({ children }: { children: ReactNode }) {
     if (isInstructorOnlyPath(pathname)) {
       router.replace(forbiddenPath(pathname));
     }
-  }, [isMeLoading, me, pathname, router]);
+  }, [isMeError, isMeFetching, isMeLoading, me, pathname, router]);
 
   const pendingInstructor = Boolean(me && isPendingInstructor(me));
 

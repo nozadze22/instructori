@@ -153,7 +153,7 @@ export function InstructorListCard({
               <span className="text-2xl font-extrabold tracking-tight text-on-surface">
                 ₾{instructor.hourlyRate}
               </span>
-              <span className="text-xs text-on-surface-variant">/ საათი</span>
+              <span className="text-xs text-on-surface-variant">ფიქს.</span>
             </div>
           </div>
         </div>

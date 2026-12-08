@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   Camera,
   Copy,
+  Pencil,
   Sparkles,
   Star,
   UserRound,
@@ -46,6 +47,13 @@ import {
   useCreateInstructorCode,
   useUploadProfileAvatar,
 } from "@/features/profile/hooks/profile";
+import { ProfileHeroEditDialog } from "@/features/profile/components/profile-hero-edit-dialog";
+import { useProfileHeroEditQuery } from "@/features/profile/hooks/use-profile-hero-edit-query";
+import { useGetMe } from "@/features/auth/login/hooks/login";
+import {
+  formatInstructorFixedPrice,
+  INSTRUCTOR_FIXED_PRICE_SHORT,
+} from "@/features/instructors/lib/instructor-fixed-price";
 
 const mock = MOCK_INSTRUCTOR_PROFILE;
 
@@ -78,7 +86,9 @@ export function InstructorProfileDetail({
   const isPreview = variant === "preview";
   const isOwnerView = isEdit || isPreview;
   const isPublicView = variant === "public" || isPreview;
+  const { data: me } = useGetMe();
   const [avatarUrl, setAvatarUrl] = useState(instructor.avatarUrl);
+  const profileEditQuery = useProfileHeroEditQuery(isEdit);
   const { mutate: uploadAvatar, isPending: isUploadingAvatar } =
     useUploadProfileAvatar();
   const { mutate: removeAvatar, isPending: isRemovingAvatar } =
@@ -158,9 +168,10 @@ export function InstructorProfileDetail({
   useEffect(() => {
     if (!isOwnerView) return;
 
-    const scrollToHashTarget = () => {
+    const handleHashTarget = () => {
       const id = window.location.hash.replace(/^#/, "");
       if (!id) return;
+
       requestAnimationFrame(() => {
         document
           .getElementById(id)
@@ -168,9 +179,9 @@ export function InstructorProfileDetail({
       });
     };
 
-    scrollToHashTarget();
-    window.addEventListener("hashchange", scrollToHashTarget);
-    return () => window.removeEventListener("hashchange", scrollToHashTarget);
+    handleHashTarget();
+    window.addEventListener("hashchange", handleHashTarget);
+    return () => window.removeEventListener("hashchange", handleHashTarget);
   }, [isOwnerView]);
 
   const ownerInitials = userInitials({
@@ -332,7 +343,7 @@ export function InstructorProfileDetail({
         <div
           className={cn(
             "relative z-10 flex min-w-0 flex-col items-start justify-between gap-6",
-            isPublicView && !isEdit && "lg:flex-row lg:items-center",
+            (isPublicView || isEdit) && "lg:flex-row lg:items-center",
           )}
         >
           <div
@@ -439,9 +450,10 @@ export function InstructorProfileDetail({
                   categoryLabel={categoryLabel}
                   heroTagline={heroTagline}
                   heroMetaBadges={heroMetaBadges}
-                  avatarUrl={avatarUrl}
                   hourlyRate={instructor.hourlyRate}
                   hideEmail
+                  onOpenEdit={() => profileEditQuery.openHero()}
+                  onOpenRate={() => profileEditQuery.openRate()}
                 />
               ) : (
                 <div className="flex min-w-0 flex-col gap-2.5">
@@ -475,6 +487,14 @@ export function InstructorProfileDetail({
                       </span>
                     ))}
                   </div>
+                  {isPublicStudentView && instructor.hourlyRate != null ? (
+                    <p className="inline-flex w-fit items-baseline gap-1 rounded-xl border border-primary/20 bg-primary/8 px-3 py-2 text-sm font-semibold text-primary">
+                      {formatInstructorFixedPrice(instructor.hourlyRate)}
+                      <span className="text-xs font-normal text-on-surface-variant">
+                        ფიქსირებული
+                      </span>
+                    </p>
+                  ) : null}
                   {isPublicStudentView ? (
                     <div className="flex flex-wrap gap-2 pt-3">
                       <Button
@@ -505,52 +525,44 @@ export function InstructorProfileDetail({
             </div>
           </div>
 
-          {(isPreview || (isPublicView && !isEdit)) ? (
           <div className="flex min-w-0 w-full shrink-0 flex-col items-stretch gap-3 sm:flex-row lg:w-auto lg:flex-col lg:items-end">
-            <div
-              id="profile-rate"
-              className={cn(
-                "flex scroll-mt-24 items-center justify-between gap-4 rounded-2xl p-4 lg:justify-end",
-                isPublicStudentView
-                  ? "border border-primary/15 bg-white/85 shadow-lg shadow-primary/5 backdrop-blur-sm dark:bg-surface-container/90"
-                  : "bg-surface-container",
-              )}
-            >
-              <div className="flex flex-col lg:text-right">
-                <span className="text-xs tracking-wide text-on-surface-variant uppercase">
-                  საბაზისო ტარიფი
+            {isEdit ? (
+              <button
+                type="button"
+                id="profile-rate"
+                onClick={() => profileEditQuery.openRate()}
+                className="flex w-full scroll-mt-24 flex-col gap-3 rounded-2xl border border-dashed border-primary/30 bg-primary/[0.04] p-4 text-left transition-colors hover:border-primary/45 hover:bg-primary/[0.07] lg:min-w-[14rem]"
+              >
+                <ProfileRateSummaryBody
+                  hourlyRate={instructor.hourlyRate}
+                  isOwnerView
+                  isEdit
+                />
+                <span className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary/12 px-3 py-2 text-sm font-semibold text-primary">
+                  <Pencil className="size-4" aria-hidden />
+                  {instructor.hourlyRate != null
+                    ? "ფასის ცვლილება"
+                    : "ფიქსირებული ფასის ჩაწერა"}
                 </span>
-                <div className="flex items-baseline gap-1">
-                  {instructor.hourlyRate != null ? (
-                    <>
-                      <span className="text-2xl font-bold text-primary">
-                        ₾{instructor.hourlyRate}
-                      </span>
-                      <span className="text-sm text-on-surface-variant">
-                        / საათი
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-sm text-on-surface-variant">
-                      {isOwnerView
-                        ? "დაამატე რედაქტირებიდან"
-                        : "მითითებული არ არის"}
-                    </span>
-                  )}
-                </div>
+              </button>
+            ) : (
+              <div
+                id="profile-rate"
+                className={cn(
+                  "flex scroll-mt-24 items-center justify-between gap-4 rounded-2xl p-4 lg:justify-end",
+                  isPublicStudentView
+                    ? "border border-primary/15 bg-white/85 shadow-lg shadow-primary/5 backdrop-blur-sm dark:bg-surface-container/90"
+                    : "bg-surface-container",
+                )}
+              >
+                <ProfileRateSummaryBody
+                  hourlyRate={instructor.hourlyRate}
+                  isOwnerView={isOwnerView}
+                  isEdit={false}
+                />
               </div>
-              {instructor.packageDeal ? (
-                <div className="rounded-lg bg-surface-container-high px-2.5 py-1.5 text-center text-xs text-secondary">
-                  პაკეტები: {instructor.packageDeal}
-                </div>
-              ) : isEdit ? (
-                <div className="rounded-lg bg-surface-container-high px-2.5 py-1.5 text-center text-xs text-on-surface-variant">
-                  პაკეტი არ არის
-                </div>
-              ) : null}
-            </div>
+            )}
           </div>
-          ) : null}
         </div>
       </section>
 
@@ -633,7 +645,7 @@ export function InstructorProfileDetail({
             className={cn(
               "flex flex-col gap-5 lg:col-span-4",
               isEdit &&
-                "lg:sticky lg:top-24 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1",
+                "popover-scrollbar lg:sticky lg:top-24 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1",
             )}
           >
             {isOwnerView ? (
@@ -672,6 +684,55 @@ export function InstructorProfileDetail({
             )}
           </aside>
         ) : null}
+      </div>
+
+      {isEdit ? (
+        <ProfileHeroEditDialog
+          open={profileEditQuery.open}
+          onOpenChange={(open) => {
+            if (open) return;
+            profileEditQuery.close();
+          }}
+          onSaved={() => profileEditQuery.close()}
+          focusRate={profileEditQuery.focusRate}
+          email={me?.email ?? instructor.email ?? ""}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ProfileRateSummaryBody({
+  hourlyRate,
+  isOwnerView,
+  isEdit,
+}: {
+  hourlyRate: number | null;
+  isOwnerView: boolean;
+  isEdit: boolean;
+}) {
+  return (
+    <div className="flex w-full flex-col lg:items-end lg:text-right">
+      <span className="text-xs tracking-wide text-on-surface-variant uppercase">
+        {INSTRUCTOR_FIXED_PRICE_SHORT}
+      </span>
+      <p className="mt-0.5 text-[11px] text-on-surface-variant">
+        სტუდენტისთვის ხილული ფიქსირებული თანხა
+      </p>
+      <div className="mt-1 flex items-baseline gap-1">
+        {hourlyRate != null ? (
+          <span className="text-2xl font-bold text-primary">
+            {formatInstructorFixedPrice(hourlyRate)}
+          </span>
+        ) : (
+          <span className="text-sm text-on-surface-variant">
+            {isOwnerView && isEdit
+              ? "ჯერ არ არის ჩაწერილი"
+              : isOwnerView
+                ? "დაამატე პროფილიდან"
+                : "მითითებული არ არის"}
+          </span>
+        )}
       </div>
     </div>
   );

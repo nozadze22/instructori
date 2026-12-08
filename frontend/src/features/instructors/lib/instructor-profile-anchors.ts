@@ -21,5 +21,8 @@ export function instructorProfileFieldHref(
 ): string {
   const base =
     editOnly && routeBase !== EDIT_BASE ? EDIT_BASE : routeBase;
+  if (anchor === INSTRUCTOR_PROFILE_ANCHORS.rate && base === EDIT_BASE) {
+    return `${base}?profileEdit=rate#${anchor}`;
+  }
   return `${base}#${anchor}`;
 }

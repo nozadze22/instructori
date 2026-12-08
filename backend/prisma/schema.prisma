@@ -110,9 +110,16 @@ model User {
   quizAttempts              QuizAttempt[]
   systemMessageBroadcastsAuthored SystemMessageBroadcast[]
   serviceEntitlements         InstructorServiceEntitlement[] @relation("InstructorServiceEntitlements")
+  paymentOrders               PaymentOrder[]                 @relation("InstructorPaymentOrders")
   serviceEntitlementsGranted  InstructorServiceEntitlement[] @relation("ServiceEntitlementsGranted")
+  bankDemoCheckoutSessions    BankDemoCheckoutSession[]
+  /// Admin-granted access to the visual BOG bank demo checkout (no real payment).
+  bankDemoAccessEnabled       Boolean                        @default(false)
+  bankDemoAccessAuditAsAdmin  BankDemoAccessAuditLog[]       @relation("BankDemoAccessAuditAdmin")
+  bankDemoAccessAuditAsInstructor BankDemoAccessAuditLog[]   @relation("BankDemoAccessAuditInstructor")
 
   @@index([linkedInstructorId])
+  @@index([bankDemoAccessEnabled])
   @@index([isDeactivated])
   @@index([deletedAt])
 }
@@ -563,9 +570,101 @@ model PlatformService {
   sortOrder       Int                          @default(0)
   createdAt       DateTime                     @default(now())
   updatedAt       DateTime                     @updatedAt
-  entitlements    InstructorServiceEntitlement[]
+  entitlements            InstructorServiceEntitlement[]
+  paymentOrders           PaymentOrder[]
+  bankDemoCheckoutSessions BankDemoCheckoutSession[]
 
   @@index([isActive, sortOrder])
+}
+
+enum BankDemoSessionStatus {
+  OPEN
+  DEMO_SUCCESS
+  DEMO_FAILURE
+  EXPIRED
+}
+
+/// Visual-only bank demo checkout; never linked to PaymentOrder or entitlements.
+model BankDemoCheckoutSession {
+  id               String                @id @default(uuid())
+  instructorId     String
+  instructor       User                  @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  serviceId        String
+  service          PlatformService       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceName      String
+  serviceSlug      String
+  priceGel         Int
+  durationDays     Int?
+  status           BankDemoSessionStatus @default(OPEN)
+  completionSecret String                @unique
+  expiresAt        DateTime
+  completedAt      DateTime?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  @@index([instructorId, createdAt(sort: Desc)])
+  @@index([instructorId, status])
+}
+
+model BankDemoAccessAuditLog {
+  id           String   @id @default(uuid())
+  adminUserId  String
+  admin        User     @relation("BankDemoAccessAuditAdmin", fields: [adminUserId], references: [id], onDelete: Restrict)
+  instructorId String
+  instructor   User     @relation("BankDemoAccessAuditInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
+  enabled      Boolean
+  createdAt    DateTime @default(now())
+
+  @@index([instructorId, createdAt(sort: Desc)])
+}
+
+enum PaymentOrderStatus {
+  PENDING
+  AWAITING_PAYMENT
+  PAID
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentProvider {
+  BOG
+  MOCK
+}
+
+/// Checkout session — BOG ecommerce order linked to a platform service purchase.
+model PaymentOrder {
+  id               String             @id @default(uuid())
+  instructorId     String
+  instructor       User               @relation("InstructorPaymentOrders", fields: [instructorId], references: [id], onDelete: Cascade)
+  serviceId        String
+  service          PlatformService    @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  amountGel        Int
+  /// Immutable catalog snapshot at checkout (null on legacy orders).
+  purchasedServiceName   String?
+  purchasedServiceSlug   String?
+  purchasedPriceGel      Int?
+  purchasedDurationDays  Int?
+  currency         String             @default("GEL")
+  status           PaymentOrderStatus @default(PENDING)
+  paymentProvider  PaymentProvider    @default(BOG)
+  /// Checkout session deadline; null on legacy orders (never auto-expire).
+  expiresAt        DateTime?
+  mockCompletionSecret String?        @unique
+  bogOrderId       String?            @unique
+  bogPaymentStatus String?
+  idempotencyKey   String             @unique
+  paidAt           DateTime?
+  fulfilledAt      DateTime?
+  entitlementId    String?
+  failureReason    String?
+  callbackPayload  Json?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([instructorId, createdAt(sort: Desc)])
+  @@index([status])
+  @@index([status, expiresAt])
 }
 
 enum ServiceEntitlementSource {
@@ -590,6 +689,10 @@ model InstructorServiceEntitlement {
   grantedBy      User?                   @relation("ServiceEntitlementsGranted", fields: [grantedById], references: [id], onDelete: SetNull)
   revokedAt      DateTime?
   source         ServiceEntitlementSource @default(ADMIN_GRANT)
+  /// Purchase snapshot when source is PAYMENT (null for admin grants).
+  purchasedServiceName  String?
+  purchasedServiceSlug  String?
+  purchasedDurationDays Int?
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
 

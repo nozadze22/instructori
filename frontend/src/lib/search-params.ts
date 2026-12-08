@@ -52,6 +52,7 @@ export const searchParams = {
     "newest",
     "oldest",
   ] as const).withDefault("rating"),
+  profileEdit: parseAsStringEnum(["hero", "rate"] as const),
 };
 
 /** Server Components: parse searchParams once per request */

@@ -14,6 +14,7 @@ import {
   isAppUser,
   isRegisteredInstructor,
 } from "@/lib/auth-paths";
+import { BankDemoProfileActivation } from "@/features/bank-demo/components/bank-demo-profile-activation";
 import { UserProfileView } from "@/features/profile/components/user-profile-view";
 import Wrapper from "@/components/shared/wrapper/wrapper";
 
@@ -84,7 +85,10 @@ function ProfileContent({ variant = "instructor" }: ProfilePageProps) {
   }
 
   return (
-    <Wrapper className="flex flex-1 flex-col py-6 lg:py-8">{body}</Wrapper>
+    <Wrapper className="flex flex-1 flex-col py-6 lg:py-8">
+      {isRegisteredInstructor(me) ? <BankDemoProfileActivation /> : null}
+      {body}
+    </Wrapper>
   );
 }
 

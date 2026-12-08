@@ -33,7 +33,12 @@ export function LoginForm() {
     searchParams.get("reason") === "session_replaced";
   const accountDeactivated =
     searchParams.get("reason") === "deactivated";
-  const { data: me, isLoading: isMeLoading, isSuccess } = useGetMe();
+  const {
+    data: me,
+    isLoading: isMeLoading,
+    isSuccess,
+    isError: isMeError,
+  } = useGetMe();
   const { mutate: login, isPending } = useLogin();
   const {
     TurnstileField,
@@ -50,13 +55,13 @@ export function LoginForm() {
   });
 
   useEffect(() => {
-    if (isMeLoading || !isSuccess || !me) return;
+    if (isMeLoading || isMeError || !isSuccess || !me) return;
     const next =
       safeNextPath(searchParams.get("next")) ??
       safeNextPath(searchParams.get("redirect")) ??
       defaultPathForUser(me);
     router.replace(next);
-  }, [isMeLoading, isSuccess, me, router, searchParams]);
+  }, [isMeError, isMeLoading, isSuccess, me, router, searchParams]);
 
   const onSubmit = async (values: LoginSchema) => {
     if (!ensureTurnstileToken()) return;

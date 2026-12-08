@@ -1,0 +1,73 @@
+import { createVerify } from 'crypto';
+
+export function verifyBogCallbackSignature(
+  rawBody: Buffer,
+  signatureHeader: string | undefined,
+  publicKeyPem: string,
+): boolean {
+  if (!signatureHeader?.trim() || !publicKeyPem.trim()) {
+    return false;
+  }
+
+  const verifier = createVerify('RSA-SHA256');
+  verifier.update(rawBody);
+  verifier.end();
+  return verifier.verify(publicKeyPem, signatureHeader, 'base64');
+}
+
+/** Best-effort parse of BOG order_payment callback. */
+export function parseBogPaymentCallback(payload: unknown): {
+  bogOrderId: string | null;
+  externalOrderId: string | null;
+  paymentStatus: string | null;
+  isPaid: boolean;
+} {
+  if (!payload || typeof payload !== 'object') {
+    return {
+      bogOrderId: null,
+      externalOrderId: null,
+      paymentStatus: null,
+      isPaid: false,
+    };
+  }
+
+  const root = payload as Record<string, unknown>;
+  const body =
+    root.body && typeof root.body === 'object'
+      ? (root.body as Record<string, unknown>)
+      : root;
+
+  const bogOrderId = pickString(body, ['order_id', 'id']);
+  const externalOrderId = pickString(body, [
+    'external_order_id',
+    'merchant_order_id',
+  ]);
+  const paymentStatus = pickString(body, [
+    'order_status',
+    'payment_status',
+    'status',
+  ]);
+
+  const normalized = paymentStatus?.toLowerCase() ?? '';
+  const isPaid =
+    normalized === 'completed' ||
+    normalized === 'success' ||
+    normalized === 'succeeded' ||
+    normalized === 'paid' ||
+    normalized === 'approved';
+
+  return { bogOrderId, externalOrderId, paymentStatus, isPaid };
+}
+
+function pickString(
+  body: Record<string, unknown>,
+  keys: string[],
+): string | null {
+  for (const key of keys) {
+    const value = body[key];
+    if (typeof value === 'string' && value.trim()) {
+      return value.trim();
+    }
+  }
+  return null;
+}

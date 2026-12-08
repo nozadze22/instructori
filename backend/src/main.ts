@@ -4,10 +4,22 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
+import express from 'express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
+
+  app.use(
+    express.json({
+      verify: (req: Request, _res, buf) => {
+        if (req.url?.includes('/payments/bog/callback')) {
+          (req as Request & { rawBody?: Buffer }).rawBody = buf;
+        }
+      },
+    }),
+  );
+  app.use(express.urlencoded({ extended: true }));
 
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Api-Build', '2026-11-05-instructor-join');

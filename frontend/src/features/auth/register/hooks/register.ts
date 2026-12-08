@@ -16,7 +16,7 @@ export function useRegister() {
     onSuccess: (data) => {
       toast.success("წარმატებით დარეგისტრირდი");
       queryClient.setQueryData(["me"], data.user);
-      router.push("/pending");
+      router.push("/packages");
     },
     onError: (error: Error) => {
       toastApiError(error, "რეგისტრაცია ვერ მოხერხდა.");
