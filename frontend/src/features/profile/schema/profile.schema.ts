@@ -35,9 +35,8 @@ export const profileSchema = z.object({
         const n = Number(value);
         return n >= 1 && n <= 9999;
       },
-      { message: "ტარიფი 1–9999 ₾ დიაპაზონში უნდა იყოს." },
+      { message: "ფიქსირებული ფასი 1–9999 ₾ დიაპაზონში უნდა იყოს." },
     ),
-  packageDeal: z.string().max(120).optional().or(z.literal("")),
   instructorCategories: z.array(z.enum(instructorCategoryValues)).optional(),
 });
 
@@ -50,7 +49,6 @@ export const defaultProfileValues: ProfileSchema = {
   city: "",
   workingHours: "",
   hourlyRate: "",
-  packageDeal: "",
   instructorCategories: [],
 };
 
@@ -69,7 +67,6 @@ export function toProfilePayload(values: ProfileSchema) {
     city: clean(values.city),
     workingHours: clean(values.workingHours),
     hourlyRate: rateRaw ? Number(rateRaw) : null,
-    packageDeal: clean(values.packageDeal) ?? null,
     instructorCategories: values.instructorCategories ?? [],
   };
 }

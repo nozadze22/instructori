@@ -18,4 +18,6 @@ export interface AuthUser {
   accessStatus: AccessStatus;
   accessSource: AccessSource | null;
   instructorCode?: string | null;
+  /** Present on /auth/me for instructor onboarding and Bank Demo routing. */
+  bankDemoAccessEnabled?: boolean;
 }

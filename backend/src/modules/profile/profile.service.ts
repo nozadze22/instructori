@@ -205,6 +205,12 @@ export class ProfileService {
             fullName: true,
             email: true,
             instructorCode: true,
+            profile: {
+              select: {
+                hourlyRate: true,
+                packageDeal: true,
+              },
+            },
           },
         },
       },
@@ -214,7 +220,19 @@ export class ProfileService {
       throw new NotFoundException('User not found');
     }
 
-    return { instructor: user.linkedInstructor };
+    const linked = user.linkedInstructor;
+    if (!linked) {
+      return { instructor: null };
+    }
+
+    const { profile, ...instructor } = linked;
+    return {
+      instructor: {
+        ...instructor,
+        hourlyRate: profile?.hourlyRate ?? null,
+        packageDeal: profile?.packageDeal ?? null,
+      },
+    };
   }
 
   async getStudents(userId: string) {

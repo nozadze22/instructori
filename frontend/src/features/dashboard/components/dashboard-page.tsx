@@ -36,6 +36,7 @@ import {
   PageHeader,
   StatTile,
 } from "@/features/instructor/components/page-frame";
+import { InstructorPaymentsSection } from "@/features/payments/components/instructor-payments-section";
 import { cn } from "@/lib/utils";
 
 export function DashboardPage() {
@@ -102,6 +103,8 @@ export function DashboardPage() {
           icon={<CalendarDays className="size-4" />}
         />
       </section>
+
+      <InstructorPaymentsSection />
 
       <section className="rounded-3xl border border-white/8 bg-surface-low p-6 shadow-xl">
         <div className="mb-5 flex items-center justify-between gap-3">

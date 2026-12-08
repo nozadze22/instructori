@@ -54,6 +54,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         role: true,
         accessStatus: true,
         accessSource: true,
+        bankDemoAccessEnabled: true,
         sessionVersion: true,
         isDeactivated: true,
       },
@@ -83,6 +84,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       role: user.role,
       accessStatus: user.accessStatus,
       accessSource: user.accessSource,
+      bankDemoAccessEnabled: user.bankDemoAccessEnabled,
     };
   }
 }

@@ -17,6 +17,16 @@ export class SessionReplacedError extends Error {
   }
 }
 
+export class ApiRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
+
 const SESSION_REPLACED_PATTERN = /logged in on another device/i;
 
 const AUTH_SKIP_REFRESH = new Set([
@@ -143,7 +153,7 @@ async function readResponse<T>(response: Response): Promise<T> {
     if (response.status === 401 && isSessionReplacedMessage(message)) {
       throw new SessionReplacedError();
     }
-    throw new Error(humanizeApiError(message));
+    throw new ApiRequestError(humanizeApiError(message), response.status);
   }
 
   if (response.status === 204) {

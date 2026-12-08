@@ -39,6 +39,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useAdminUsers,
+  useUpdateBankDemoAccess,
   useUpdateUserAccess,
 } from "@/features/admin/hooks/users";
 import {
@@ -96,6 +97,11 @@ function userInitials(fullName: string) {
 export function AdminUsersTable() {
   const { data, isLoading } = useAdminUsers();
   const { mutate: updateAccess, isPending, variables } = useUpdateUserAccess();
+  const {
+    mutate: updateBankDemo,
+    isPending: bankDemoPending,
+    variables: bankDemoVariables,
+  } = useUpdateBankDemoAccess();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<FilterTab>("all");
 
@@ -252,6 +258,8 @@ export function AdminUsersTable() {
               <TableBody>
                 {filtered.map((user) => {
                   const busy = isPending && variables?.userId === user.id;
+                  const bankDemoBusy =
+                    bankDemoPending && bankDemoVariables?.userId === user.id;
 
                   return (
                     <TableRow
@@ -279,21 +287,49 @@ export function AdminUsersTable() {
                         {user.email}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "rounded-lg px-2.5 py-0.5 font-semibold",
-                            statusBadgeClass[user.accessStatus],
-                          )}
-                        >
-                          {statusLabel[user.accessStatus]}
-                        </Badge>
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "rounded-lg px-2.5 py-0.5 font-semibold",
+                              statusBadgeClass[user.accessStatus],
+                            )}
+                          >
+                            {statusLabel[user.accessStatus]}
+                          </Badge>
+                          {user.bankDemoAccessEnabled ? (
+                            <Badge
+                              variant="outline"
+                              className="rounded-lg border-amber-500/35 bg-amber-500/12 px-2.5 py-0.5 font-semibold text-amber-900 dark:text-amber-100"
+                            >
+                              ბანკის დემო
+                            </Badge>
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
                         {formatDate(user.createdAt)}
                       </TableCell>
                       <TableCell className="px-4 py-3">
                         <div className="flex flex-wrap justify-end gap-1.5">
+                          <Button
+                            size="sm"
+                            variant={
+                              user.bankDemoAccessEnabled ? "secondary" : "outline"
+                            }
+                            className="h-8 cursor-pointer rounded-lg px-3 text-xs"
+                            disabled={busy || bankDemoBusy}
+                            onClick={() =>
+                              updateBankDemo({
+                                userId: user.id,
+                                enabled: !user.bankDemoAccessEnabled,
+                              })
+                            }
+                          >
+                            {user.bankDemoAccessEnabled
+                              ? "დემო გამორთვა"
+                              : "ბანკის დემო"}
+                          </Button>
                           {user.accessStatus !== "ACTIVE" ? (
                             <Button
                               size="sm"

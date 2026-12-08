@@ -36,8 +36,9 @@ export function useNotificationSocket() {
 
     let cancelled = false;
     let socket: Socket | null = null;
+    let retryTimer: number | null = null;
 
-    const connect = async () => {
+    const connect = async (attempt = 0) => {
       try {
         const { token } = await getNotificationSocketToken();
         if (cancelled) return;
@@ -106,7 +107,11 @@ export function useNotificationSocket() {
           });
         });
       } catch {
-        // REST polling remains as fallback
+        if (cancelled) return;
+        const delay = Math.min(60_000, 5_000 * 2 ** attempt);
+        retryTimer = window.setTimeout(() => {
+          void connect(attempt + 1);
+        }, delay);
       }
     };
 
@@ -114,6 +119,7 @@ export function useNotificationSocket() {
 
     return () => {
       cancelled = true;
+      if (retryTimer !== null) window.clearTimeout(retryTimer);
       socket?.disconnect();
       socketRef.current = null;
     };

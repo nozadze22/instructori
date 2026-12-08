@@ -12,7 +12,10 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useQueryClient } from "@tanstack/react-query";
+
 import { useGetMe, useLogout } from "@/features/auth/login/hooks/login";
+import { isAuthSessionLost } from "@/lib/auth-session";
 import { cn } from "@/lib/utils";
 
 function PendingLoading() {
@@ -60,8 +63,8 @@ function PendingHeader({ userName }: { userName: string }) {
       მოგესალმები, {first}
     </h1>
     <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-      ანგარიში წარმატებით შეიქმნა. ადმინისტრატორი გადახედავს პროფილს და
-      გაგიხსნის წვდომას ჩარიცხვის ან უფასო რეჟიმის შემდეგ.
+      ანგარიში წარმატებით შეიქმნა. შეგიძლია აირჩიო პაკეტი და გადახდა სცადო, ან
+      დაელოდო ადმინისტრატორის დადასტურებას.
     </p>
   </>
   );
@@ -127,51 +130,97 @@ function StepRow({
 
 export function PendingAccessScreen() {
   const router = useRouter();
-  const { data: me, isLoading, isError } = useGetMe();
+  const queryClient = useQueryClient();
+  const { data: me, isLoading, isError, error } = useGetMe();
+  const apiUnreachable = isError && Boolean(me);
   const { mutate: logout, isPending } = useLogout();
 
   useEffect(() => {
     if (isLoading) return;
-    if (isError || !me) {
+    if (isAuthSessionLost(me, isLoading, isError, error)) {
       router.replace("/login");
       return;
     }
+    if (!me) return;
     if (me.role === "ADMIN") {
       router.replace("/admin");
       return;
     }
     if (me.accessStatus === "ACTIVE") {
-      router.replace("/marshrutebi");
+      router.replace("/dashboard");
+      return;
     }
-  }, [isError, isLoading, me, router]);
+    if (me.role === "INSTRUCTOR" && me.accessStatus === "PENDING") {
+      if (me.bankDemoAccessEnabled) {
+        router.replace("/packages");
+        return;
+      }
+    }
+  }, [error, isError, isLoading, me, router]);
 
-  if (
-    isLoading ||
-    !me ||
-    me.role !== "INSTRUCTOR" ||
-    me.accessStatus === "ACTIVE"
-  ) {
+  useEffect(() => {
+    if (
+      isLoading ||
+      isError ||
+      !me ||
+      me.accessStatus !== "PENDING"
+    ) {
+      return;
+    }
+    void queryClient.invalidateQueries({ queryKey: ["me"] });
+    const timer = window.setInterval(() => {
+      void queryClient.invalidateQueries({ queryKey: ["me"] });
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [isError, isLoading, me, queryClient]);
+
+  if (isLoading || !me) {
     return <PendingLoading />;
   }
 
-  const steps: PendingStep[] = [
-    {
-      done: true,
-      label: "ანგარიში შეიქმნა",
-      detail: me.email,
-    },
-    {
-      done: false,
-      active: true,
-      label: "ადმინისტრატორის დადასტურება",
-      detail: "ჩვეულებრივ რამდენიმე საათის განმავლობაში",
-    },
-    {
-      done: false,
-      label: "სრული წვდომა პლატფორმაზე",
-      detail: "მარშრუტები, ჩატი და სხვა ფუნქციები",
-    },
-  ];
+  if (me.role !== "INSTRUCTOR" || me.accessStatus === "ACTIVE") {
+    return <PendingLoading />;
+  }
+
+  const demoMode = me.bankDemoAccessEnabled === true;
+
+  const steps: PendingStep[] = demoMode
+    ? [
+        {
+          done: true,
+          label: "ანგარიში შეიქმნა",
+          detail: me.email,
+        },
+        {
+          done: false,
+          active: true,
+          label: "ბანკის დემო გადახდა",
+          detail: "აირჩიეთ პაკეტი და გაეცით დემო ბანკის პარტნიორს",
+        },
+        {
+          done: false,
+          label: "ადმინისტრატორის დადასტურება",
+          detail: "დემო არ აქტიურდებს პაკეტს ავტომატურად",
+        },
+      ]
+    : [
+        {
+          done: true,
+          label: "ანგარიში შეიქმნა",
+          detail: me.email,
+        },
+        {
+          done: false,
+          active: true,
+          label: "პაკეტის არჩევა და გადახდა",
+          detail: "ან დაელოდე ადმინისტრატორის დადასტურებას",
+        },
+        {
+          done: false,
+          label: "სრული წვდომა პლატფორმაზე",
+          detail: "მარშრუტები, ჩატი და სხვა ფუნქციები",
+        },
+      ];
 
   return (
     <main className="relative z-10 flex min-h-[calc(100vh-4rem)] w-full items-center justify-center px-4 py-12">
@@ -183,6 +232,13 @@ export function PendingAccessScreen() {
       <div className="relative z-10 w-full max-w-md">
         <div className="glass-card rounded-[20px] p-8 text-center shadow-2xl">
           <PendingHeader userName={me.fullName} />
+
+          {apiUnreachable ? (
+            <p className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-900 dark:text-amber-100">
+              სერვერთან დაკავშირება დროებით ვერ მოხერხდა (API ხელმიუწვდომელია).
+              შეამოწმე რომ backend გაშვებულია და გადატვირთე გვერდი.
+            </p>
+          ) : null}
 
           <ol className="mt-8 space-y-0 text-left">
             {steps.map((step, index) => (
@@ -201,6 +257,13 @@ export function PendingAccessScreen() {
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Button
+              render={<Link href="/packages" />}
+              nativeButton={false}
+              className="h-11 flex-1 rounded-xl font-medium"
+            >
+              {demoMode ? "დემო გადახდის ნახვა" : "პაკეტების არჩევა"}
+            </Button>
             <Button
               type="button"
               variant="outline"

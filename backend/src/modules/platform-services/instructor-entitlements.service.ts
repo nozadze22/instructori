@@ -6,16 +6,24 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { AuthUser } from '../auth/dto/auth-types';
-import { activeEntitlementWhere } from './entitlement.util';
+import {
+  activeEntitlementWhere,
+  computeStackedPaymentEntitlementPeriod,
+  IndefiniteEntitlementBlocksPaymentError,
+  paymentEntitlementReason,
+} from './entitlement.util';
 import type {
   GrantInstructorEntitlementDto,
   UpdateInstructorEntitlementDto,
 } from './dto/platform-services.dto';
+import { lockInstructorServicePaymentStack } from './entitlement-stack-lock.util';
 import { PlatformServicesService } from './platform-services.service';
 
 export type ResolvedServiceOffer = {
   serviceId: string;
   serviceSlug: string;
+  serviceName: string;
+  durationDays: number | null;
   catalogPriceGel: number;
   finalPriceGel: number;
   hasAccess: boolean;
@@ -35,6 +43,9 @@ const entitlementSelect = {
   revokedAt: true,
   source: true,
   grantedById: true,
+  purchasedServiceName: true,
+  purchasedServiceSlug: true,
+  purchasedDurationDays: true,
   createdAt: true,
   updatedAt: true,
   service: {
@@ -79,6 +90,8 @@ export class InstructorEntitlementsService {
       return {
         serviceId: service.id,
         serviceSlug: service.slug,
+        serviceName: service.name,
+        durationDays: service.durationDays,
         catalogPriceGel: service.priceGel,
         finalPriceGel,
         hasAccess: this.grantsServiceAccess(entitlement),
@@ -90,6 +103,8 @@ export class InstructorEntitlementsService {
     return {
       serviceId: service.id,
       serviceSlug: service.slug,
+      serviceName: service.name,
+      durationDays: service.durationDays,
       catalogPriceGel: service.priceGel,
       finalPriceGel: service.priceGel,
       hasAccess: false,
@@ -230,6 +245,91 @@ export class InstructorEntitlementsService {
     });
   }
 
+  async grantFromPayment(
+    input: {
+      instructorId: string;
+      serviceId: string;
+      paymentOrderId: string;
+      paidAmountGel: number;
+      purchasedDurationDays: number | null;
+      purchasedServiceName?: string | null;
+      purchasedServiceSlug?: string | null;
+    },
+    options?: {
+      tx?: Prisma.TransactionClient;
+      confirmedAt?: Date;
+    },
+  ) {
+    const run = async (tx: Prisma.TransactionClient) => {
+      const reason = paymentEntitlementReason(input.paymentOrderId);
+      const existingForOrder =
+        await tx.instructorServiceEntitlement.findFirst({
+          where: { reason },
+          select: entitlementSelect,
+        });
+      if (existingForOrder) {
+        return existingForOrder;
+      }
+
+      await this.assertInstructor(input.instructorId, tx);
+
+      await lockInstructorServicePaymentStack(
+        tx,
+        input.instructorId,
+        input.serviceId,
+      );
+
+      const confirmedAt = options?.confirmedAt ?? new Date();
+      const existingRows = await tx.instructorServiceEntitlement.findMany({
+        where: {
+          instructorId: input.instructorId,
+          serviceId: input.serviceId,
+        },
+        select: {
+          startsAt: true,
+          expiresAt: true,
+          revokedAt: true,
+        },
+      });
+
+      let window: { startsAt: Date; expiresAt: Date | null };
+      try {
+        window = computeStackedPaymentEntitlementPeriod({
+          confirmedAt,
+          durationDays: input.purchasedDurationDays,
+          existing: existingRows,
+        });
+      } catch (error) {
+        if (error instanceof IndefiniteEntitlementBlocksPaymentError) {
+          throw new BadRequestException(error.message);
+        }
+        throw error;
+      }
+
+      return tx.instructorServiceEntitlement.create({
+        data: {
+          instructorId: input.instructorId,
+          serviceId: input.serviceId,
+          isFree: false,
+          customPriceGel: input.paidAmountGel,
+          startsAt: window.startsAt,
+          expiresAt: window.expiresAt,
+          reason,
+          source: 'PAYMENT',
+          purchasedServiceName: input.purchasedServiceName ?? null,
+          purchasedServiceSlug: input.purchasedServiceSlug ?? null,
+          purchasedDurationDays: input.purchasedDurationDays,
+        },
+        select: entitlementSelect,
+      });
+    };
+
+    if (options?.tx) {
+      return run(options.tx);
+    }
+    return this.prisma.$transaction(run);
+  }
+
   async revoke(id: string) {
     const existing = await this.prisma.instructorServiceEntitlement.findUnique(
       { where: { id } },
@@ -266,8 +366,11 @@ export class InstructorEntitlementsService {
     return catalogPriceGel;
   }
 
-  private async assertInstructor(instructorId: string) {
-    const user = await this.prisma.user.findUnique({
+  private async assertInstructor(
+    instructorId: string,
+    tx: Prisma.TransactionClient | PrismaService = this.prisma,
+  ) {
+    const user = await tx.user.findUnique({
       where: { id: instructorId },
       select: { id: true, role: true },
     });

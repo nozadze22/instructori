@@ -1,9 +1,9 @@
 import { appHomeForUser } from "@/lib/auth-paths";
+import type { AuthUser } from "@/features/auth/login/api/login";
 
-export function defaultPathForUser(user: {
-  role: string;
-  accessStatus: string;
-}): string {
+export function defaultPathForUser(
+  user: Pick<AuthUser, "role" | "accessStatus" | "bankDemoAccessEnabled">,
+): string {
   return appHomeForUser(user);
 }
 

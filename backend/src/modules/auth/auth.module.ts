@@ -1,8 +1,9 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 
+import { BankDemoModule } from '../bank-demo/bank-demo.module';
 import { NotificationClientModule } from '../notification-client/notification-client.module';
 import { SmsClientModule } from '../sms-client/sms-client.module';
 import { AdminController } from './admin/admin.controller';
@@ -19,6 +20,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 @Module({
   imports: [
     NotificationClientModule,
+    forwardRef(() => BankDemoModule),
     SmsClientModule,
     PassportModule,
     JwtModule.registerAsync({

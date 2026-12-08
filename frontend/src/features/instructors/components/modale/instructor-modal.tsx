@@ -235,7 +235,7 @@ export function InstructorModal({
                         ₾{display.hourlyRate}
                       </span>
                       <span className="block text-[10px] text-muted-foreground">
-                        / საათი
+                        ფიქსირებული
                       </span>
                     </div>
                   ) : null}

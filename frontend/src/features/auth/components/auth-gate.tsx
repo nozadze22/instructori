@@ -9,6 +9,7 @@ import type {
 } from "@/features/auth/login/api/login";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { SessionReplacedError } from "@/lib/api";
+import { isAuthSessionLost } from "@/lib/auth-session";
 import { LoadingFallback } from "@/components/shared/loading";
 import { FORBIDDEN_PATH, forbiddenPath } from "@/lib/route-access";
 
@@ -44,13 +45,15 @@ export function AuthGate({
 
   useEffect(() => {
     if (isLoading) return;
-    if (isError || !me) {
+    if (isAuthSessionLost(me, isLoading, isError, error)) {
       const replaced = error instanceof SessionReplacedError;
       router.replace(
         replaced
           ? `${loginRedirect}?reason=session_replaced`
           : loginRedirect,
       );
+    } else if (!me) {
+      return;
     } else if (!allowed) {
       if (
         pendingRedirect &&

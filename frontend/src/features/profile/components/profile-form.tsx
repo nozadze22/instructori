@@ -74,7 +74,6 @@ export function ProfileForm({
       workingHours: profile?.workingHours ?? "",
       hourlyRate:
         profile?.hourlyRate != null ? String(profile.hourlyRate) : "",
-      packageDeal: profile?.packageDeal ?? "",
       instructorCategories: profile?.instructorCategories ?? [],
     });
   }, [form, me?.fullName, profile]);

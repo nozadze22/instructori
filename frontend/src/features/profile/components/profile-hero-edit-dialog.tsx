@@ -31,6 +31,7 @@ import {
   type ProfileSchema,
   profileSchema,
 } from "@/features/profile/schema/profile.schema";
+import { INSTRUCTOR_FIXED_PRICE_LABEL } from "@/features/instructors/lib/instructor-fixed-price";
 import { cn } from "@/lib/utils";
 
 const FORM_ID = "profile-hero-edit-form";
@@ -38,14 +39,17 @@ const FORM_ID = "profile-hero-edit-form";
 type ProfileHeroEditDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSaved?: () => void;
   email: string;
-  avatarUrl?: string | null;
+  focusRate?: boolean;
 };
 
 export function ProfileHeroEditDialog({
   open,
   onOpenChange,
+  onSaved,
   email,
+  focusRate = false,
 }: ProfileHeroEditDialogProps) {
   const { data: me } = useGetMe();
   const { data: profile } = useGetProfile({ enabled: open });
@@ -72,14 +76,29 @@ export function ProfileHeroEditDialog({
       workingHours: profile?.workingHours ?? "",
       hourlyRate:
         profile?.hourlyRate != null ? String(profile.hourlyRate) : "",
-      packageDeal: profile?.packageDeal ?? "",
       instructorCategories: profile?.instructorCategories ?? [],
     });
   }, [form, me?.fullName, open, profile]);
 
+  useEffect(() => {
+    if (!open || !focusRate) return;
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById("profile-rate-field")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("modal-fixedRate")?.focus();
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [open, focusRate]);
+
   const onSubmit = async (values: ProfileSchema) => {
-    await patchProfile(values);
-    onOpenChange(false);
+    try {
+      await patchProfile(values);
+      onSaved?.();
+      onOpenChange(false);
+    } catch {
+      // modal stays open on error
+    }
   };
 
   return (
@@ -87,7 +106,7 @@ export function ProfileHeroEditDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="პროფილის რედაქტირება"
-      description="სახელი, კატეგორიები, ტარიფი, ქალაქი და ტელეფონი — ბიო ცალკე ბლოკში იწერება."
+      description="ფიქსირებული საფასური სტუდენტებს ჩანს პროფილზე — მიუთითე ერთი გაკვეთილის (ან შენთვის განსაზღვრული) ფიქსირებული თანხა ლარებში."
       formId={FORM_ID}
       isSubmitting={isPending}
       submitLabel="შენახვა"
@@ -173,10 +192,21 @@ export function ProfileHeroEditDialog({
             </FieldContent>
           </Field>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div
+            id="profile-rate-field"
+            className={cn(
+              "scroll-mt-4 space-y-3 rounded-xl border p-3 sm:p-4",
+              focusRate
+                ? "border-primary/40 bg-primary/5 ring-2 ring-primary/15"
+                : "border-white/10 bg-surface-container/30",
+            )}
+          >
+            <p className="text-xs font-medium text-on-surface-variant">
+              სტუდენტისთვის ხილული ფასი
+            </p>
             <Field data-invalid={!!form.formState.errors.hourlyRate}>
-              <FieldLabel htmlFor="modal-hourlyRate">
-                საბაზისო ტარიფი (₾ / საათი)
+              <FieldLabel htmlFor="modal-fixedRate">
+                {INSTRUCTOR_FIXED_PRICE_LABEL} (₾)
               </FieldLabel>
               <FieldContent>
                 <InputGroup className={profileModalFieldShell}>
@@ -184,35 +214,19 @@ export function ProfileHeroEditDialog({
                     <Banknote className="size-4 text-primary" />
                   </InputGroupAddon>
                   <InputGroupInput
-                    id="modal-hourlyRate"
-                    type="number"
+                    id="modal-fixedRate"
+                    type="text"
                     inputMode="numeric"
-                    min={1}
-                    max={9999}
-                    placeholder="45"
-                    className="border-0 bg-transparent"
+                    autoComplete="off"
+                    placeholder="მაგ. 50"
+                    className="border-0 bg-transparent [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     {...form.register("hourlyRate")}
                   />
                 </InputGroup>
+                <p className="text-xs text-muted-foreground">
+                  მხოლოდ ფიქსირებული თანხა — საათობრივი ტარიფი აღარ გამოიყენება.
+                </p>
                 <FieldError errors={[form.formState.errors.hourlyRate]} />
-              </FieldContent>
-            </Field>
-
-            <Field data-invalid={!!form.formState.errors.packageDeal}>
-              <FieldLabel htmlFor="modal-packageDeal">პაკეტი</FieldLabel>
-              <FieldContent>
-                <InputGroup className={profileModalFieldShell}>
-                  <InputGroupAddon>
-                    <Banknote className="size-4 text-emerald-400" />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    id="modal-packageDeal"
-                    placeholder="10 სთ - ₾390"
-                    className="border-0 bg-transparent"
-                    {...form.register("packageDeal")}
-                  />
-                </InputGroup>
-                <FieldError errors={[form.formState.errors.packageDeal]} />
               </FieldContent>
             </Field>
           </div>

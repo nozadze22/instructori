@@ -11,7 +11,7 @@ export const MOCK_INSTRUCTOR_PROFILE = {
     { icon: "languages", label: "ქართული, ENG, РУС" },
   ],
   hourlyRate: 45,
-  packageDeal: "10 სთ - ₾390",
+  packageDeal: null,
   likesLabel: "1.4k",
   kpis: [
     {

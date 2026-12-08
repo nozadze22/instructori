@@ -13,7 +13,6 @@ import {
   Phone,
   ShieldCheck,
   Star,
-  Tag,
   UserRound,
   Users,
 } from "lucide-react";
@@ -86,16 +85,6 @@ function MemberMetaStrip({ instructor }: { instructor: InstructorDirectoryItem }
       key: "steps",
       icon: ListChecks,
       label: `${stepCount} სასწავლო ეტაპი`,
-    });
-  }
-
-  const packageDeal = instructor.packageDeal?.trim();
-  if (packageDeal) {
-    chips.push({
-      key: "package",
-      icon: Tag,
-      label: truncateMeta(packageDeal, 24),
-      title: packageDeal,
     });
   }
 

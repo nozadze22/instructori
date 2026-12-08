@@ -29,7 +29,7 @@ function EditContent() {
 
   return (
     <InstructorProfileDetail
-      key={profile?.updatedAt ?? me.userId}
+      key={`${profile?.updatedAt ?? me.userId}-${profile?.hourlyRate ?? "x"}`}
       variant="edit"
       instructor={mapMeToInstructorDirectoryItem(me, profile)}
     />
