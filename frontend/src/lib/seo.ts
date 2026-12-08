@@ -48,6 +48,19 @@ export function resolveServerApiBaseUrl(): string {
   return PRODUCTION_BACKEND_URL;
 }
 
+const SITEMAP_FETCH_TIMEOUT_MS = 5_000;
+const SITEMAP_ROUTE_IDS_BUDGET_MS = 20_000;
+
+function fetchSitemapApi(
+  url: string,
+  init: Omit<RequestInit, "signal"> = {},
+): Promise<Response> {
+  return fetch(url, {
+    ...init,
+    signal: AbortSignal.timeout(SITEMAP_FETCH_TIMEOUT_MS),
+  });
+}
+
 function canonicalUrl(path: string): string {
   const site = resolvePublicSiteUrl().replace(/\/$/, "");
   if (!path || path === "/") return `${site}/`;
@@ -163,7 +176,7 @@ export const SITE_JSON_LD_GRAPH = {
 export async function fetchPublicRouteForSeo(routeId: string) {
   const base = resolveServerApiBaseUrl();
   try {
-    const res = await fetch(`${base}/public/routes/${routeId}`, {
+    const res = await fetchSitemapApi(`${base}/public/routes/${routeId}`, {
       next: { revalidate: 3600 },
     });
     if (!res.ok) return null;
@@ -177,7 +190,7 @@ export async function fetchPublicRouteForSeo(routeId: string) {
   }
 }
 
-export async function fetchPublicRouteIdsForSitemap(
+async function fetchPublicRouteIdsForSitemapInner(
   maxPages = 8,
   pageSize = 48,
 ): Promise<string[]> {
@@ -186,7 +199,7 @@ export async function fetchPublicRouteIdsForSitemap(
 
   for (let page = 1; page <= maxPages; page += 1) {
     try {
-      const res = await fetch(
+      const res = await fetchSitemapApi(
         `${base}/public/routes?page=${page}&pageSize=${pageSize}`,
         { next: { revalidate: 3600 } },
       );
@@ -208,4 +221,24 @@ export async function fetchPublicRouteIdsForSitemap(
   }
 
   return ids;
+}
+
+/** Best-effort route IDs for sitemap; never blocks build when API is slow/down. */
+export async function fetchPublicRouteIdsForSitemap(
+  maxPages = 8,
+  pageSize = 48,
+): Promise<string[]> {
+  try {
+    return await Promise.race([
+      fetchPublicRouteIdsForSitemapInner(maxPages, pageSize),
+      new Promise<string[]>((_, reject) => {
+        setTimeout(
+          () => reject(new Error("sitemap route id fetch budget exceeded")),
+          SITEMAP_ROUTE_IDS_BUDGET_MS,
+        );
+      }),
+    ]);
+  } catch {
+    return [];
+  }
 }
