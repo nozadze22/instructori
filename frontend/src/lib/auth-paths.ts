@@ -29,11 +29,15 @@ export function isPendingInstructor(user: AuthUser): boolean {
 export function appHomeForUser(user: {
   role: string;
   accessStatus: string;
+  bankDemoAccessEnabled?: boolean;
 }): string {
   if (user.role === "ADMIN") return "/admin";
   if (user.role === "USER") return "/profile";
-  if (user.role === "INSTRUCTOR" && user.accessStatus === "PENDING") {
-    return "/pending";
+  if (user.role === "INSTRUCTOR") {
+    if (user.accessStatus === "PENDING" || user.bankDemoAccessEnabled) {
+      return "/packages";
+    }
+    return "/dashboard";
   }
   return "/marshrutebi";
 }

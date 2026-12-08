@@ -15,6 +15,7 @@ export type AuthUser = {
   accessStatus: AccessStatus;
   accessSource: AccessSource | null;
   instructorCode?: string | null;
+  bankDemoAccessEnabled?: boolean;
 };
 
 export type LoginResponse = {

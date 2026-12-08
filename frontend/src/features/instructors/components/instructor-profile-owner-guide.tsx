@@ -29,7 +29,7 @@ const PROFILE_TIPS = [
   },
   {
     q: "სად შევცვალო მონაცემები?",
-    a: "„რედაქტირება“ გაძლევს ბიოს, ფოტოს, ავტოპარკს, ეტაპებს და სერტიფიკატებს. კონტაქტი — მარჯვენა სვეტიდან ან რედაქტირებიდან.",
+    a: "ფიქსირებული საფასური — „ფიქსირებული ტარიფი“ ბლოკზე ან „რედაქტირება“-დან; სტუდენტი ხედავს ფიქსირებულ თანხას ლარებში. დანარჩენი — ბიო, ავტოპარკი, ეტაპები, სერტიფიკატები.",
   },
 ] as const;
 
@@ -63,6 +63,7 @@ export function InstructorProfileOwnerGuide({
                   href={item.href}
                   className="flex items-center gap-2 rounded-lg px-1 py-1 text-sm text-on-surface-variant transition-colors hover:bg-surface-container-high/60 hover:text-primary"
                   onClick={(event) => {
+                    if (item.id === "rate") return;
                     if (scrollToCompletenessTarget(item.href!)) {
                       event.preventDefault();
                     }

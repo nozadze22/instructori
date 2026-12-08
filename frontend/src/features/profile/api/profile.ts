@@ -35,6 +35,8 @@ export type InstructorGroup = {
     fullName: string;
     email: string;
     instructorCode: string | null;
+    hourlyRate: number | null;
+    packageDeal: string | null;
   } | null;
 };
 

@@ -30,7 +30,6 @@ export function useProfilePatch() {
       workingHours: profile?.workingHours ?? "",
       hourlyRate:
         profile?.hourlyRate != null ? String(profile.hourlyRate) : "",
-      packageDeal: profile?.packageDeal ?? "",
     };
   }, [me?.fullName, profile]);
 

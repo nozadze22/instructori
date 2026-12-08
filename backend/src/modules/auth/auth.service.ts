@@ -416,6 +416,7 @@ export class AuthService {
         accessStatus: true,
         accessSource: true,
         instructorCode: true,
+        bankDemoAccessEnabled: true,
       },
     });
     if (!user) throw new UnauthorizedException('User not found');
@@ -438,6 +439,7 @@ export class AuthService {
     return {
       ...this.toAuthUser(this.toAuthTokenUser(user)),
       instructorCode: user.instructorCode,
+      bankDemoAccessEnabled: user.bankDemoAccessEnabled,
     };
   }
 

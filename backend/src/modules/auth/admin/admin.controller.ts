@@ -24,6 +24,7 @@ import {
   AdminLoginDto,
   BroadcastSystemMessageDto,
   UpdateSystemMessageBroadcastDto,
+  UpdateBankDemoAccessDto,
   UpdateUserAccessDto,
 } from './admin.dto';
 import { AdminService } from './admin.service';
@@ -93,6 +94,17 @@ export class AdminController {
     @Body() dto: UpdateUserAccessDto,
   ) {
     return this.adminService.updateUserAccess(id, dto);
+  }
+
+  @Patch('users/:id/bank-demo-access')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  updateBankDemoAccess(
+    @CurrentUser() adminUser: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateBankDemoAccessDto,
+  ) {
+    return this.adminService.updateBankDemoAccess(adminUser, id, dto);
   }
 
   @Get('system-messages')

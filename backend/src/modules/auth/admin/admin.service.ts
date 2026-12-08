@@ -13,6 +13,7 @@ import { ChatClientService } from '../../chat-client/chat-client.service';
 import { EmailClientService } from '../../email-client/email-client.service';
 import { NotificationClientService } from '../../notification-client/notification-client.service';
 import { resolvePublicAppUrl } from '../../../lib/public-app-url';
+import { BankDemoService } from '../../bank-demo/bank-demo.service';
 import { AuthService } from '../auth.service';
 import type { AuthUser } from '../dto/auth-types';
 import {
@@ -21,6 +22,7 @@ import {
   AdminLoginDto,
   BroadcastSystemMessageDto,
   UpdateSystemMessageBroadcastDto,
+  UpdateBankDemoAccessDto,
   UpdateUserAccessDto,
 } from './admin.dto';
 
@@ -33,6 +35,7 @@ export class AdminService {
     private readonly chatClient: ChatClientService,
     private readonly emailClient: EmailClientService,
     private readonly config: ConfigService,
+    private readonly bankDemo: BankDemoService,
   ) {}
 
   private appUrlForEmail(): string {
@@ -122,10 +125,23 @@ export class AdminService {
         accessSource: true,
         accessGrantedAt: true,
         createdAt: true,
+        bankDemoAccessEnabled: true,
       },
     });
 
     return { users };
+  }
+
+  async updateBankDemoAccess(
+    adminUser: AuthUser,
+    instructorId: string,
+    dto: UpdateBankDemoAccessDto,
+  ) {
+    return this.bankDemo.setBankDemoAccess(
+      adminUser.userId,
+      instructorId,
+      dto.enabled,
+    );
   }
 
   async getStats() {

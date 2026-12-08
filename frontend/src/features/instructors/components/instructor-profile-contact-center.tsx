@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Clock, Mail, MapPin, MessageSquare, Phone } from "lucide-react";
+import {
+  Banknote,
+  Clock,
+  Mail,
+  MapPin,
+  MessageSquare,
+  Phone,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useGetMe } from "@/features/auth/login/hooks/login";
@@ -210,6 +217,33 @@ export function InstructorProfileContactCenter({
               (isOwner ? "დაამატე ქალაქი" : "მითითებული არ არის")
             }
           />
+
+          {!isOwner ? (
+            <InstructorEditableContactRow
+              className={
+                isInline
+                  ? "border border-primary/20 bg-primary/[0.04] shadow-sm sm:col-span-2 dark:bg-primary/10"
+                  : "border border-primary/15 bg-primary/[0.04]"
+              }
+              icon={
+                <span className="flex size-full items-center justify-center rounded-lg bg-primary/10">
+                  <Banknote className="size-5 text-primary" />
+                </span>
+              }
+              label="ფიქსირებული საფასური"
+              value={
+                instructor.hourlyRate != null ? (
+                  <span>
+                    <span className="font-bold text-primary">
+                      ₾{instructor.hourlyRate}
+                    </span>
+                  </span>
+                ) : (
+                  "მითითებული არ არის"
+                )
+              }
+            />
+          ) : null}
         </div>
 
         {isOwner ? (

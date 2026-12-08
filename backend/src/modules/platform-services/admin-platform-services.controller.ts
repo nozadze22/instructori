@@ -13,6 +13,7 @@ import { Roles } from '../auth/auth_guard/roles.decorator';
 import { CurrentUser } from '../auth/auth_guard/current_user_decorator';
 import type { AuthUser } from '../auth/dto/auth-types';
 import {
+  CreatePlatformServiceDto,
   GrantInstructorEntitlementDto,
   UpdateInstructorEntitlementDto,
   UpdatePlatformServiceDto,
@@ -32,6 +33,11 @@ export class AdminPlatformServicesController {
   @Get()
   listServices() {
     return this.catalog.listForAdmin();
+  }
+
+  @Post()
+  createService(@Body() dto: CreatePlatformServiceDto) {
+    return this.catalog.create(dto);
   }
 
   @Patch(':id')

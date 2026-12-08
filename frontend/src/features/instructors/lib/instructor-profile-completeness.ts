@@ -66,7 +66,7 @@ export function getInstructorProfileCompleteness(
     },
     {
       id: "rate",
-      label: "საათობრივი ტარიფი",
+      label: "ფიქსირებული ტარიფი",
       done: instructor.hourlyRate != null,
       href: href(INSTRUCTOR_PROFILE_ANCHORS.rate, true),
     },
