@@ -39,7 +39,7 @@ function EditContent() {
 export function InstructorProfileEditPage() {
   return (
     <AuthGate redirectTo="/login" loginRedirect="/login">
-      <Wrapper className="flex flex-1 flex-col">
+      <Wrapper className="flex flex-1 flex-col px-3 sm:px-6 lg:px-8">
         <EditContent />
       </Wrapper>
     </AuthGate>

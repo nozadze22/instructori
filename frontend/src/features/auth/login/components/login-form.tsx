@@ -23,7 +23,6 @@ import {
 } from "@/features/auth/login/schema/login.schema";
 import { defaultPathForUser, safeNextPath } from "@/lib/post-auth-path";
 import { APP_BRAND_NAME, APP_BRAND_NAME_LATIN } from "@/lib/site-config";
-import { useTurnstileSubmit } from "@/hooks/use-turnstile-submit";
 import { useGetMe, useLogin } from "../hooks/login";
 
 export function LoginForm() {
@@ -40,14 +39,6 @@ export function LoginForm() {
     isError: isMeError,
   } = useGetMe();
   const { mutate: login, isPending } = useLogin();
-  const {
-    TurnstileField,
-    turnstileProps,
-    turnstileToken,
-    submitBlocked,
-    ensureTurnstileToken,
-    resetTurnstile,
-  } = useTurnstileSubmit();
   const form = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
     defaultValues: defaultLoginValues,
@@ -64,11 +55,7 @@ export function LoginForm() {
   }, [isMeError, isMeLoading, isSuccess, me, router, searchParams]);
 
   const onSubmit = async (values: LoginSchema) => {
-    if (!ensureTurnstileToken()) return;
-    login(
-      { ...values, turnstileToken: turnstileToken ?? undefined },
-      { onError: resetTurnstile },
-    );
+    login(values);
   };
 
   return (
@@ -165,12 +152,10 @@ export function LoginForm() {
                 </Field>
               </FieldGroup>
 
-              <TurnstileField {...turnstileProps} />
-
               <Button
                 type="submit"
                 className="h-12 w-full rounded-lg bg-primary font-medium text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90 hover:text-primary-foreground active:scale-[0.98]"
-                disabled={isPending || submitBlocked}
+                disabled={isPending}
               >
                 შესვლა
               </Button>
