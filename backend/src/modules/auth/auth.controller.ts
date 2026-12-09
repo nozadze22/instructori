@@ -97,10 +97,8 @@ export class AuthController {
   @Post('login')
   async login(
     @Body() dto: LoginDto,
-    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    await this.turnstile.verify(dto.turnstileToken, req.ip);
     const result = await this.auth.login(dto);
     setAuthCookies(res, result);
     return { user: result.user };
