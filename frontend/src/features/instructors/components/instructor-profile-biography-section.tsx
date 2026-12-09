@@ -62,7 +62,7 @@ export function InstructorProfileBiographySection({
       <section
         id="profile-bio"
         className={cn(
-          "flex scroll-mt-24 flex-col gap-6 rounded-3xl p-6 shadow-sm sm:p-8",
+          "flex scroll-mt-24 flex-col gap-5 rounded-3xl p-4 shadow-sm sm:gap-6 sm:p-6 lg:p-8",
           isOwner
             ? "bg-surface-container-low"
             : "border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/60 dark:border-white/10 dark:from-surface-low dark:to-surface-container/40",

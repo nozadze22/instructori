@@ -78,7 +78,7 @@ function ProfileSection({
     <section
       id={id}
       ref={ref}
-      className="flex flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8 scroll-mt-24"
+      className="flex scroll-mt-24 flex-col gap-5 rounded-2xl bg-surface-container-low p-4 shadow-sm sm:gap-6 sm:p-6 lg:p-8"
     >
       <div className="flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -159,8 +159,8 @@ export function InstructorProfileReviewsSection({
         </p>
       ) : (
         <>
-          <div className="grid grid-cols-1 items-center gap-6 rounded-xl bg-surface-container p-6 md:grid-cols-12">
-            <div className="flex flex-col items-center text-center md:col-span-4">
+          <div className="flex flex-col gap-5 rounded-xl bg-surface-container p-4 sm:gap-6 sm:p-6 md:grid md:grid-cols-12 md:items-center">
+            <div className="order-2 flex flex-col items-center text-center md:order-none md:col-span-4">
               <div className="text-5xl font-black text-on-surface">
                 {summary?.average != null
                   ? summary.average.toFixed(2)
@@ -181,7 +181,7 @@ export function InstructorProfileReviewsSection({
                   : "შეფასების შემდეგ გამოჩნდება სტატისტიკა"}
               </span>
             </div>
-            <div className="flex min-w-0 flex-col gap-2.5 md:col-span-8">
+            <div className="order-1 flex min-w-0 flex-col gap-2 md:order-none md:col-span-8 sm:gap-2.5">
               {(
                 summary
                   ? breakdownRows(summary)
@@ -221,23 +221,6 @@ export function InstructorProfileReviewsSection({
               ))}
             </div>
           </div>
-
-          {!isOwnerView && !isMeLoading ? (
-            isMineLoading ? (
-              <LoadingRow
-                className="justify-start text-xs text-on-surface-variant"
-                size={16}
-                message="იტვირთება..."
-              />
-            ) : (
-              <InstructorProfileReviewForm
-                instructorId={instructorId}
-                existingReview={myReview ?? null}
-                isLoggedIn={Boolean(me)}
-                isStudent={isStudent}
-              />
-            )
-          ) : null}
 
           <div className="flex flex-col gap-4">
             {items.length === 0 ? (
@@ -304,6 +287,23 @@ export function InstructorProfileReviewsSection({
               })
             )}
           </div>
+
+          {!isOwnerView && !isMeLoading ? (
+            isMineLoading ? (
+              <LoadingRow
+                className="justify-start text-xs text-on-surface-variant"
+                size={16}
+                message="იტვირთება..."
+              />
+            ) : (
+              <InstructorProfileReviewForm
+                instructorId={instructorId}
+                existingReview={myReview ?? null}
+                isLoggedIn={Boolean(me)}
+                isStudent={isStudent}
+              />
+            )
+          ) : null}
 
           {hasNextPage ? (
             <Button

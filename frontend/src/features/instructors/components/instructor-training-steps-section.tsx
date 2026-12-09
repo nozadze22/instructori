@@ -39,7 +39,7 @@ export function InstructorTrainingStepsSection({
     <section
       ref={ref}
       id="profile-training-steps"
-      className="flex scroll-mt-24 flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
+      className="flex scroll-mt-24 flex-col gap-5 rounded-2xl bg-surface-container-low p-4 shadow-sm sm:gap-6 sm:p-6 lg:p-8"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">

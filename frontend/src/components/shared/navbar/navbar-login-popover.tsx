@@ -26,20 +26,9 @@ import {
   loginSchema,
   type LoginSchema,
 } from "@/features/auth/login/schema/login.schema";
-import { useTurnstileSubmit } from "@/hooks/use-turnstile-submit";
-
 export function NavbarLoginPopover() {
   const [open, setOpen] = useState(false);
   const { mutate: login, isPending } = useLogin();
-  const {
-    TurnstileField,
-    turnstileProps,
-    turnstileToken,
-    submitBlocked,
-    ensureTurnstileToken,
-    resetTurnstile,
-    clearTurnstileToken,
-  } = useTurnstileSubmit();
   const form = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
     defaultValues: defaultLoginValues,
@@ -50,20 +39,13 @@ export function NavbarLoginPopover() {
     setOpen(nextOpen);
     if (!nextOpen) {
       form.reset(defaultLoginValues);
-      resetTurnstile();
-      clearTurnstileToken();
     }
   };
 
   const onSubmit = (values: LoginSchema) => {
-    if (!ensureTurnstileToken()) return;
-    login(
-      { ...values, turnstileToken: turnstileToken ?? undefined },
-      {
-        onSuccess: () => handleOpenChange(false),
-        onError: resetTurnstile,
-      },
-    );
+    login(values, {
+      onSuccess: () => handleOpenChange(false),
+    });
   };
 
   return (
@@ -163,17 +145,10 @@ export function NavbarLoginPopover() {
                 </FieldContent>
               </Field>
 
-              <TurnstileField
-                {...turnstileProps}
-                size="compact"
-                theme="light"
-                className="p-3"
-              />
-
               <Button
                 type="submit"
                 className="h-11 w-full rounded-xl bg-primary font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition-colors hover:bg-primary/90 hover:text-primary-foreground"
-                disabled={isPending || submitBlocked}
+                disabled={isPending}
               >
                 გაგრძელება
               </Button>

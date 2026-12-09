@@ -66,7 +66,7 @@ function ProfileSectionShell({
     <section
       ref={ref}
       id={id}
-      className="flex scroll-mt-24 flex-col gap-6 rounded-2xl bg-surface-container-low p-6 shadow-sm sm:p-8"
+      className="flex scroll-mt-24 flex-col gap-5 rounded-2xl bg-surface-container-low p-4 shadow-sm sm:gap-6 sm:p-6 lg:p-8"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -163,7 +163,7 @@ function FleetGrid({
 
   return (
     <>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] gap-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] sm:gap-5">
         {vehicles.map((vehicle) => (
           <VehicleCard
             key={vehicle.id}
@@ -597,8 +597,8 @@ function AddVehiclePanel({ vehicleCount }: { vehicleCount: number }) {
   const canSubmit = Boolean(pendingFiles.length > 0 && title.trim());
 
   return (
-    <div className="mt-8 overflow-hidden rounded-2xl border border-outline-variant/25 bg-surface-container/60 shadow-sm">
-      <div className="border-b border-outline-variant/20 px-5 py-4 sm:px-6">
+    <div className="mt-6 overflow-hidden rounded-2xl border border-outline-variant/25 bg-surface-container/60 shadow-sm sm:mt-8">
+      <div className="border-b border-outline-variant/20 px-3 py-4 sm:px-5 md:px-6">
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary ring-1 ring-primary/25">
             <ImagePlus className="size-6" />
@@ -619,14 +619,14 @@ function AddVehiclePanel({ vehicleCount }: { vehicleCount: number }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 px-5 py-5 sm:px-6 lg:grid-cols-[minmax(0,280px)_1fr] lg:gap-8 lg:py-6">
+      <div className="grid grid-cols-1 gap-5 px-3 py-4 sm:gap-6 sm:px-5 sm:py-5 md:px-6 lg:grid-cols-[minmax(0,280px)_1fr] lg:gap-8 lg:py-6">
         <div className="flex flex-col gap-3 lg:top-6 lg:self-start">
           <p className="text-xs font-semibold tracking-wide text-on-surface-variant uppercase">
             მთავარი ფოტო
           </p>
           <label
             htmlFor="fleet-images"
-            className="flex min-h-[260px] cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/12 bg-surface-container-highest/90 p-6 text-center shadow-inner shadow-black/20 transition-colors hover:border-primary/50 hover:bg-primary/5 sm:min-h-[300px]"
+            className="flex min-h-[280px] w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/12 bg-surface-container-highest/90 p-4 text-center shadow-inner shadow-black/20 transition-colors hover:border-primary/50 hover:bg-primary/5 sm:min-h-[300px] sm:p-6"
           >
             <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
               <ImagePlus className="size-7" />

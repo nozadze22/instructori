@@ -325,7 +325,10 @@ export function InstructorProfileDetail({
       <section
         id="profile-hero"
         className={cn(
-          "relative mb-8 scroll-mt-24 overflow-hidden p-6 shadow-xl sm:p-8",
+          "relative mb-8 scroll-mt-24 overflow-hidden shadow-xl",
+          isEdit
+            ? "rounded-2xl bg-surface-container-low p-4 sm:p-6 lg:p-8"
+            : "p-6 sm:p-8",
           isPublicStudentView
             ? "rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-primary/[0.08] dark:border-white/10 dark:from-surface-low dark:via-surface-low dark:to-primary/[0.1]"
             : "rounded-2xl bg-surface-container-low",
@@ -578,7 +581,7 @@ export function InstructorProfileDetail({
 
       <div
         className={cn(
-          "grid min-w-0 grid-cols-1 items-start gap-8",
+          "grid min-w-0 grid-cols-1 items-start gap-5 sm:gap-8",
           showProfileSidebar && "lg:grid-cols-12",
         )}
       >

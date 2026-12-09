@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 3001",
+    "prebuild": "node -e \"try{require('fs').rmSync('.next/dev',{recursive:true,force:true})}catch(e){}\"",
     "build": "next build",
     "start": "next start --port 3001",
     "lint": "eslint"

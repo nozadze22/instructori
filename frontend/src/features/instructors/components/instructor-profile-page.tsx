@@ -25,7 +25,7 @@ export function InstructorProfilePage({ instructorId }: { instructorId: string }
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_65%)]"
       />
-      <div className="relative mx-auto w-full max-w-container px-4 py-6 sm:px-6 lg:py-10">
+      <div className="relative mx-auto w-full max-w-container px-4 py-6 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-6 lg:py-10">
         <InstructorProfileDetail instructor={instructor} variant="public" />
       </div>
     </div>
