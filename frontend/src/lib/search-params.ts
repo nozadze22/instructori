@@ -105,6 +105,7 @@ export const searchParams = {
   ] as const).withDefault("all"),
   /** Admin /users — name/email search */
   adminUsersQ: parseAsString.withDefault(""),
+  adminUsersPage: parseAsInteger.withDefault(1),
 };
 
 /** Server Components: parse searchParams once per request */

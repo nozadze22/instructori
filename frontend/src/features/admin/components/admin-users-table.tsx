@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   Ban,
   CheckCircle2,
@@ -56,9 +56,11 @@ import {
 import type { AdminUser } from "@/features/admin/api/users";
 import type { AccessStatus } from "@/features/auth/login/api/login";
 import { searchParams } from "@/lib/search-params";
+import { InvoicesPagination } from "@/features/payments/components/invoices-pagination";
 import { cn } from "@/lib/utils";
 
 const nuqsOpts = { history: "replace", shallow: true } as const;
+const ADMIN_USERS_PAGE_SIZE = 10;
 
 const statusLabel: Record<AccessStatus, string> = {
   PENDING: "მოლოდინში",
@@ -208,6 +210,21 @@ export function AdminUsersTable() {
     "adminUsersTab",
     searchParams.adminUsersTab.withOptions(nuqsOpts),
   );
+  const [pageRaw, setPageRaw] = useQueryState(
+    "adminUsersPage",
+    searchParams.adminUsersPage.withOptions(nuqsOpts),
+  );
+  const page = Math.max(1, pageRaw);
+
+  const setPage = (next: number) => {
+    const value = Math.max(1, next);
+    void setPageRaw(value === 1 ? null : value);
+  };
+
+  const resetPage = () => {
+    void setPageRaw(null);
+  };
+
   const users = useMemo(() => data?.users ?? [], [data?.users]);
 
   const { grantUser, grantOpen, openGrantDialog, setGrantDialogOpen } =
@@ -234,6 +251,22 @@ export function AdminUsersTable() {
       return matchesTab && matchesQuery;
     });
   }, [query, tab, users]);
+
+  const totalFiltered = filtered.length;
+  const totalPages =
+    totalFiltered === 0 ? 0 : Math.ceil(totalFiltered / ADMIN_USERS_PAGE_SIZE);
+  const safePage = totalPages > 0 ? Math.min(page, totalPages) : page;
+  const pageStart = (safePage - 1) * ADMIN_USERS_PAGE_SIZE;
+  const pagedUsers = filtered.slice(
+    pageStart,
+    pageStart + ADMIN_USERS_PAGE_SIZE,
+  );
+
+  useEffect(() => {
+    if (totalPages > 0 && page > totalPages) {
+      void setPageRaw(totalPages === 1 ? null : totalPages);
+    }
+  }, [page, setPageRaw, totalPages]);
 
   return (
     <PageFrame ambient={false}>
@@ -279,6 +312,7 @@ export function AdminUsersTable() {
             <InputGroupInput
               value={query}
               onChange={(event) => {
+                resetPage();
                 void setQuery(event.target.value);
               }}
               placeholder="ძებნა სახელით ან ელფოსტით..."
@@ -289,7 +323,10 @@ export function AdminUsersTable() {
           <Tabs
             value={tab}
             onValueChange={(value) => {
-              if (value) void setTab(value as FilterTab);
+              if (value) {
+                resetPage();
+                void setTab(value as FilterTab);
+              }
             }}
             className="w-full gap-0"
           >
@@ -345,7 +382,7 @@ export function AdminUsersTable() {
           <>
             {/* Mobile: stacked cards — no horizontal scroll */}
             <ul className="space-y-3 md:hidden">
-              {filtered.map((user) => {
+              {pagedUsers.map((user) => {
                 const busy = isPending && variables?.userId === user.id;
                 const hasFreePackage = Boolean(user.activeFreePackageName);
 
@@ -428,7 +465,7 @@ export function AdminUsersTable() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((user) => {
+                  {pagedUsers.map((user) => {
                     const busy = isPending && variables?.userId === user.id;
                     const hasFreePackage = Boolean(user.activeFreePackageName);
 
@@ -498,6 +535,14 @@ export function AdminUsersTable() {
                 </TableBody>
               </Table>
             </div>
+
+            <InvoicesPagination
+              page={safePage}
+              totalPages={totalPages}
+              total={totalFiltered}
+              totalItemLabel="ინსტრუქტორი"
+              onPageChange={setPage}
+            />
           </>
         )}
       </ContentPanel>
