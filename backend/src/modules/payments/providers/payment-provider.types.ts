@@ -25,6 +25,8 @@ export type StartProviderCheckoutResult = {
   status: PaymentOrderStatus;
   bogOrderId?: string | null;
   mockCompletionSecret?: string | null;
+  /** False when BOG rejected save_card and checkout continued as one-time. */
+  saveCardForSubscription?: boolean;
 };
 
 export interface PaymentProviderAdapter {

@@ -15,6 +15,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 
+import { toastApiError } from "@/lib/toast-api";
+
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useGetMe } from "@/features/auth/login/hooks/login";
@@ -113,7 +115,7 @@ export function InstructorCheckoutPage() {
         toast.info(FREE_PACKAGE_TOAST, { id: "free-package-checkout" });
         return;
       }
-      toast.error(message);
+      toastApiError(error, "გადახდის დაწყება ვერ მოხერხდა. სცადე ხელახლა.");
     },
   });
 
