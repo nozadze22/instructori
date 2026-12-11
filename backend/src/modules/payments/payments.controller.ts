@@ -46,6 +46,15 @@ export class PaymentsController {
     });
   }
 
+  /** @deprecated Prefer POST /payments/checkout — kept for older frontends. */
+  @Post('subscribe-package')
+  subscribePackage(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CreatePaymentCheckoutDto,
+  ) {
+    return this.checkout(user, dto);
+  }
+
   @Get('subscriptions/me')
   listMySubscriptions(@CurrentUser() user: AuthUser) {
     return this.subscriptions.listMine(user.userId);

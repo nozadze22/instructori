@@ -353,23 +353,38 @@ export class PaymentsService {
       durationDays: service.durationDays,
     });
 
-    const order = await this.prisma.paymentOrder.create({
-      data: {
-        id: orderId,
-        instructorId,
-        serviceId: service.id,
-        status: PaymentOrderStatus.PENDING,
-        paymentProvider: provider.prismaProvider,
-        saveCardForSubscription,
-        expiresAt,
-        idempotencyKey,
-        createdAt,
-        ...snapshot,
-      },
-    });
+    let order;
+    try {
+      order = await this.prisma.paymentOrder.create({
+        data: {
+          id: orderId,
+          instructorId,
+          serviceId: service.id,
+          status: PaymentOrderStatus.PENDING,
+          paymentProvider: provider.prismaProvider,
+          saveCardForSubscription,
+          expiresAt,
+          idempotencyKey,
+          createdAt,
+          ...snapshot,
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        this.logger.error(
+          `PaymentOrder create failed (${error.code}): ${error.message}`,
+        );
+        throw new ServiceUnavailableException(
+          'Payment is temporarily unavailable. Try again later.',
+        );
+      }
+      throw error;
+    }
 
     try {
       const started = await provider.startCheckout(order, providerContext);
+      const saveCardApplied =
+        started.saveCardForSubscription ?? saveCardForSubscription;
 
       const updated = await this.prisma.paymentOrder.update({
         where: { id: order.id },
@@ -377,6 +392,7 @@ export class PaymentsService {
           bogOrderId: started.bogOrderId ?? undefined,
           mockCompletionSecret: started.mockCompletionSecret ?? undefined,
           status: started.status,
+          saveCardForSubscription: saveCardApplied,
         },
       });
 
@@ -414,12 +430,17 @@ export class PaymentsService {
           : {}),
       };
     } catch (error) {
+      const reason =
+        error instanceof Error ? error.message : 'checkout failed';
+      this.logger.error(
+        `Checkout failed for order ${order.id}: ${reason}`,
+        error instanceof Error ? error.stack : undefined,
+      );
       await this.prisma.paymentOrder.update({
         where: { id: order.id },
         data: {
           status: PaymentOrderStatus.FAILED,
-          failureReason:
-            error instanceof Error ? error.message : 'checkout failed',
+          failureReason: reason.slice(0, 500),
         },
       });
       if (error instanceof ServiceUnavailableException) {

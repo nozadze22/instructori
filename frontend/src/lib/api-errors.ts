@@ -95,6 +95,12 @@ const EXACT_API_MESSAGES: Record<string, string> = {
     "გაქვს მიმდინარე მცდელობა — გააგრძელე ან დაასრულე იგი.",
   "cannot delete platform service with payment orders; deactivate it instead":
     "ამ პაკეტზე უკვე არის გადახდების ისტორია — წაშლის ნაცვლად გამოართე პაკეტი.",
+  "could not start payment. try again later.":
+    "გადახდის დაწყება ვერ მოხერხდა. სცადე ხელახლა.",
+  "online payment is not configured yet":
+    "ონლაინ გადახდა ჯერ არ არის ჩართული სერვერზე. დაგვიკავშირდი.",
+  "payment is temporarily unavailable. try again later.":
+    "გადახდა დროებით მიუწვდომელია — სცადე ხელახლა ან დაგვიკავშირდი.",
 };
 
 /** Substring match → Georgian */
