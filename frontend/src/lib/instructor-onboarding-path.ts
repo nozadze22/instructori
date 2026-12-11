@@ -6,7 +6,7 @@ export function instructorPostAuthPath(user: AuthUser): string {
     return user.role === "ADMIN" ? "/admin" : "/profile";
   }
 
-  if (user.accessStatus === "PENDING" || user.bankDemoAccessEnabled) {
+  if (user.accessStatus === "PENDING") {
     return "/packages";
   }
 

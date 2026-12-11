@@ -12,10 +12,12 @@ import { PaymentOrderExpirationService } from './payment-order-expiration.servic
 import { PaymentProviderConfig } from './payment-provider.config';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { PaymentsService } from './payments.service';
+import { SubscriptionService } from './subscription.service';
 
 describe('PaymentsService.fulfillPaidOrder', () => {
   let service: PaymentsService;
   let grantFromPayment: jest.Mock;
+  let upsertFromPaidOrder: jest.Mock;
   let mockPlatformServices: { getById: jest.Mock };
   let txMocks: {
     executeRaw: jest.Mock;
@@ -46,6 +48,7 @@ describe('PaymentsService.fulfillPaidOrder', () => {
 
   beforeEach(async () => {
     grantFromPayment = jest.fn().mockResolvedValue({ id: 'ent-1' });
+    upsertFromPaidOrder = jest.fn().mockResolvedValue(undefined);
     mockPlatformServices = {
       getById: jest.fn().mockResolvedValue({ id: 'svc-1', durationDays: 60 }),
     };
@@ -76,7 +79,12 @@ describe('PaymentsService.fulfillPaidOrder', () => {
       providers: [
         PaymentsService,
         { provide: PrismaService, useValue: mockPrisma },
-        { provide: ConfigService, useValue: { get: jest.fn() } },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn((key: string) => (key === 'NODE_ENV' ? 'test' : undefined)),
+          },
+        },
         { provide: PlatformServicesService, useValue: mockPlatformServices },
         {
           provide: InstructorEntitlementsService,
@@ -88,11 +96,18 @@ describe('PaymentsService.fulfillPaidOrder', () => {
         },
         {
           provide: PaymentProviderConfig,
-          useValue: { orderTtlMinutes: () => 15 },
+          useValue: {
+            orderTtlMinutes: () => 15,
+            isProduction: () => false,
+          },
         },
         {
           provide: PaymentOrderExpirationService,
           useValue: { expireOrderIfDue: jest.fn() },
+        },
+        {
+          provide: SubscriptionService,
+          useValue: { upsertFromPaidOrder },
         },
       ],
     }).compile();
@@ -107,6 +122,7 @@ describe('PaymentsService.fulfillPaidOrder', () => {
     });
 
     expect(grantFromPayment).toHaveBeenCalledTimes(1);
+    expect(upsertFromPaidOrder).toHaveBeenCalledWith(orderId);
     expect(txMocks.paymentOrderUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -136,6 +152,25 @@ describe('PaymentsService.fulfillPaidOrder', () => {
 
     expect(grantFromPayment).toHaveBeenCalledTimes(1);
     expect(txMocks.userUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not upsert subscription on callback replay when entitlement exists', async () => {
+    txMocks.paymentOrderFindUnique.mockResolvedValue({
+      ...orderRow,
+      status: PaymentOrderStatus.PAID,
+      entitlementId: 'ent-existing',
+      paidAt: new Date('2026-01-01T00:00:00.000Z'),
+      fulfilledAt: new Date('2026-01-01T00:00:00.000Z'),
+      invoiceNumber: 'INV-1',
+    });
+
+    await service.fulfillPaidOrder(orderId, {
+      bogPaymentStatus: 'completed',
+      callbackPayload: { replay: true },
+    });
+
+    expect(grantFromPayment).not.toHaveBeenCalled();
+    expect(upsertFromPaidOrder).not.toHaveBeenCalled();
   });
 
   it('refuses fulfillment for expired order without late flag', async () => {
@@ -231,6 +266,8 @@ describe('PaymentsService.createCheckout', () => {
           useValue: {
             resolveOffer: jest.fn().mockResolvedValue({
               finalPriceGel: 100,
+              onFreePackage: false,
+              purchaseBlockedReason: null,
             }),
           },
         },
@@ -245,11 +282,19 @@ describe('PaymentsService.createCheckout', () => {
         },
         {
           provide: PaymentProviderConfig,
-          useValue: { orderTtlMinutes: () => 15 },
+          useValue: {
+            orderTtlMinutes: () => 15,
+            subscriptionsEnabled: () => true,
+            isProduction: () => false,
+          },
         },
         {
           provide: PaymentOrderExpirationService,
           useValue: {},
+        },
+        {
+          provide: SubscriptionService,
+          useValue: { upsertFromPaidOrder: jest.fn().mockResolvedValue(undefined) },
         },
       ],
     }).compile();
@@ -361,7 +406,12 @@ describe('PaymentsService.completeMockPayment', () => {
             $transaction: prismaMocks.transaction,
           },
         },
-        { provide: ConfigService, useValue: { get: jest.fn() } },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn((key: string) => (key === 'NODE_ENV' ? 'test' : undefined)),
+          },
+        },
         { provide: PlatformServicesService, useValue: { getById: jest.fn() } },
         {
           provide: InstructorEntitlementsService,
@@ -373,11 +423,16 @@ describe('PaymentsService.completeMockPayment', () => {
           useValue: {
             canUserAccessMockPayment: () => true,
             orderTtlMinutes: () => 15,
+            isProduction: () => false,
           },
         },
         {
           provide: PaymentOrderExpirationService,
           useValue: { expireOrderIfDue: jest.fn() },
+        },
+        {
+          provide: SubscriptionService,
+          useValue: { upsertFromPaidOrder: jest.fn().mockResolvedValue(undefined) },
         },
       ],
     }).compile();

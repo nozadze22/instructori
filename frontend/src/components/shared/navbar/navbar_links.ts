@@ -77,13 +77,16 @@ export function visibleNavbarLinks(
     accessStatus === "PENDING"
   ) {
     return [
+      { labelKey: "home", href: "/", icon: Home, visibility: "always" as const },
       {
         labelKey: "packages" as NavbarLinkKey,
         href: "/packages",
         icon: Package,
         visibility: "always" as const,
       },
-      ...navbarLinks.filter((link) => link.href === "/contact"),
+      ...navbarLinks.filter(
+        (link) => link.href === "/about" || link.href === "/contact",
+      ),
     ];
   }
 

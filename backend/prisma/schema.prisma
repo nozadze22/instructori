@@ -67,6 +67,20 @@ model PendingRegistration {
   @@index([expiresAt])
 }
 
+/// One-time link to set a new password without the current password.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 model User {
   id              String           @id @default(uuid())
   email           String           @unique
@@ -112,14 +126,11 @@ model User {
   serviceEntitlements         InstructorServiceEntitlement[] @relation("InstructorServiceEntitlements")
   paymentOrders               PaymentOrder[]                 @relation("InstructorPaymentOrders")
   serviceEntitlementsGranted  InstructorServiceEntitlement[] @relation("ServiceEntitlementsGranted")
-  bankDemoCheckoutSessions    BankDemoCheckoutSession[]
-  /// Admin-granted access to the visual BOG bank demo checkout (no real payment).
-  bankDemoAccessEnabled       Boolean                        @default(false)
-  bankDemoAccessAuditAsAdmin  BankDemoAccessAuditLog[]       @relation("BankDemoAccessAuditAdmin")
-  bankDemoAccessAuditAsInstructor BankDemoAccessAuditLog[]   @relation("BankDemoAccessAuditInstructor")
+  paymentMethods              InstructorPaymentMethod[]      @relation("InstructorPaymentMethods")
+  subscriptions               InstructorSubscription[]       @relation("InstructorSubscriptions")
+  passwordResetTokens         PasswordResetToken[]
 
   @@index([linkedInstructorId])
-  @@index([bankDemoAccessEnabled])
   @@index([isDeactivated])
   @@index([deletedAt])
 }
@@ -562,60 +573,21 @@ model PlatformService {
   slug            String                       @unique
   name            String
   description     String?
-  /// List price in whole GEL (lari).
-  priceGel        Int
+  /// List / compare-at price in whole GEL (lari).
+  priceGel          Int
+  /// Optional percent-off (1–99). Example: priceGel 100 + discountPercent 50 → charge 50.
+  discountPercent   Int?
   /// Typical period in days; null = not time-limited in catalog metadata.
-  durationDays    Int?
+  durationDays      Int?
   isActive        Boolean                      @default(true)
   sortOrder       Int                          @default(0)
   createdAt       DateTime                     @default(now())
   updatedAt       DateTime                     @updatedAt
   entitlements            InstructorServiceEntitlement[]
   paymentOrders           PaymentOrder[]
-  bankDemoCheckoutSessions BankDemoCheckoutSession[]
+  subscriptions           InstructorSubscription[]
 
   @@index([isActive, sortOrder])
-}
-
-enum BankDemoSessionStatus {
-  OPEN
-  DEMO_SUCCESS
-  DEMO_FAILURE
-  EXPIRED
-}
-
-/// Visual-only bank demo checkout; never linked to PaymentOrder or entitlements.
-model BankDemoCheckoutSession {
-  id               String                @id @default(uuid())
-  instructorId     String
-  instructor       User                  @relation(fields: [instructorId], references: [id], onDelete: Cascade)
-  serviceId        String
-  service          PlatformService       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
-  serviceName      String
-  serviceSlug      String
-  priceGel         Int
-  durationDays     Int?
-  status           BankDemoSessionStatus @default(OPEN)
-  completionSecret String                @unique
-  expiresAt        DateTime
-  completedAt      DateTime?
-  createdAt        DateTime              @default(now())
-  updatedAt        DateTime              @updatedAt
-
-  @@index([instructorId, createdAt(sort: Desc)])
-  @@index([instructorId, status])
-}
-
-model BankDemoAccessAuditLog {
-  id           String   @id @default(uuid())
-  adminUserId  String
-  admin        User     @relation("BankDemoAccessAuditAdmin", fields: [adminUserId], references: [id], onDelete: Restrict)
-  instructorId String
-  instructor   User     @relation("BankDemoAccessAuditInstructor", fields: [instructorId], references: [id], onDelete: Cascade)
-  enabled      Boolean
-  createdAt    DateTime @default(now())
-
-  @@index([instructorId, createdAt(sort: Desc)])
 }
 
 enum PaymentOrderStatus {
@@ -630,6 +602,19 @@ enum PaymentOrderStatus {
 enum PaymentProvider {
   BOG
   MOCK
+}
+
+enum PaymentOrderKind {
+  INITIAL
+  RENEWAL
+  /// Pay renew amount on BOG, save new card as parent, extend period.
+  CARD_UPDATE
+}
+
+enum InstructorSubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  PAST_DUE
 }
 
 /// Checkout session — BOG ecommerce order linked to a platform service purchase.
@@ -648,6 +633,11 @@ model PaymentOrder {
   currency         String             @default("GEL")
   status           PaymentOrderStatus @default(PENDING)
   paymentProvider  PaymentProvider    @default(BOG)
+  kind             PaymentOrderKind   @default(INITIAL)
+  /// When set, BOG create-order used save_card=subscription.
+  saveCardForSubscription Boolean     @default(false)
+  subscriptionId   String?
+  subscription     InstructorSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   /// Checkout session deadline; null on legacy orders (never auto-expire).
   expiresAt        DateTime?
   mockCompletionSecret String?        @unique
@@ -655,6 +645,8 @@ model PaymentOrder {
   bogPaymentStatus String?
   idempotencyKey   String             @unique
   paidAt           DateTime?
+  /// Issued when the order is paid. Stable id for instructor and admin history.
+  invoiceNumber    String?            @unique
   fulfilledAt      DateTime?
   entitlementId    String?
   failureReason    String?
@@ -665,6 +657,55 @@ model PaymentOrder {
   @@index([instructorId, createdAt(sort: Desc)])
   @@index([status])
   @@index([status, expiresAt])
+  @@index([subscriptionId])
+}
+
+/// Saved BOG parent order used for offline/subscription renewals.
+model InstructorPaymentMethod {
+  id               String          @id @default(uuid())
+  instructorId     String
+  instructor       User            @relation("InstructorPaymentMethods", fields: [instructorId], references: [id], onDelete: Cascade)
+  provider         PaymentProvider @default(BOG)
+  /// BOG order id from the initial save_card=subscription checkout.
+  bogParentOrderId String?         @unique
+  last4            String?
+  brand            String?
+  isDefault        Boolean         @default(true)
+  revokedAt        DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  subscriptions    InstructorSubscription[]
+
+  @@index([instructorId, revokedAt])
+}
+
+/// Auto-renewal state for a platform service package.
+model InstructorSubscription {
+  id                   String                       @id @default(uuid())
+  instructorId         String
+  instructor           User                         @relation("InstructorSubscriptions", fields: [instructorId], references: [id], onDelete: Cascade)
+  serviceId            String
+  service              PlatformService              @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  status               InstructorSubscriptionStatus @default(ACTIVE)
+  renewPriceGel        Int
+  currentPeriodEnd     DateTime?
+  nextChargeAt         DateTime?
+  paymentMethodId      String?
+  paymentMethod        InstructorPaymentMethod?     @relation(fields: [paymentMethodId], references: [id], onDelete: SetNull)
+  bogParentOrderId     String?
+  cancelAtPeriodEnd    Boolean                      @default(false)
+  cancelledAt          DateTime?
+  lastChargeAttemptAt  DateTime?
+  lastChargeError      String?
+  consecutiveFailures  Int                          @default(0)
+  reminderSentForChargeAt DateTime?
+  createdAt            DateTime                     @default(now())
+  updatedAt            DateTime                     @updatedAt
+  paymentOrders        PaymentOrder[]
+
+  @@index([status, nextChargeAt])
+  @@index([instructorId, serviceId])
+  @@index([instructorId, status])
 }
 
 enum ServiceEntitlementSource {

@@ -98,4 +98,18 @@ export class PaymentProviderConfig implements OnModuleInit {
       throw new Error('Mock payment is not available');
     }
   }
+
+  /** Auto-renew via BOG save_card=subscription + offline /subscribe. Default on. */
+  subscriptionsEnabled(): boolean {
+    const raw = this.config.get<string>('PAYMENT_SUBSCRIPTIONS_ENABLED')?.trim();
+    if (raw === '0' || raw === 'false') return false;
+    return true;
+  }
+
+  renewalReminderDays(): number {
+    const raw = this.config.get<string>('PAYMENT_RENEWAL_REMINDER_DAYS')?.trim();
+    const parsed = raw ? Number(raw) : NaN;
+    if (Number.isInteger(parsed) && parsed >= 0) return parsed;
+    return 3;
+  }
 }

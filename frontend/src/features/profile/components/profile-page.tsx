@@ -14,7 +14,7 @@ import {
   isAppUser,
   isRegisteredInstructor,
 } from "@/lib/auth-paths";
-import { BankDemoProfileActivation } from "@/features/bank-demo/components/bank-demo-profile-activation";
+import { forbiddenPath } from "@/lib/route-access";
 import { UserProfileView } from "@/features/profile/components/user-profile-view";
 import Wrapper from "@/components/shared/wrapper/wrapper";
 
@@ -37,10 +37,31 @@ function AdminProfileRedirect() {
 }
 
 function ProfileContent({ variant = "instructor" }: ProfilePageProps) {
+  const router = useRouter();
   const { data: me, isLoading: isMeLoading } = useGetMe();
-  const { data: profile, isLoading: isProfileLoading } = useGetProfile({
+  const {
+    data: profile,
+    isLoading: isProfileLoading,
+    isError: isProfileError,
+    error: profileError,
+  } = useGetProfile({
     enabled: me?.role !== "ADMIN",
   });
+
+  useEffect(() => {
+    if (!isProfileError) return;
+    const message =
+      profileError instanceof Error ? profileError.message : String(profileError ?? "");
+    const forbidden =
+      /403|forbidden|access pending|package expired/i.test(message);
+    if (forbidden) {
+      router.replace(forbiddenPath("/profile"));
+    }
+  }, [isProfileError, profileError, router]);
+
+  if (isProfileError) {
+    return <LoadingFallback message="გადამისამართება..." />;
+  }
 
   if (isMeLoading || (me != null && me.role !== "ADMIN" && isProfileLoading && !profile)) {
     return <LoadingFallback message="პროფილი იტვირთება..." />;
@@ -85,10 +106,7 @@ function ProfileContent({ variant = "instructor" }: ProfilePageProps) {
   }
 
   return (
-    <Wrapper className="flex flex-1 flex-col py-6 lg:py-8">
-      {isRegisteredInstructor(me) ? <BankDemoProfileActivation /> : null}
-      {body}
-    </Wrapper>
+    <Wrapper className="flex flex-1 flex-col py-6 lg:py-8">{body}</Wrapper>
   );
 }
 

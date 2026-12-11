@@ -20,6 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { LoginForgotPasswordLink } from "@/features/auth/login/components/login-forgot-password-link";
 import { useLogin } from "@/features/auth/login/hooks/login";
 import {
   defaultLoginValues,
@@ -139,6 +140,11 @@ export function NavbarLoginPopover() {
                       placeholder="••••••••"
                       className="h-11 rounded-xl border-white/10 bg-surface-lowest pl-10 focus-visible:border-primary/40 focus-visible:ring-primary/20"
                       {...form.register("password")}
+                    />
+                  </div>
+                  <div className="mt-1.5 flex justify-end">
+                    <LoginForgotPasswordLink
+                      onNavigate={() => handleOpenChange(false)}
                     />
                   </div>
                   <FieldError errors={[form.formState.errors.password]} />

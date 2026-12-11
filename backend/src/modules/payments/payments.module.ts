@@ -12,6 +12,8 @@ import { MockPaymentProvider } from './providers/mock-payment.provider';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
+import { SubscriptionRenewalScheduler } from './subscription-renewal.scheduler';
+import { SubscriptionService } from './subscription.service';
 
 @Module({
   imports: [PlatformServicesModule, ScheduleModule.forRoot()],
@@ -22,6 +24,7 @@ import { PaymentsService } from './payments.service';
   ],
   providers: [
     PaymentsService,
+    SubscriptionService,
     BogPaymentsClient,
     PaymentProviderConfig,
     BogPaymentProvider,
@@ -29,7 +32,8 @@ import { PaymentsService } from './payments.service';
     PaymentProviderRegistry,
     PaymentOrderExpirationService,
     PaymentExpirationScheduler,
+    SubscriptionRenewalScheduler,
   ],
-  exports: [PaymentsService, PaymentOrderExpirationService],
+  exports: [PaymentsService, PaymentOrderExpirationService, SubscriptionService],
 })
 export class PaymentsModule {}

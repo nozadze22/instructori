@@ -74,6 +74,16 @@ export function isEntitlementActive(
   return true;
 }
 
+export function entitlementGrantsPackageAccess(entitlement: {
+  isFree: boolean;
+  customPriceGel: number | null;
+  source: 'ADMIN_GRANT' | 'PAYMENT';
+}): boolean {
+  if (entitlement.isFree || entitlement.customPriceGel === 0) return true;
+  if (entitlement.source === 'PAYMENT') return true;
+  return false;
+}
+
 export function activeEntitlementWhere(at: Date = new Date()) {
   return {
     revokedAt: null,

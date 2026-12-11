@@ -36,12 +36,18 @@ import type { AuthSession } from './auth.service';
 import { TurnstileService } from '../../lib/turnstile/turnstile.service';
 import { AuthService } from './auth.service';
 import { DeleteAccountDto } from './dto/account.dto';
+import {
+  ForgotPasswordDto,
+  ResetPasswordDto,
+} from './dto/password-reset.dto';
+import { PasswordResetService } from './password-reset.service';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly turnstile: TurnstileService,
+    private readonly passwordReset: PasswordResetService,
   ) {}
 
   @Post('register')
@@ -92,6 +98,26 @@ export class AuthController {
   ) {
     await this.turnstile.verify(dto.turnstileToken, req.ip);
     return this.auth.resendEmailVerification(dto.email);
+  }
+
+  @Post('forgot-password')
+  async forgotPassword(@Body() dto: ForgotPasswordDto, @Req() req: Request) {
+    await this.turnstile.verify(dto.turnstileToken, req.ip);
+    return this.passwordReset.forgotPassword(dto.email);
+  }
+
+  @Post('reset-password')
+  @HttpCode(200)
+  async resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @Req() req: Request,
+  ) {
+    await this.turnstile.verify(dto.turnstileToken, req.ip);
+    return this.passwordReset.resetPassword({
+      token: dto.token,
+      newPassword: dto.newPassword,
+      confirmPassword: dto.confirmPassword,
+    });
   }
 
   @Post('login')

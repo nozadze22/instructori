@@ -5,7 +5,6 @@ config({ path: resolve(__dirname, '../../../.env') });
 
 import { Test, TestingModule } from '@nestjs/testing';
 import {
-  BankDemoSessionStatus,
   PaymentOrderStatus,
   PaymentProvider,
   PrismaClient,
@@ -14,7 +13,6 @@ import { PrismaNeon } from '@prisma/adapter-neon';
 import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
-import { BankDemoService } from '../bank-demo/bank-demo.service';
 import { InstructorEntitlementsService } from '../platform-services/instructor-entitlements.service';
 import { PlatformServicesService } from '../platform-services/platform-services.service';
 import { ConfigService } from '@nestjs/config';
@@ -33,36 +31,14 @@ function createPrismaClient(): PrismaClient {
   return new PrismaClient({ adapter });
 }
 
-function authUserFromRow(row: {
-  id: string;
-  email: string;
-  fullName: string;
-  role: 'INSTRUCTOR';
-  accessStatus: 'PENDING' | 'ACTIVE';
-  accessSource?: 'ADMIN' | 'PAYMENT' | null;
-  bankDemoAccessEnabled?: boolean;
-}) {
-  return {
-    userId: row.id,
-    email: row.email,
-    fullName: row.fullName,
-    role: row.role,
-    accessStatus: row.accessStatus,
-    accessSource: row.accessSource ?? null,
-    bankDemoAccessEnabled: row.bankDemoAccessEnabled ?? false,
-  };
-}
-
 (RUN ? describe : describe.skip)(
   'Phase 6 payment flows (PostgreSQL integration)',
   () => {
     let prisma: PrismaClient;
     let payments: PaymentsService;
-    let bankDemo: BankDemoService;
     let instructorId: string;
     let serviceId: string;
     let serviceSlug: string;
-    let adminId: string;
     const cleanupUserIds: string[] = [];
 
     beforeAll(async () => {
@@ -71,7 +47,6 @@ function authUserFromRow(row: {
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           PaymentsService,
-          BankDemoService,
           InstructorEntitlementsService,
           PlatformServicesService,
           { provide: PrismaService, useValue: prisma },
@@ -100,7 +75,6 @@ function authUserFromRow(row: {
       }).compile();
 
       payments = module.get(PaymentsService);
-      bankDemo = module.get(BankDemoService);
 
       serviceSlug = `p6-${randomUUID().slice(0, 8)}`;
       const service = await prisma.platformService.create({
@@ -126,30 +100,11 @@ function authUserFromRow(row: {
       });
       instructorId = instructor.id;
       cleanupUserIds.push(instructorId);
-
-      const admin = await prisma.user.create({
-        data: {
-          email: `p6-admin-${randomUUID()}@example.com`,
-          fullName: 'Phase6 Admin',
-          passwordHash: 'x',
-          role: 'ADMIN',
-          accessStatus: 'ACTIVE',
-          accessSource: 'ADMIN',
-        },
-      });
-      adminId = admin.id;
-      cleanupUserIds.push(adminId);
     });
 
     afterAll(async () => {
       if (!prisma) return;
       for (const id of cleanupUserIds) {
-        await prisma.bankDemoCheckoutSession.deleteMany({
-          where: { instructorId: id },
-        });
-        await prisma.bankDemoAccessAuditLog.deleteMany({
-          where: { OR: [{ instructorId: id }, { adminUserId: id }] },
-        });
         await prisma.instructorServiceEntitlement.deleteMany({
           where: { instructorId: id },
         });
@@ -164,28 +119,28 @@ function authUserFromRow(row: {
       return prisma.user.findUniqueOrThrow({ where: { id: instructorId } });
     }
 
-  async function createBogOrder(
-    status: PaymentOrderStatus = PaymentOrderStatus.AWAITING_PAYMENT,
-  ) {
-    const id = randomUUID();
-    await prisma.paymentOrder.create({
-      data: {
-        id,
-        instructorId,
-        serviceId,
-        amountGel: 25,
-        purchasedPriceGel: 25,
-        purchasedServiceName: 'Phase6',
-        purchasedServiceSlug: serviceSlug,
-        purchasedDurationDays: 14,
-        paymentProvider: PaymentProvider.BOG,
-        idempotencyKey: randomUUID(),
-        status,
-        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-      },
-    });
-    return id;
-  }
+    async function createBogOrder(
+      status: PaymentOrderStatus = PaymentOrderStatus.AWAITING_PAYMENT,
+    ) {
+      const id = randomUUID();
+      await prisma.paymentOrder.create({
+        data: {
+          id,
+          instructorId,
+          serviceId,
+          amountGel: 25,
+          purchasedPriceGel: 25,
+          purchasedServiceName: 'Phase6',
+          purchasedServiceSlug: serviceSlug,
+          purchasedDurationDays: 14,
+          paymentProvider: PaymentProvider.BOG,
+          idempotencyKey: randomUUID(),
+          status,
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        },
+      });
+      return id;
+    }
 
     it('1 — BOG fulfillment: PAID, one entitlement, ACTIVE, accessSource PAYMENT', async () => {
       const orderId = await createBogOrder();
@@ -252,93 +207,12 @@ function authUserFromRow(row: {
       expect(order.entitlementId).toBeTruthy();
     });
 
-    it('3 — Bank Demo success: no new PaymentOrder/entitlement; stays PENDING', async () => {
+    it('3 — admin approval activates PENDING', async () => {
       await prisma.user.update({
         where: { id: instructorId },
         data: {
           accessStatus: 'PENDING',
           accessSource: null,
-          accessGrantedAt: null,
-          bankDemoAccessEnabled: true,
-        },
-      });
-
-      const ordersBefore = await prisma.paymentOrder.count({
-        where: { instructorId },
-      });
-      const entBefore = await prisma.instructorServiceEntitlement.count({
-        where: { instructorId },
-      });
-
-      const row = await loadInstructor();
-      const user = authUserFromRow({
-        ...row,
-        role: 'INSTRUCTOR',
-        bankDemoAccessEnabled: true,
-      });
-
-      const { session, completionToken } = await bankDemo.createSession(user, {
-        serviceSlug,
-      });
-      expect(session.status).toBe(BankDemoSessionStatus.OPEN);
-
-      const success = await bankDemo.completeSession(session.id, user, {
-        completionToken,
-        outcome: 'success',
-      });
-      expect(success.status).toBe(BankDemoSessionStatus.DEMO_SUCCESS);
-
-      expect(
-        await prisma.paymentOrder.count({ where: { instructorId } }),
-      ).toBe(ordersBefore);
-      expect(
-        await prisma.instructorServiceEntitlement.count({
-          where: { instructorId },
-        }),
-      ).toBe(entBefore);
-
-      const after = await loadInstructor();
-      expect(after.accessStatus).toBe('PENDING');
-    });
-
-    it('3b — Bank Demo failure + revoked access blocks further demo', async () => {
-      await prisma.user.update({
-        where: { id: instructorId },
-        data: { bankDemoAccessEnabled: true, accessStatus: 'PENDING' },
-      });
-      const row = await loadInstructor();
-      const user = authUserFromRow({
-        ...row,
-        role: 'INSTRUCTOR',
-        bankDemoAccessEnabled: true,
-      });
-
-      const created = await bankDemo.createSession(user, { serviceSlug });
-      const failure = await bankDemo.completeSession(created.session.id, user, {
-        completionToken: created.completionToken,
-        outcome: 'failure',
-      });
-      expect(failure.status).toBe(BankDemoSessionStatus.DEMO_FAILURE);
-
-      await bankDemo.setBankDemoAccess(adminId, instructorId, false);
-      const revokedRow = await loadInstructor();
-      const revokedUser = authUserFromRow({
-        ...revokedRow,
-        role: 'INSTRUCTOR',
-        bankDemoAccessEnabled: false,
-      });
-      await expect(
-        bankDemo.createSession(revokedUser, { serviceSlug }),
-      ).rejects.toMatchObject({ status: 403 });
-    });
-
-    it('4 — admin approval activates PENDING without demo side effects', async () => {
-      await prisma.user.update({
-        where: { id: instructorId },
-        data: {
-          accessStatus: 'PENDING',
-          accessSource: null,
-          bankDemoAccessEnabled: false,
         },
       });
 
@@ -356,7 +230,7 @@ function authUserFromRow(row: {
       expect(user.accessSource).toBe('ADMIN');
     });
 
-    it('5 — ACTIVE + ADMIN source: BOG payment overwrites accessSource to PAYMENT', async () => {
+    it('4 — ACTIVE + ADMIN source: BOG payment overwrites accessSource to PAYMENT', async () => {
       await prisma.user.update({
         where: { id: instructorId },
         data: {
@@ -375,7 +249,7 @@ function authUserFromRow(row: {
       expect(user.accessSource).toBe('PAYMENT');
     });
 
-    it('6 — MOCK fulfillment grants entitlement but does not activate PENDING', async () => {
+    it('5 — MOCK fulfillment grants entitlement but does not activate PENDING', async () => {
       const mockInstructor = await prisma.user.create({
         data: {
           email: `p6-mock-${randomUUID()}@example.com`,

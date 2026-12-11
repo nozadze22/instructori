@@ -5,6 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { InstructorEntitlementsService } from '../../platform-services/instructor-entitlements.service';
 import type { AuthUser } from '../dto/auth-types';
 
 /**
@@ -13,7 +14,9 @@ import type { AuthUser } from '../dto/auth-types';
  */
 @Injectable()
 export class PublicRoutesAccessGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  constructor(private readonly entitlements: InstructorEntitlementsService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context
       .switchToHttp()
       .getRequest<Request & { user?: AuthUser }>();
@@ -33,6 +36,14 @@ export class PublicRoutesAccessGuard implements CanActivate {
 
     if (user.role === 'INSTRUCTOR' && user.accessStatus !== 'ACTIVE') {
       throw new ForbiddenException('Access pending approval');
+    }
+
+    if (
+      user.role === 'INSTRUCTOR' &&
+      user.accessStatus === 'ACTIVE' &&
+      !(await this.entitlements.hasActivePackageAccess(user.userId))
+    ) {
+      throw new ForbiddenException('Instructor package expired');
     }
 
     return true;

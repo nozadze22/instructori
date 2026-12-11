@@ -23,6 +23,7 @@ import {
 } from "@/features/auth/login/schema/login.schema";
 import { defaultPathForUser, safeNextPath } from "@/lib/post-auth-path";
 import { APP_BRAND_NAME, APP_BRAND_NAME_LATIN } from "@/lib/site-config";
+import { LoginForgotPasswordLink } from "@/features/auth/login/components/login-forgot-password-link";
 import { useGetMe, useLogin } from "../hooks/login";
 
 export function LoginForm() {
@@ -32,6 +33,7 @@ export function LoginForm() {
     searchParams.get("reason") === "session_replaced";
   const accountDeactivated =
     searchParams.get("reason") === "deactivated";
+  const passwordReset = searchParams.get("reason") === "password_reset";
   const {
     data: me,
     isLoading: isMeLoading,
@@ -79,6 +81,11 @@ export function LoginForm() {
               გააქტიურდება.
             </div>
           ) : null}
+          {passwordReset ? (
+            <div className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm leading-6 text-emerald-900 dark:text-emerald-100">
+              პაროლი განახლდა. შედი ახალი პაროლით.
+            </div>
+          ) : null}
 
           <div className="mb-8 flex flex-col items-center">
             <div className="mb-4 flex size-12 items-center justify-center rounded-xl bg-primary shadow-lg shadow-primary/20">
@@ -122,20 +129,12 @@ export function LoginForm() {
                 </Field>
 
                 <Field data-invalid={!!form.formState.errors.password}>
-                  <div className="flex items-center justify-between px-1">
-                    <FieldLabel
-                      htmlFor="password"
-                      className="text-muted-foreground"
-                    >
-                      პაროლი
-                    </FieldLabel>
-                    <Link
-                      href="#"
-                      className="text-xs font-semibold text-primary transition-colors hover:text-primary-container"
-                    >
-                      დაგავიწყდა?
-                    </Link>
-                  </div>
+                  <FieldLabel
+                    htmlFor="password"
+                    className="ml-1 text-muted-foreground"
+                  >
+                    პაროლი
+                  </FieldLabel>
                   <FieldContent>
                     <div className="relative">
                       <Lock className="absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -146,6 +145,9 @@ export function LoginForm() {
                         className="h-12 rounded-lg border-white/10 bg-surface-lowest pl-11 focus-visible:border-primary focus-visible:ring-primary/30"
                         {...form.register("password")}
                       />
+                    </div>
+                    <div className="mt-1.5 flex justify-end px-0.5">
+                      <LoginForgotPasswordLink />
                     </div>
                     <FieldError errors={[form.formState.errors.password]} />
                   </FieldContent>

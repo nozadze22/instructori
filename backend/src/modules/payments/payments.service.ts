@@ -1,13 +1,20 @@
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
+  forwardRef,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PaymentOrderStatus, PaymentProvider, Prisma } from '@prisma/client';
+import {
+  PaymentOrderKind,
+  PaymentOrderStatus,
+  PaymentProvider,
+  Prisma,
+} from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { resolvePublicAppUrl } from '../../lib/public-app-url';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -18,7 +25,11 @@ import {
   parseBogPaymentCallback,
   verifyBogCallbackSignature,
 } from './bog/bog-callback.util';
-import type { CompleteMockPaymentDto } from './dto/payments.dto';
+import type {
+  CompleteMockPaymentDto,
+  ListPaymentInvoicesQueryDto,
+  PaymentInvoicePeriod,
+} from './dto/payments.dto';
 import {
   buildCheckoutPurchaseSnapshot,
   isLegacyOrderWithoutSnapshot,
@@ -38,6 +49,7 @@ import {
   sanitizePaymentOrderForClient,
 } from './payment-order-client.util';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
+import { SubscriptionService } from './subscription.service';
 
 export type FulfillPaidOrderOptions = {
   bogPaymentStatus?: string;
@@ -61,10 +73,197 @@ export class PaymentsService {
     private readonly providerRegistry: PaymentProviderRegistry,
     private readonly paymentProviderConfig: PaymentProviderConfig,
     private readonly orderExpiration: PaymentOrderExpirationService,
+    @Inject(forwardRef(() => SubscriptionService))
+    private readonly subscriptions: SubscriptionService,
   ) {}
 
   async getOfferForInstructor(instructorId: string, serviceSlug: string) {
     return this.entitlements.resolveOffer(instructorId, serviceSlug);
+  }
+
+  listMyEntitlements(instructorId: string) {
+    return this.entitlements.listMine(instructorId);
+  }
+
+  async listMyInvoices(
+    instructorId: string,
+    query?: { page?: number; pageSize?: number },
+  ) {
+    const { page, pageSize, skip } = this.invoicePagination(query);
+    const where = {
+      instructorId,
+      status: PaymentOrderStatus.PAID,
+      invoiceNumber: { not: null },
+    } as const;
+    const [total, rows] = await Promise.all([
+      this.prisma.paymentOrder.count({ where }),
+      this.prisma.paymentOrder.findMany({
+        where,
+        orderBy: { paidAt: 'desc' },
+        skip,
+        take: pageSize,
+      }),
+    ]);
+    return this.invoiceListResult(
+      rows.map((order) => this.toInvoiceDto(order)),
+      total,
+      page,
+      pageSize,
+    );
+  }
+
+  async listAllInvoices(query: ListPaymentInvoicesQueryDto = {}) {
+    const { page, pageSize, skip } = this.invoicePagination(query);
+    const where = this.buildAdminInvoiceWhere(query);
+    const sort = query.sort ?? 'paidAt';
+    const order = query.order ?? 'desc';
+    const orderBy =
+      sort === 'amountGel'
+        ? { amountGel: order }
+        : { paidAt: order };
+
+    const [total, rows, amountBounds] = await Promise.all([
+      this.prisma.paymentOrder.count({ where }),
+      this.prisma.paymentOrder.findMany({
+        where,
+        orderBy,
+        skip,
+        take: pageSize,
+        include: {
+          instructor: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+              profile: { select: { avatarUrl: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.paymentOrder.aggregate({
+        where: {
+          status: PaymentOrderStatus.PAID,
+          invoiceNumber: { not: null },
+        },
+        _min: { amountGel: true },
+        _max: { amountGel: true },
+      }),
+    ]);
+    return {
+      ...this.invoiceListResult(
+        rows.map((order) => ({
+          ...this.toInvoiceDto(order),
+          instructor: {
+            id: order.instructor.id,
+            fullName: order.instructor.fullName,
+            email: order.instructor.email,
+            avatarUrl: order.instructor.profile?.avatarUrl ?? null,
+          },
+        })),
+        total,
+        page,
+        pageSize,
+      ),
+      amountBounds: {
+        min: amountBounds._min.amountGel ?? 0,
+        max: amountBounds._max.amountGel ?? 0,
+      },
+    };
+  }
+
+  async listInvoiceInstructorOptions() {
+    const rows = await this.prisma.paymentOrder.findMany({
+      where: {
+        status: PaymentOrderStatus.PAID,
+        invoiceNumber: { not: null },
+      },
+      distinct: ['instructorId'],
+      select: {
+        instructor: {
+          select: { id: true, fullName: true, email: true },
+        },
+      },
+      orderBy: { instructor: { fullName: 'asc' } },
+      take: 300,
+    });
+    return {
+      instructors: rows.map((row) => row.instructor),
+    };
+  }
+
+  private buildAdminInvoiceWhere(
+    query: ListPaymentInvoicesQueryDto,
+  ): Prisma.PaymentOrderWhereInput {
+    const where: Prisma.PaymentOrderWhereInput = {
+      status: PaymentOrderStatus.PAID,
+      invoiceNumber: { not: null },
+    };
+
+    const q = query.q?.trim();
+    if (query.instructorId) {
+      where.instructorId = query.instructorId;
+    }
+    if (q) {
+      where.instructor = {
+        is: {
+          OR: [
+            { fullName: { contains: q, mode: 'insensitive' } },
+            { email: { contains: q, mode: 'insensitive' } },
+          ],
+        },
+      };
+    }
+
+    const paidAtFilter = this.invoicePaidAtFilter(query.period ?? 'all');
+    if (paidAtFilter) {
+      where.paidAt = paidAtFilter;
+    }
+
+    if (query.amountMin != null || query.amountMax != null) {
+      where.amountGel = {
+        ...(query.amountMin != null ? { gte: query.amountMin } : {}),
+        ...(query.amountMax != null ? { lte: query.amountMax } : {}),
+      };
+    }
+
+    return where;
+  }
+
+  private invoicePaidAtFilter(
+    period: PaymentInvoicePeriod,
+  ): Prisma.DateTimeNullableFilter | undefined {
+    if (period === 'all') return undefined;
+    const now = new Date();
+    if (period === '7d') {
+      const since = new Date(now);
+      since.setDate(since.getDate() - 7);
+      return { gte: since };
+    }
+    if (period === '30d') {
+      const since = new Date(now);
+      since.setDate(since.getDate() - 30);
+      return { gte: since };
+    }
+    const before = new Date(now);
+    before.setDate(before.getDate() - 30);
+    return { lt: before };
+  }
+
+  private invoicePagination(query?: { page?: number; pageSize?: number }) {
+    const page = Math.max(1, Number(query?.page) || 1);
+    const pageSize = Math.min(50, Math.max(1, Number(query?.pageSize) || 6));
+    const skip = (page - 1) * pageSize;
+    return { page, pageSize, skip };
+  }
+
+  private invoiceListResult<T>(
+    items: T[],
+    total: number,
+    page: number,
+    pageSize: number,
+  ) {
+    const totalPages = total === 0 ? 0 : Math.ceil(total / pageSize);
+    return { items, total, page, pageSize, totalPages };
   }
 
   async listMyOrders(instructorId: string) {
@@ -97,15 +296,13 @@ export class PaymentsService {
     return this.toOrderHistoryDto(order);
   }
 
-  async createCheckout(user: AuthUser, serviceSlug: string) {
+  async createCheckout(
+    user: AuthUser,
+    serviceSlug: string,
+    options?: { saveCardForSubscription?: boolean },
+  ) {
     if (user.role !== 'INSTRUCTOR' && user.role !== 'ADMIN') {
       throw new ForbiddenException('Instructors only');
-    }
-
-    if (user.bankDemoAccessEnabled) {
-      throw new BadRequestException(
-        'This account uses bank demo checkout — complete payment from the demo flow',
-      );
     }
 
     const service = await this.platformServices.getBySlug(serviceSlug);
@@ -118,13 +315,27 @@ export class PaymentsService {
       instructorId,
       serviceSlug,
     );
+    if (offer.purchaseBlockedReason === 'FREE_PACKAGE') {
+      throw new BadRequestException(
+        'უფასო პაკეტით უკვე სარგებლობ — გადახდა საჭირო არ არის',
+      );
+    }
     if (offer.finalPriceGel <= 0) {
       throw new BadRequestException('This service has no payable price');
     }
 
+    const saveCardForSubscription =
+      Boolean(options?.saveCardForSubscription) &&
+      this.paymentProviderConfig.subscriptionsEnabled();
+
     const appUrl = resolvePublicAppUrl(this.config);
     const apiPublicUrl = this.apiPublicUrl();
-    const providerContext = { user, appUrl, apiPublicUrl };
+    const providerContext = {
+      user,
+      appUrl,
+      apiPublicUrl,
+      saveCardForSubscription,
+    };
     const provider = this.providerRegistry.resolveConfigured(providerContext);
 
     const orderId = randomUUID();
@@ -149,6 +360,7 @@ export class PaymentsService {
         serviceId: service.id,
         status: PaymentOrderStatus.PENDING,
         paymentProvider: provider.prismaProvider,
+        saveCardForSubscription,
         expiresAt,
         idempotencyKey,
         createdAt,
@@ -167,6 +379,27 @@ export class PaymentsService {
           status: started.status,
         },
       });
+
+      // Dev mock: fulfill immediately and send the instructor to the success page
+      // (no real bank redirect). Production never uses PAYMENT_PROVIDER=mock.
+      if (
+        provider.configId === 'mock' &&
+        started.mockCompletionSecret
+      ) {
+        await this.fulfillPaidOrder(updated.id, {
+          allowLateFulfillment: false,
+        });
+        return {
+          orderId: updated.id,
+          redirectUrl: `${appUrl}/payment/success?orderId=${encodeURIComponent(updated.id)}`,
+          amountGel: updated.amountGel,
+          serviceSlug: order.purchasedServiceSlug!,
+          serviceName: order.purchasedServiceName!,
+          provider: updated.paymentProvider,
+          expiresAt: updated.expiresAt?.toISOString() ?? null,
+          mockCheckoutToken: started.mockCompletionSecret,
+        };
+      }
 
       return {
         orderId: updated.id,
@@ -384,7 +617,7 @@ export class PaymentsService {
       return;
     }
 
-    await this.prisma.paymentOrder.updateMany({
+    const failed = await this.prisma.paymentOrder.updateMany({
       where: {
         id: order.id,
         entitlementId: null,
@@ -403,12 +636,25 @@ export class PaymentsService {
         callbackPayload: input.callbackPayload as Prisma.JsonObject,
       },
     });
+
+    if (
+      failed.count > 0 &&
+      order.kind === PaymentOrderKind.RENEWAL &&
+      order.subscriptionId
+    ) {
+      await this.subscriptions.markRenewalChargeFailed(
+        order.subscriptionId,
+        bogPaymentStatus ?? 'payment not completed',
+      );
+    }
   }
 
   async fulfillPaidOrder(
     orderId: string,
     options: FulfillPaidOrderOptions = {},
   ) {
+    let didGrantEntitlement = false;
+
     await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw(
         Prisma.sql`SELECT id FROM "PaymentOrder" WHERE id = ${orderId} FOR UPDATE`,
@@ -428,21 +674,24 @@ export class PaymentsService {
           options.bogPaymentStatus !== undefined ||
           options.callbackPayload !== undefined
         ) {
-          await tx.paymentOrder.update({
-            where: { id: order.id },
-            data: {
-              status: PaymentOrderStatus.PAID,
-              paidAt: order.paidAt ?? paidAt,
-              fulfilledAt: order.fulfilledAt ?? paidAt,
-              bogPaymentStatus: options.bogPaymentStatus ?? order.bogPaymentStatus,
-              callbackPayload:
-                options.callbackPayload !== undefined
-                  ? (options.callbackPayload as Prisma.JsonObject)
-                  : undefined,
-            },
-          });
+      await tx.paymentOrder.update({
+        where: { id: order.id },
+        data: {
+          status: PaymentOrderStatus.PAID,
+          paidAt: order.paidAt ?? paidAt,
+          invoiceNumber:
+            order.invoiceNumber ??
+            this.invoiceNumberFor(order.id, order.paidAt ?? paidAt),
+          fulfilledAt: order.fulfilledAt ?? paidAt,
+          bogPaymentStatus: options.bogPaymentStatus ?? order.bogPaymentStatus,
+          callbackPayload:
+            options.callbackPayload !== undefined
+              ? (options.callbackPayload as Prisma.JsonObject)
+              : undefined,
+        },
+      });
         }
-        if (order.paymentProvider === PaymentProvider.BOG) {
+        if (this.shouldActivateInstructorAfterPayment(order.paymentProvider)) {
           await this.activateInstructorFromRealBogPayment(
             tx,
             order.instructorId,
@@ -507,6 +756,8 @@ export class PaymentsService {
         data: {
           status: PaymentOrderStatus.PAID,
           paidAt,
+          invoiceNumber:
+            order.invoiceNumber ?? this.invoiceNumberFor(order.id, paidAt),
           fulfilledAt: paidAt,
           bogPaymentStatus: options.bogPaymentStatus ?? order.bogPaymentStatus,
           entitlementId: entitlement.id,
@@ -518,17 +769,52 @@ export class PaymentsService {
         },
       });
 
-      if (order.paymentProvider === PaymentProvider.BOG) {
+      if (this.shouldActivateInstructorAfterPayment(order.paymentProvider)) {
         await this.activateInstructorFromRealBogPayment(
           tx,
           order.instructorId,
         );
       }
+      didGrantEntitlement = true;
     });
+
+    if (!didGrantEntitlement) {
+      return;
+    }
+
+    try {
+      await this.subscriptions.upsertFromPaidOrder(orderId);
+    } catch (error) {
+      this.logger.warn(
+        `Subscription upsert after fulfill failed for ${orderId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+    }
   }
 
   /**
-   * Only real BOG fulfillment may auto-activate a PENDING instructor account.
+   * BOG always activates. MOCK only in local/dev (not production, not jest `test`)
+   * so instructors can complete the full package flow without real bank keys.
+   */
+  private shouldActivateInstructorAfterPayment(
+    provider: PaymentProvider,
+  ): boolean {
+    if (provider === PaymentProvider.BOG) {
+      return true;
+    }
+    if (provider !== PaymentProvider.MOCK) {
+      return false;
+    }
+    if (this.paymentProviderConfig.isProduction()) {
+      return false;
+    }
+    const nodeEnv = this.config.get<string>('NODE_ENV')?.trim() ?? '';
+    return nodeEnv !== 'test';
+  }
+
+  /**
+   * Activates a PENDING instructor after a successful payable checkout.
    */
   private async activateInstructorFromRealBogPayment(
     tx: Prisma.TransactionClient,
@@ -546,6 +832,34 @@ export class PaymentsService {
         accessGrantedAt: new Date(),
       },
     });
+  }
+
+  private invoiceNumberFor(orderId: string, paidAt: Date) {
+    const year = paidAt.getUTCFullYear();
+    const token = orderId.replace(/-/g, '').slice(0, 8).toUpperCase();
+    return `INV-${year}-${token}`;
+  }
+
+  private toInvoiceDto(order: {
+    id: string;
+    invoiceNumber: string | null;
+    amountGel: number;
+    currency: string;
+    purchasedServiceName: string | null;
+    purchasedDurationDays: number | null;
+    paidAt: Date | null;
+    paymentProvider: PaymentProvider;
+  }) {
+    return {
+      id: order.id,
+      invoiceNumber: order.invoiceNumber,
+      amountGel: order.amountGel,
+      currency: order.currency,
+      serviceName: order.purchasedServiceName,
+      durationDays: order.purchasedDurationDays,
+      paidAt: order.paidAt?.toISOString() ?? null,
+      paymentProvider: order.paymentProvider,
+    };
   }
 
   private async assertMockOrderOwner(orderId: string, user: AuthUser) {

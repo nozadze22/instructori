@@ -6,8 +6,10 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -34,6 +36,15 @@ export class CreatePlatformServiceDto {
   @IsInt()
   @Min(0)
   priceGel!: number;
+
+  /** Percent off list price (1–99). Null/omit = no discount. */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null && v !== undefined)
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(99)
+  discountPercent?: number | null;
 
   @IsOptional()
   @Type(() => Number)
@@ -64,11 +75,21 @@ export class UpdatePlatformServiceDto {
   description?: string;
 
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(0)
   priceGel?: number;
 
   @IsOptional()
+  @ValidateIf((_, v) => v !== null && v !== undefined)
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(99)
+  discountPercent?: number | null;
+
+  @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   durationDays?: number | null;
@@ -78,6 +99,7 @@ export class UpdatePlatformServiceDto {
   isActive?: boolean;
 
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   sortOrder?: number;
 }
@@ -98,6 +120,13 @@ export class GrantInstructorEntitlementDto {
   @IsOptional()
   @Type(() => Date)
   startsAt?: Date;
+
+  /** Days from startsAt. Ignored when expiresAt is set. Null/omit + no expiresAt = unlimited. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  durationDays?: number | null;
 
   @IsOptional()
   @Type(() => Date)

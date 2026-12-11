@@ -30,6 +30,11 @@ export class BogPaymentProvider implements PaymentProviderAdapter {
       throw new Error('Order is missing purchase snapshot for BOG checkout');
     }
 
+    const saveCard =
+      order.saveCardForSubscription || context.saveCardForSubscription
+        ? ('subscription' as const)
+        : undefined;
+
     const bog = await this.bog.createOrder({
       externalOrderId: order.id,
       amountGel: order.amountGel,
@@ -38,7 +43,12 @@ export class BogPaymentProvider implements PaymentProviderAdapter {
       callbackUrl: `${context.apiPublicUrl}/payments/bog/callback`,
       successUrl: `${context.appUrl}/payment/success?orderId=${encodeURIComponent(order.id)}`,
       failUrl: `${context.appUrl}/payment/fail?orderId=${encodeURIComponent(order.id)}`,
+      saveCard,
     });
+
+    if (saveCard) {
+      await this.bog.registerCardForRecurring(bog.bogOrderId);
+    }
 
     return {
       redirectUrl: bog.redirectUrl,

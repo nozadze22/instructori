@@ -3,14 +3,15 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 
-import { BankDemoModule } from '../bank-demo/bank-demo.module';
 import { NotificationClientModule } from '../notification-client/notification-client.module';
+import { PlatformServicesModule } from '../platform-services/platform-services.module';
 import { SmsClientModule } from '../sms-client/sms-client.module';
 import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { PendingRegistrationService } from './pending-registration.service';
+import { PasswordResetService } from './password-reset.service';
 import { AccessGuard } from './auth_guard/access.guard';
 import { PublicRoutesAccessGuard } from './auth_guard/public-routes-access.guard';
 import { JwtAuthGuard } from './auth_guard/auth_guard';
@@ -20,8 +21,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 @Module({
   imports: [
     NotificationClientModule,
-    forwardRef(() => BankDemoModule),
     SmsClientModule,
+    forwardRef(() => PlatformServicesModule),
     PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -38,6 +39,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
   providers: [
     AuthService,
     PendingRegistrationService,
+    PasswordResetService,
     AdminService,
     JwtStrategy,
     JwtAuthGuard,
@@ -53,6 +55,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     AccessGuard,
     PublicRoutesAccessGuard,
     RolesGuard,
+    // AccessGuard needs InstructorEntitlementsService in every importing module.
+    PlatformServicesModule,
   ],
 })
 export class AuthModule {}

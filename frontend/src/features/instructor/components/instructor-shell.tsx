@@ -7,21 +7,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { AuthGate } from "@/features/auth/components/auth-gate";
 import { InstructorSidebar } from "@/features/instructor/components/instructor-sidebar";
 import { InstructorTopbar } from "@/features/instructor/components/instructor-topbar";
-import {
-  isBankDemoPath,
-  isInstructorRoutesAppPath,
-} from "@/lib/route-access";
+import { isInstructorRoutesAppPath } from "@/lib/route-access";
 
 export function InstructorShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const bankDemoRoute = isBankDemoPath(pathname);
-  const routesOnlyLayout =
-    bankDemoRoute || isInstructorRoutesAppPath(pathname);
+  const routesOnlyLayout = isInstructorRoutesAppPath(pathname);
 
   const gate = (
     <AuthGate
       roles={["INSTRUCTOR", "ADMIN"]}
-      accessStatuses={bankDemoRoute ? ["ACTIVE", "PENDING"] : ["ACTIVE"]}
+      accessStatuses={["ACTIVE"]}
       pendingRedirect="/packages"
       redirectTo="/marshrutebi"
       loginRedirect="/login"

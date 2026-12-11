@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -27,6 +28,19 @@ export class PlatformServicesService {
     });
   }
 
+  private assertDiscountPercent(discountPercent: number | null | undefined) {
+    if (discountPercent == null) return;
+    if (
+      !Number.isInteger(discountPercent) ||
+      discountPercent < 1 ||
+      discountPercent > 99
+    ) {
+      throw new BadRequestException(
+        'discountPercent must be an integer from 1 to 99 (or empty to clear)',
+      );
+    }
+  }
+
   async getBySlug(slug: string) {
     const row = await this.prisma.platformService.findUnique({
       where: { slug },
@@ -45,18 +59,49 @@ export class PlatformServicesService {
 
   async update(id: string, dto: UpdatePlatformServiceDto) {
     await this.getById(id);
+    if (dto.discountPercent !== undefined) {
+      this.assertDiscountPercent(dto.discountPercent);
+    }
+
     return this.prisma.platformService.update({
       where: { id },
       data: {
         ...dto,
         durationDays:
           dto.durationDays === undefined ? undefined : dto.durationDays,
+        discountPercent:
+          dto.discountPercent === undefined ? undefined : dto.discountPercent,
       },
     });
   }
 
+  async remove(id: string) {
+    await this.getById(id);
+
+    const orderCount = await this.prisma.paymentOrder.count({
+      where: { serviceId: id },
+    });
+    if (orderCount > 0) {
+      throw new ConflictException(
+        'Cannot delete platform service with payment orders; deactivate it instead',
+      );
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.instructorServiceEntitlement.deleteMany({
+        where: { serviceId: id },
+      }),
+      this.prisma.platformService.delete({ where: { id } }),
+    ]);
+
+    return { deleted: true as const, id };
+  }
+
   async create(dto: CreatePlatformServiceDto) {
     const slug = dto.slug.trim().toLowerCase();
+    const discountPercent =
+      dto.discountPercent === undefined ? null : dto.discountPercent;
+    this.assertDiscountPercent(discountPercent);
     try {
       return await this.prisma.platformService.create({
         data: {
@@ -64,6 +109,7 @@ export class PlatformServicesService {
           name: dto.name.trim(),
           description: dto.description?.trim() || null,
           priceGel: dto.priceGel,
+          discountPercent,
           durationDays: dto.durationDays ?? null,
           isActive: dto.isActive ?? true,
           sortOrder: dto.sortOrder ?? 0,

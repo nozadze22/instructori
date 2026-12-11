@@ -35,6 +35,8 @@ const AUTH_SKIP_REFRESH = new Set([
   "/auth/register/student",
   "/auth/verify-email",
   "/auth/resend-verification",
+  "/auth/forgot-password",
+  "/auth/reset-password",
   "/auth/refresh",
   "/auth/logout",
   "/admin/login",

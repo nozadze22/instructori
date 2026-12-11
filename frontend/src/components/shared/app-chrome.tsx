@@ -11,15 +11,17 @@ import { ChatFloatingButton } from "@/features/chat/components/chat-entry-button
 import { useIsMobile } from "@/hooks/use-mobile";
 import { isAppUser, isPendingInstructor } from "@/lib/auth-paths";
 import { canTrustMeForRouteGuards } from "@/lib/auth-session";
-import { appHomeForUser } from "@/lib/auth-paths";
 import {
-  canAccessBankDemoFrontend,
   forbiddenPath,
   isAppUserPublicPath,
-  isBankDemoPath,
+  isExpiredPackageInstructorAllowedPath,
   isInstructorOnlyPath,
   isPendingInstructorAllowedPath,
 } from "@/lib/route-access";
+import {
+  isExpiredPackageInstructor,
+  PACKAGES_RENEWAL_PATH,
+} from "@/lib/instructor-package-access";
 
 function isAdminPanelPath(pathname: string) {
   if (!pathname.startsWith("/admin")) return false;
@@ -41,6 +43,8 @@ function isAlwaysFullBleedPath(pathname: string) {
     pathname === "/quizzes" ||
     pathname.startsWith("/quizzes/") ||
     pathname === "/login" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
     pathname === "/register" ||
     pathname.startsWith("/register/") ||
     pathname === "/verify-email" ||
@@ -86,23 +90,17 @@ export function AppChrome({ children }: { children: ReactNode }) {
     if (!me) return;
 
     if (
-      me.role === "INSTRUCTOR" &&
-      isBankDemoPath(pathname) &&
-      !canAccessBankDemoFrontend(me)
+      isPendingInstructor(me) &&
+      !isPendingInstructorAllowedPath(pathname)
     ) {
-      router.replace(
-        isPendingInstructor(me) ? "/packages" : appHomeForUser(me),
-      );
+      router.replace(forbiddenPath(pathname));
       return;
     }
-
     if (
-      isPendingInstructor(me) &&
-      !isPendingInstructorAllowedPath(pathname, {
-        bankDemoAccessEnabled: me.bankDemoAccessEnabled,
-      })
+      isExpiredPackageInstructor(me) &&
+      !isExpiredPackageInstructorAllowedPath(pathname)
     ) {
-      router.replace("/pending");
+      router.replace(PACKAGES_RENEWAL_PATH);
       return;
     }
     if (!isAppUser(me)) return;

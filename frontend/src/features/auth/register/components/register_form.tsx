@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/input-group";
 import { useExamCities } from "@/features/routes/hooks/routes";
 import { useTurnstileSubmit } from "@/hooks/use-turnstile-submit";
+import { APP_BRAND_NAME, APP_BRAND_NAME_LATIN } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
 // const SOCIAL_PROOF_IMAGES = [
@@ -123,27 +124,30 @@ export function RegisterForm() {
             <div className="flex items-center gap-2">
               <HardHat className="size-10 fill-primary text-primary" />
               <h1 className="text-3xl font-bold tracking-tight text-primary">
-                Instructorebi
+                {APP_BRAND_NAME_LATIN}
               </h1>
             </div>
-            <h2 className="mt-8 text-5xl leading-none font-extrabold tracking-tight text-foreground">
+            <h2 className="mt-8 text-5xl leading-[1.05] font-extrabold tracking-tight text-foreground">
               გზაზე გასვლამდე, <br />
-              <span className="text-primary-container">დაიმშვიდე გზაზე.</span>
+              <span className="text-primary">დაიმშვიდე და იყავი მზად.</span>
             </h2>
-            <p className="max-w-md text-lg text-muted-foreground">
-              შეუერთდი 10,000+ მომხმარებელს — ჩვენი სიმულატორი პირველ ცდაზე 98%-იან
-              წარმატებას გეხმარება.
+            <p className="max-w-md text-lg leading-relaxed text-muted-foreground">
+              იპოვე ინსტრუქტორი, გაიმეორე საგამოცდო მარშრუტები და მოემზადე
+              პრაქტიკით — ერთ პლატფორმაზე.
             </p>
           </div>
 
         </section>
 
         <section className="flex w-full items-center justify-center lg:col-span-7">
-          <div className="glass mx-auto w-full max-w-xl rounded-2xl p-5 shadow-2xl sm:p-8 md:p-12">
+          <div className="glass mx-auto w-full max-w-2xl rounded-2xl p-6 shadow-2xl sm:p-9 md:p-12 lg:max-w-[44rem]">
             <div className="mb-8 lg:hidden">
               <div className="mb-6 flex items-center gap-2">
                 <HardHat className="size-8 fill-primary text-primary" />
-                <span className="text-xl font-bold text-primary">Instructorebi</span>
+                <span className="text-xl font-bold text-primary">
+                  {APP_BRAND_NAME_LATIN}
+                </span>
+                <span className="sr-only">{APP_BRAND_NAME}</span>
               </div>
             </div>
 
@@ -151,10 +155,10 @@ export function RegisterForm() {
               <h3 className="text-3xl font-bold text-foreground">
                 ანგარიშის შექმნა
               </h3>
-              <p className="mt-1 text-muted-foreground">
+              <p className="mt-2 text-base leading-relaxed text-muted-foreground">
                 {isStudentRegistration
-                  ? "მომხმარებლის ანგარიში — საჭიროა ინსტრუქტორის კოდი."
-                  : "ინსტრუქტორის ანგარიში — დაიწყე მოსწავლეების მართვა."}
+                  ? "სტუდენტის ანგარიში — ინსტრუქტორის კოდი სურვილისამებრ, თუ ჯგუფთან უკვე უნდა დაგეკავშიროთ."
+                  : "ინსტრუქტორის ანგარიში — პროფილი, მოსწავლეები და პრაქტიკა ერთ სივრცეში."}
               </p>
             </div>
 
@@ -201,7 +205,7 @@ export function RegisterForm() {
                             )}
                             onClick={() => field.onChange("student")}
                           >
-                            მომხმარებელი
+                            სტუდენტი
                           </button>
                         </div>
                         <p className="mt-2 px-1 text-xs text-muted-foreground">

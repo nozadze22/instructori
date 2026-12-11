@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation";
 import {
   BookOpenCheck,
   Home,
+  GraduationCap,
   LayoutDashboard,
   Map,
   MapPinned,
   Mail,
   Megaphone,
   Package,
+  Receipt,
   ShieldPlus,
   TriangleAlert,
   Users,
@@ -31,6 +33,7 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/admin", label: "დაშბორდი", icon: LayoutDashboard, exact: true },
   { href: "/admin/users", label: "ინსტრუქტორები", icon: Users },
+  { href: "/admin/students", label: "მოსწავლეები", icon: GraduationCap },
   { href: "/admin/routes", label: "მარშრუტები", icon: Map },
   { href: "/admin/regions", label: "რეგიონები", icon: MapPinned },
   {
@@ -52,6 +55,11 @@ const navItems = [
     href: "/admin/packages",
     label: "პაკეტები",
     icon: Package,
+  },
+  {
+    href: "/admin/invoices",
+    label: "ინვოისები",
+    icon: Receipt,
   },
   { href: "/admin/emails", label: "ელფოსტა", icon: Mail },
   { href: "/admin/create", label: "ადმინის შექმნა", icon: ShieldPlus },

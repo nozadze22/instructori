@@ -4,8 +4,8 @@ import { PendingAccessScreen } from "@/features/auth/pending/components/pending-
 import { privatePageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = privatePageMetadata(
-  "მოლოდინი",
-  "ინსტრუქტორის ანგარიში დადასტურების მოლოდინშია.",
+  "პაკეტის არჩევა",
+  "ინსტრუქტორის ანგარიში შექმნილია — სრული წვდომისთვის აირჩიეთ პაკეტი და დაასრულეთ გადახდა.",
 );
 
 export default function PendingAccessPage() {

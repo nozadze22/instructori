@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -23,8 +24,8 @@ import {
   AdminCreateDto,
   AdminLoginDto,
   BroadcastSystemMessageDto,
+  ListAdminStudentsQueryDto,
   UpdateSystemMessageBroadcastDto,
-  UpdateBankDemoAccessDto,
   UpdateUserAccessDto,
 } from './admin.dto';
 import { AdminService } from './admin.service';
@@ -79,6 +80,13 @@ export class AdminController {
     return this.adminService.listUsers();
   }
 
+  @Get('students')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  listStudents(@Query() query: ListAdminStudentsQueryDto) {
+    return this.adminService.listStudents(query);
+  }
+
   @Get('stats')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -94,17 +102,6 @@ export class AdminController {
     @Body() dto: UpdateUserAccessDto,
   ) {
     return this.adminService.updateUserAccess(id, dto);
-  }
-
-  @Patch('users/:id/bank-demo-access')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN')
-  updateBankDemoAccess(
-    @CurrentUser() adminUser: AuthUser,
-    @Param('id') id: string,
-    @Body() dto: UpdateBankDemoAccessDto,
-  ) {
-    return this.adminService.updateBankDemoAccess(adminUser, id, dto);
   }
 
   @Get('system-messages')
