@@ -21,8 +21,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import type { AuthUser } from '../auth/dto/auth-types';
 import { InstructorEntitlementsService } from '../platform-services/instructor-entitlements.service';
 import { PlatformServicesService } from '../platform-services/platform-services.service';
+import { BogPaymentsClient } from './bog/bog-payments.client';
 import {
   parseBogPaymentCallback,
+  parseBogReceipt,
   verifyBogCallbackSignature,
 } from './bog/bog-callback.util';
 import type {
@@ -75,6 +77,7 @@ export class PaymentsService {
     private readonly orderExpiration: PaymentOrderExpirationService,
     @Inject(forwardRef(() => SubscriptionService))
     private readonly subscriptions: SubscriptionService,
+    private readonly bogClient: BogPaymentsClient,
   ) {}
 
   async getOfferForInstructor(instructorId: string, serviceSlug: string) {
@@ -293,7 +296,72 @@ export class PaymentsService {
     if (user.role !== 'ADMIN' && order.instructorId !== user.userId) {
       throw new ForbiddenException();
     }
+
+    const synced = await this.syncOpenBogOrderFromReceipt(order);
+    if (synced) {
+      const fresh = await this.prisma.paymentOrder.findUnique({
+        where: { id: orderId },
+        include: {
+          service: {
+            select: { slug: true, name: true, durationDays: true },
+          },
+        },
+      });
+      if (fresh) {
+        return this.toOrderHistoryDto(fresh);
+      }
+    }
+
     return this.toOrderHistoryDto(order);
+  }
+
+  /**
+   * BOG redirect does not confirm payment — only callback or receipt API does.
+   * Poll receipt when the success page loads and callback was missing.
+   */
+  private async syncOpenBogOrderFromReceipt(order: {
+    id: string;
+    status: PaymentOrderStatus;
+    paymentProvider: PaymentProvider;
+    bogOrderId: string | null;
+    entitlementId: string | null;
+  }): Promise<boolean> {
+    if (order.paymentProvider !== PaymentProvider.BOG) {
+      return false;
+    }
+    if (!order.bogOrderId?.trim()) {
+      return false;
+    }
+    if (order.entitlementId || order.status === PaymentOrderStatus.PAID) {
+      return false;
+    }
+    if (!isOrderOpenForPayment(order.status)) {
+      return false;
+    }
+    if (!this.bogClient.isConfigured()) {
+      return false;
+    }
+
+    try {
+      const receipt = await this.bogClient.getReceipt(order.bogOrderId);
+      const parsed = parseBogReceipt(receipt);
+      if (!parsed.isPaid) {
+        return false;
+      }
+      await this.fulfillPaidOrder(order.id, {
+        bogPaymentStatus: parsed.paymentStatus ?? 'completed',
+        callbackPayload: { source: 'bog_receipt_sync', receipt },
+        allowLateFulfillment: true,
+      });
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `BOG receipt sync failed for order ${order.id}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return false;
+    }
   }
 
   async createCheckout(
