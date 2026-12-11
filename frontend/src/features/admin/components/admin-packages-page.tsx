@@ -13,10 +13,15 @@ import {
   Search,
   Sparkles,
   Tag,
+  Trash2,
   Zap,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import {
+  hasPackageDiscount,
+  priceAfterDiscount,
+} from "@/features/payments/lib/package-pricing";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -56,6 +61,7 @@ import type { AdminPlatformService } from "@/features/admin/api/platform-service
 import {
   useAdminPlatformServices,
   useCreatePlatformService,
+  useDeletePlatformService,
   useUpdatePlatformService,
 } from "@/features/admin/hooks/platform-services";
 import {
@@ -72,6 +78,9 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 const fieldClass =
   "h-11 rounded-xl border-white/12 bg-surface-lowest/90 px-3.5 shadow-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/80 focus-visible:border-primary/45 focus-visible:ring-[3px] focus-visible:ring-primary/15";
 
+const textareaClass =
+  "min-h-0 w-full rounded-xl border-white/12 bg-surface-lowest/90 px-3.5 py-3 shadow-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/80 focus-visible:border-primary/45 focus-visible:ring-[3px] focus-visible:ring-primary/15 leading-relaxed";
+
 const labelClass =
   "text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase";
 
@@ -80,11 +89,15 @@ function FormSection({
   description,
   children,
   panel = false,
+  className,
+  contentClassName,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
   panel?: boolean;
+  className?: string;
+  contentClassName?: string;
 }) {
   return (
     <section
@@ -92,6 +105,7 @@ function FormSection({
         "space-y-3",
         panel &&
           "rounded-2xl border border-white/10 bg-surface-lowest/45 p-4 shadow-sm ring-1 ring-white/6 md:p-5",
+        className,
       )}
     >
       <div className="space-y-0.5">
@@ -104,7 +118,7 @@ function FormSection({
           </p>
         ) : null}
       </div>
-      <div className="space-y-3">{children}</div>
+      <div className={cn("space-y-3", contentClassName)}>{children}</div>
     </section>
   );
 }
@@ -117,6 +131,7 @@ type PackageFormState = {
   name: string;
   description: string;
   priceGel: string;
+  discountPercent: string;
   durationDays: string;
   sortOrder: string;
   isActive: boolean;
@@ -128,6 +143,7 @@ function emptyForm(): PackageFormState {
     name: "",
     description: "",
     priceGel: "0",
+    discountPercent: "",
     durationDays: "",
     sortOrder: "0",
     isActive: true,
@@ -140,11 +156,20 @@ function formFromService(row: AdminPlatformService): PackageFormState {
     name: row.name,
     description: row.description ?? "",
     priceGel: String(row.priceGel),
+    discountPercent:
+      row.discountPercent == null ? "" : String(row.discountPercent),
     durationDays:
       row.durationDays === null ? "" : String(row.durationDays),
     sortOrder: String(row.sortOrder),
     isActive: row.isActive,
   };
+}
+
+function parseOptionalDiscountPercent(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const n = Number.parseInt(trimmed, 10);
+  return Number.isFinite(n) ? n : null;
 }
 
 function parseDurationDays(value: string): number | null {
@@ -209,15 +234,25 @@ function PackageEditorDialogContent({
   const pending = createMutation.isPending || updateMutation.isPending;
 
   const priceGel = Number.parseInt(form.priceGel, 10);
+  const discountPercent = parseOptionalDiscountPercent(form.discountPercent);
+  const discountValid =
+    form.discountPercent.trim() === "" ||
+    (discountPercent !== null &&
+      discountPercent >= 1 &&
+      discountPercent <= 99);
   const sortOrder = Number.parseInt(form.sortOrder, 10);
   const durationDays = parseDurationDays(form.durationDays);
   const slugValid = SLUG_PATTERN.test(form.slug.trim());
+  const effectivePrice = Number.isFinite(priceGel)
+    ? priceAfterDiscount(priceGel, discountValid ? discountPercent : null)
+    : 0;
 
   const canSubmit =
     form.name.trim().length > 0 &&
     (mode === "edit" || slugValid) &&
     Number.isFinite(priceGel) &&
     priceGel >= 0 &&
+    discountValid &&
     Number.isFinite(sortOrder) &&
     (form.durationDays.trim() === "" ||
       (durationDays !== null && durationDays >= 1));
@@ -232,6 +267,7 @@ function PackageEditorDialogContent({
           name: form.name.trim(),
           description: form.description.trim() || undefined,
           priceGel,
+          discountPercent,
           durationDays,
           sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
           isActive: form.isActive,
@@ -243,6 +279,7 @@ function PackageEditorDialogContent({
             name: form.name.trim(),
             description: form.description.trim() || null,
             priceGel,
+            discountPercent,
             durationDays,
             sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
             isActive: form.isActive,
@@ -294,8 +331,8 @@ function PackageEditorDialogContent({
             "max-h-[calc(96vh-10.25rem)] px-6 py-5 md:px-8 md:py-6",
           )}
         >
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
-            <div className="order-2 space-y-5 lg:order-1">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-stretch lg:gap-8">
+            <div className="order-2 flex flex-col gap-5 lg:order-1 lg:min-h-0">
               <FormSection
                 panel
                 title="სახელი და კოდი"
@@ -386,6 +423,8 @@ function PackageEditorDialogContent({
 
               <FormSection
                 panel
+                className="flex min-h-[14rem] flex-1 flex-col lg:min-h-0"
+                contentClassName="flex min-h-0 flex-1 flex-col"
                 title="აღწერა"
                 description="რას იღებს ინსტრუქტორი — ეს ტექსტი ჩანს კატალოგის ბარათზე."
               >
@@ -395,11 +434,10 @@ function PackageEditorDialogContent({
                   onChange={(e) =>
                     setForm((f) => ({ ...f, description: e.target.value }))
                   }
-                  rows={4}
                   placeholder="მაგ. პროფილი გამორჩეულ სიაში, უფრო მეტი ხილვადობა..."
                   className={cn(
-                    fieldClass,
-                    "min-h-[5.75rem] resize-none py-3 leading-relaxed",
+                    textareaClass,
+                    "min-h-[11rem] resize-y lg:min-h-full lg:flex-1",
                   )}
                 />
               </FormSection>
@@ -421,7 +459,7 @@ function PackageEditorDialogContent({
                 <h4 className="pr-16 text-lg font-bold tracking-tight text-foreground">
                   {form.name.trim() || "პაკეტის სახელი"}
                 </h4>
-                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
                   {form.description.trim() ||
                     "აღწერა გამოჩნდება ინსტრუქტორის კატალოგის ბარათზე."}
                 </p>
@@ -433,10 +471,23 @@ function PackageEditorDialogContent({
                     <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                       ფასი
                     </p>
-                    <p className="flex items-baseline gap-1 tabular-nums">
+                    <p className="flex items-baseline gap-2 tabular-nums">
                       <span className="text-3xl font-extrabold tracking-tight text-foreground">
-                        ₾{Number.isFinite(priceGel) ? priceGel : 0}
+                        ₾{effectivePrice}
                       </span>
+                      {discountPercent != null &&
+                      discountValid &&
+                      Number.isFinite(priceGel) &&
+                      effectivePrice < priceGel ? (
+                        <>
+                          <span className="text-lg font-semibold text-muted-foreground line-through">
+                            ₾{priceGel}
+                          </span>
+                          <span className="rounded-md bg-primary/12 px-1.5 py-0.5 text-xs font-bold text-primary">
+                            −{discountPercent}%
+                          </span>
+                        </>
+                      ) : null}
                       <span className="text-sm text-muted-foreground">GEL</span>
                     </p>
                   </div>
@@ -446,7 +497,7 @@ function PackageEditorDialogContent({
               <FormSection
                 panel
                 title="ტარიფი, ვადა და კატალოგი"
-                description="ფასი და ვადა ერთდროულად გამოჩნდება ინსტრუქტორის გვერდზე."
+                description="ფასი + სურვილისამებრ პროცენტული ფასდაკლება (მაგ. 50% → ნახევარი ფასი)."
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="grid gap-2">
@@ -471,6 +522,35 @@ function PackageEditorDialogContent({
                         )}
                       />
                     </div>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="pkg-discount" className={labelClass}>
+                      ფასდაკლება (%)
+                    </Label>
+                    <Input
+                      id="pkg-discount"
+                      inputMode="numeric"
+                      value={form.discountPercent}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          discountPercent: e.target.value,
+                        }))
+                      }
+                      placeholder="მაგ. 20 ან 50"
+                      className={cn(fieldClass, "tabular-nums")}
+                    />
+                    {!discountValid ? (
+                      <p className="text-[11px] text-destructive">
+                        ფასდაკლება 1–99% უნდა იყოს (ან ცარიელი)
+                      </p>
+                    ) : discountPercent != null &&
+                      Number.isFinite(priceGel) ? (
+                      <p className="text-[11px] text-muted-foreground">
+                        −{discountPercent}% → ჩეკაუთზე ₾{effectivePrice}{" "}
+                        (იყო ₾{priceGel})
+                      </p>
+                    ) : null}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="pkg-duration" className={labelClass}>
@@ -558,10 +638,114 @@ function PackageEditorDialogContent({
   );
 }
 
+function PackageDeleteDialog({
+  service,
+  open,
+  onOpenChange,
+  isPending,
+  onConfirm,
+}: {
+  service: AdminPlatformService | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  isPending: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={!isPending}
+        overlayClassName="bg-black/55 supports-backdrop-filter:backdrop-blur-md"
+        className={cn(
+          "flex w-[min(26rem,calc(100vw-1.5rem))] max-w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-white/15 bg-surface-low p-0 shadow-2xl ring-1 ring-white/10 sm:max-w-md",
+          "[&_[data-slot=dialog-close]]:top-3 [&_[data-slot=dialog-close]]:right-3",
+        )}
+      >
+        <div className="border-b border-white/10 bg-linear-to-b from-destructive/10 to-transparent px-6 pt-8 pb-6 text-center">
+          <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl border border-destructive/25 bg-destructive/10 text-destructive">
+            <Trash2 className="size-6" aria-hidden />
+          </div>
+          <DialogHeader className="items-center gap-2 text-center">
+            <DialogTitle className="text-xl font-semibold tracking-tight">
+              პაკეტის წაშლა
+            </DialogTitle>
+            <DialogDescription className="max-w-xs text-sm leading-relaxed text-pretty">
+              შეუქცევადი ქმედებაა. დაადასტურე მხოლოდ თუ ნამდვილად გინდა წაშლა.
+            </DialogDescription>
+          </DialogHeader>
+        </div>
+
+        <div className="space-y-4 px-6 py-5">
+          {service ? (
+            <div className="rounded-2xl border border-white/12 bg-surface-lowest/70 p-4 text-left ring-1 ring-white/6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                    პაკეტი
+                  </p>
+                  <p className="text-base leading-snug font-semibold tracking-tight wrap-break-word">
+                    {service.name}
+                  </p>
+                  <p className="font-mono text-xs text-muted-foreground">
+                    {service.slug}
+                  </p>
+                </div>
+                <Badge
+                  variant="outline"
+                  className="shrink-0 rounded-lg border-white/15 tabular-nums"
+                >
+                  ₾{service.priceGel}
+                </Badge>
+              </div>
+            </div>
+          ) : null}
+
+          <p className="text-center text-sm leading-relaxed text-muted-foreground">
+            კატალოგიდან სამუდამოდ მოიხსნება. ძველი შეკვეთები და ინვოისები არ
+            იცვლება.
+          </p>
+
+          <p className="rounded-xl border border-amber-500/20 bg-amber-500/6 px-4 py-3 text-center text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+            გადახდილი პაკეტის წაშლა შეუძლებელია — გამორთე ნაცვლად.
+          </p>
+        </div>
+
+        <DialogFooter
+          className={cn(
+            "mx-0 mb-0 mt-auto grid shrink-0 grid-cols-1 gap-2 rounded-none rounded-b-2xl border-t border-white/10 bg-surface-lowest/45 px-6 py-4 sm:grid-cols-2",
+          )}
+        >
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full rounded-xl border-white/15 bg-transparent"
+            disabled={isPending}
+            onClick={() => onOpenChange(false)}
+          >
+            გაუქმება
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            className="h-11 w-full rounded-xl shadow-md shadow-destructive/20"
+            disabled={isPending || !service}
+            onClick={onConfirm}
+          >
+            {isPending ? "იშლება…" : "დიახ, წაშლა"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function AdminPackagesPage() {
   const { data: packages = [], isLoading, isError } = useAdminPlatformServices();
   const updateActive = useUpdatePlatformService();
+  const deletePackage = useDeletePlatformService();
   const [query, setQuery] = useState("");
+  const [pendingDelete, setPendingDelete] =
+    useState<AdminPlatformService | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorMode, setEditorMode] = useState<"create" | "edit">("create");
   const [editing, setEditing] = useState<AdminPlatformService | null>(null);
@@ -728,6 +912,8 @@ export function AdminPackagesPage() {
                     updateActive.isPending &&
                     updateActive.variables?.id === row.id &&
                     updateActive.variables.input.isActive !== undefined;
+                  const deletePending =
+                    deletePackage.isPending && pendingDelete?.id === row.id;
 
                   return (
                     <TableRow
@@ -757,15 +943,39 @@ export function AdminPackagesPage() {
                               {row.slug}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground md:hidden">
-                              {row.priceGel} ₾ · {formatDuration(row.durationDays)}
+                              {hasPackageDiscount(
+                                row.priceGel,
+                                row.discountPercent,
+                              )
+                                ? `${priceAfterDiscount(row.priceGel, row.discountPercent)} ₾ (−${row.discountPercent}%)`
+                                : `${row.priceGel} ₾`}{" "}
+                              · {formatDuration(row.durationDays)}
                             </p>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="hidden py-3.5 md:table-cell">
-                        <span className="inline-flex items-baseline gap-0.5 rounded-lg border border-primary/15 bg-primary/8 px-2.5 py-1 text-sm font-bold text-primary tabular-nums">
-                          {row.priceGel}
-                          <span className="text-xs font-semibold">₾</span>
+                        <span className="inline-flex items-baseline gap-1.5">
+                          <span className="inline-flex items-baseline gap-0.5 rounded-lg border border-primary/15 bg-primary/8 px-2.5 py-1 text-sm font-bold text-primary tabular-nums">
+                            {priceAfterDiscount(
+                              row.priceGel,
+                              row.discountPercent,
+                            )}
+                            <span className="text-xs font-semibold">₾</span>
+                          </span>
+                          {hasPackageDiscount(
+                            row.priceGel,
+                            row.discountPercent,
+                          ) ? (
+                            <>
+                              <span className="text-xs font-medium text-muted-foreground line-through tabular-nums">
+                                {row.priceGel}₾
+                              </span>
+                              <span className="text-[10px] font-bold text-primary">
+                                −{row.discountPercent}%
+                              </span>
+                            </>
+                          ) : null}
                         </span>
                       </TableCell>
                       <TableCell className="hidden py-3.5 text-sm text-muted-foreground sm:table-cell">
@@ -807,6 +1017,17 @@ export function AdminPackagesPage() {
                           >
                             <Pencil className="size-4" />
                           </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="size-9 shrink-0 rounded-lg border-destructive/25 bg-destructive/5 text-destructive hover:border-destructive/40 hover:bg-destructive/15 hover:text-destructive"
+                            aria-label="წაშლა"
+                            disabled={deletePending}
+                            onClick={() => setPendingDelete(row)}
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -824,6 +1045,21 @@ export function AdminPackagesPage() {
         mode={editorMode}
         initial={editing}
         instanceKey={editorInstanceKey}
+      />
+
+      <PackageDeleteDialog
+        service={pendingDelete}
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        isPending={deletePackage.isPending}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          deletePackage.mutate(pendingDelete.id, {
+            onSuccess: () => setPendingDelete(null),
+          });
+        }}
       />
     </PageFrame>
   );

@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "PaymentOrderKind" ADD VALUE IF NOT EXISTS 'CARD_UPDATE';

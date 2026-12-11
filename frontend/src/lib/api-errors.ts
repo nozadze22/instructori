@@ -18,6 +18,8 @@ const EXACT_API_MESSAGES: Record<string, string> = {
   unauthorized: "გთხოვთ, თავიდან შეხვიდეთ სისტემაში.",
   "user not found": "მომხმარებელი ვერ მოიძებნა.",
   "account is blocked": "ანგარიში დაბლოკილია. დახმარებისთვის დაგვიკავშირდით.",
+  "instructor package expired":
+    "შენი პაკეტის ვადა ამოწურულია. გასაგრძელებლად აირჩიე პაკეტი და გადაიხადე.",
   "account is deactivated":
     "ანგარიში დევაქტივირებულია. შესვლისას ხელახლა გააქტიურდება.",
   "admin accounts cannot be deactivated":
@@ -47,6 +49,8 @@ const EXACT_API_MESSAGES: Record<string, string> = {
     "დღეში მაქსიმუმ 3 შეტყობინების გაგზავნა შეიძლება. სცადე ხვალ.",
   "email verification pending":
     "ელფოსტა ჯერ არ არის დადასტურებული. გახსენი ბმული შენს ელფოსტაში.",
+  "invalid or expired password reset link":
+    "აღდგენის ბმული ვადაგასულია, უკვე გამოყენებულია ან არასწორია.",
   "invalid or expired verification link":
     "დადასტურების ბმული ვადაგასულია ან არასწორია.",
   "no pending registration for this email":
@@ -89,6 +93,8 @@ const EXACT_API_MESSAGES: Record<string, string> = {
     "ამ ვიქტორინაზე 5 მცდელობა უკვე ამოიწურა — ნახე სწორი პასუხები.",
   "you already have an in-progress attempt for this quiz":
     "გაქვს მიმდინარე მცდელობა — გააგრძელე ან დაასრულე იგი.",
+  "cannot delete platform service with payment orders; deactivate it instead":
+    "ამ პაკეტზე უკვე არის გადახდების ისტორია — წაშლის ნაცვლად გამოართე პაკეტი.",
 };
 
 /** Substring match → Georgian */

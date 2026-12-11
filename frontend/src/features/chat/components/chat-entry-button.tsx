@@ -76,6 +76,8 @@ export function ChatFloatingButton() {
   if (
     pathname.startsWith("/admin") ||
     pathname.startsWith("/login") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
     pathname.startsWith("/register") ||
     pathname.startsWith("/verify-email")
   ) {

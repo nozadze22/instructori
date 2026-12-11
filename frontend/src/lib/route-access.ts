@@ -9,6 +9,8 @@ const APP_USER_PUBLIC_PATHS = [
   /^\/instructors(\/.*)?$/,
   /^\/messages(\/.*)?$/,
   /^\/login$/,
+  /^\/forgot-password$/,
+  /^\/reset-password$/,
   /^\/register(\/.*)?$/,
   /^\/verify-email$/,
   /^\/terms$/,
@@ -33,50 +35,52 @@ const INSTRUCTOR_ONLY_PATHS = [
   /^\/pending(\/.*)?$/,
   /^\/packages\/?$/,
   /^\/checkout\/?$/,
+  /^\/my-package\/?$/,
+  /^\/my-invoices\/?$/,
 ] as const;
 
 export const FORBIDDEN_PATH = "/forbidden";
 
 /** Logged-in instructor waiting for admin approval — may only open these routes. */
 const PENDING_INSTRUCTOR_ALLOWED_PATHS = [
+  /^\/$/,
+  /^\/about\/?$/,
+  /^\/terms\/?$/,
+  /^\/privacy\/?$/,
+  /^\/refund\/?$/,
   /^\/pending\/?$/,
   /^\/packages\/?$/,
   /^\/checkout\/?$/,
+  /^\/my-package\/?$/,
+  /^\/my-invoices\/?$/,
   /^\/payment(\/.*)?$/,
-  /^\/profile\/?$/,
+  // Account only — full /profile requires ACTIVE (AccessGuard + package).
   /^\/profile\/settings\/?$/,
   /^\/profile\/change-password\/?$/,
   /^\/contact\/?$/,
   /^\/forbidden\/?$/,
+  /^\/login\/?$/,
+  /^\/logout\/?$/,
 ] as const;
 
-export function isBankDemoPath(pathname: string): boolean {
-  return /^\/bank-demo(\/.*)?$/.test(pathname);
-}
+/** ACTIVE instructor whose paid entitlement period ended — renew via packages. */
+const EXPIRED_PACKAGE_INSTRUCTOR_ALLOWED_PATHS =
+  PENDING_INSTRUCTOR_ALLOWED_PATHS;
 
 /** Instructor route editor/list — uses site navbar, not dashboard sidebar. */
 export function isInstructorRoutesAppPath(pathname: string): boolean {
   return pathname === "/routes" || pathname.startsWith("/routes/");
 }
 
-export function isPendingInstructorAllowedPath(
-  pathname: string,
-  options?: { bankDemoAccessEnabled?: boolean },
-): boolean {
-  if (isBankDemoPath(pathname)) {
-    return options?.bankDemoAccessEnabled === true;
-  }
+export function isPendingInstructorAllowedPath(pathname: string): boolean {
   return PENDING_INSTRUCTOR_ALLOWED_PATHS.some((pattern) =>
     pattern.test(pathname),
   );
 }
 
-export function canAccessBankDemoFrontend(options: {
-  role?: string;
-  bankDemoAccessEnabled?: boolean;
-}): boolean {
-  return (
-    options.role === "INSTRUCTOR" && options.bankDemoAccessEnabled === true
+export function isExpiredPackageInstructorAllowedPath(pathname: string): boolean {
+  return EXPIRED_PACKAGE_INSTRUCTOR_ALLOWED_PATHS.some((pattern) =>
+    pattern.test(pathname),
   );
 }
 

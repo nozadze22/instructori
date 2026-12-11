@@ -7,6 +7,7 @@ export type ProviderCheckoutContext = {
   user: AuthUser;
   appUrl: string;
   apiPublicUrl: string;
+  saveCardForSubscription?: boolean;
 };
 
 export type ProviderCheckoutOrder = Pick<
@@ -16,6 +17,7 @@ export type ProviderCheckoutOrder = Pick<
   | 'purchasedServiceSlug'
   | 'purchasedServiceName'
   | 'paymentProvider'
+  | 'saveCardForSubscription'
 >;
 
 export type StartProviderCheckoutResult = {

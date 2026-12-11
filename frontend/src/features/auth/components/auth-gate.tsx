@@ -11,7 +11,15 @@ import { useGetMe } from "@/features/auth/login/hooks/login";
 import { SessionReplacedError } from "@/lib/api";
 import { isAuthSessionLost } from "@/lib/auth-session";
 import { LoadingFallback } from "@/components/shared/loading";
-import { FORBIDDEN_PATH, forbiddenPath } from "@/lib/route-access";
+import {
+  FORBIDDEN_PATH,
+  forbiddenPath,
+  isExpiredPackageInstructorAllowedPath,
+} from "@/lib/route-access";
+import {
+  isExpiredPackageInstructor,
+  PACKAGES_RENEWAL_PATH,
+} from "@/lib/instructor-package-access";
 
 type AuthGateProps = {
   children: ReactNode;
@@ -41,10 +49,22 @@ export function AuthGate({
     !accessStatuses ||
     me.role === "ADMIN" ||
     accessStatuses.includes(me.accessStatus);
-  const allowed = roleAllowed && accessAllowed;
+  const packageRenewalRequired =
+    !!me &&
+    isExpiredPackageInstructor(me) &&
+    !isExpiredPackageInstructorAllowedPath(pathname);
+  const allowed = roleAllowed && accessAllowed && !packageRenewalRequired;
 
   useEffect(() => {
     if (isLoading) return;
+    if (
+      me &&
+      isExpiredPackageInstructor(me) &&
+      !isExpiredPackageInstructorAllowedPath(pathname)
+    ) {
+      router.replace(PACKAGES_RENEWAL_PATH);
+      return;
+    }
     if (isAuthSessionLost(me, isLoading, isError, error)) {
       const replaced = error instanceof SessionReplacedError;
       router.replace(

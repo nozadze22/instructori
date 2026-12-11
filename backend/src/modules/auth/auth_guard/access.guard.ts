@@ -5,13 +5,20 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { InstructorEntitlementsService } from '../../platform-services/instructor-entitlements.service';
 import type { AuthUser } from '../dto/auth-types';
+import { ALLOW_WITHOUT_ACTIVE_PACKAGE_KEY } from './allow-without-active-package.decorator';
 
 @Injectable()
 export class AccessGuard implements CanActivate {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly entitlements: InstructorEntitlementsService,
+    private readonly reflector: Reflector,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context
@@ -50,6 +57,18 @@ export class AccessGuard implements CanActivate {
 
     if (user.accessStatus !== 'ACTIVE') {
       throw new ForbiddenException('Access pending approval');
+    }
+
+    const allowWithoutPackage = this.reflector.getAllAndOverride<boolean>(
+      ALLOW_WITHOUT_ACTIVE_PACKAGE_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (
+      user.role === 'INSTRUCTOR' &&
+      !allowWithoutPackage &&
+      !(await this.entitlements.hasActivePackageAccess(req.user.userId))
+    ) {
+      throw new ForbiddenException('Instructor package expired');
     }
 
     return true;

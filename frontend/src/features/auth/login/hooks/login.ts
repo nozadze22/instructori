@@ -3,6 +3,11 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { defaultPathForUser, safeNextPath } from "@/lib/post-auth-path";
+import { isExpiredPackageInstructorAllowedPath } from "@/lib/route-access";
+import {
+  isExpiredPackageInstructor,
+  PACKAGES_RENEWAL_PATH,
+} from "@/lib/instructor-package-access";
 import { toastApiError } from "@/lib/toast-api";
 import { getMe, login, logout, type LoginRequest } from "../api/login";
 
@@ -21,10 +26,16 @@ export function useLogin() {
       toast.success("წარმატებით შეხვიდით");
       queryClient.setQueryData(["me"], data.user);
       const params = new URLSearchParams(window.location.search);
-      const next =
+      let next =
         safeNextPath(params.get("next")) ??
         safeNextPath(params.get("redirect")) ??
         defaultPathForUser(data.user);
+      if (
+        isExpiredPackageInstructor(data.user) &&
+        !isExpiredPackageInstructorAllowedPath(next)
+      ) {
+        next = PACKAGES_RENEWAL_PATH;
+      }
       router.replace(next);
     },
     onError: (error: Error) => {

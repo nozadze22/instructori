@@ -260,17 +260,30 @@
     }
   }
 
+  .admin-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--primary) 40%, transparent)
+      transparent;
+  }
+
   .admin-scrollbar::-webkit-scrollbar {
-    width: 4px;
+    width: 5px;
+    height: 5px;
   }
 
   .admin-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
+    margin: 2px;
+    background: color-mix(in oklch, var(--muted) 55%, transparent);
+    border-radius: 999px;
   }
 
   .admin-scrollbar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 10px;
+    background: color-mix(in oklch, var(--primary) 42%, transparent);
+    border-radius: 999px;
+  }
+
+  .admin-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--primary) 58%, transparent);
   }
 
   .popover-scrollbar {
@@ -281,6 +294,7 @@
 
   .popover-scrollbar::-webkit-scrollbar {
     width: 5px;
+    height: 5px;
   }
 
   .popover-scrollbar::-webkit-scrollbar-track {

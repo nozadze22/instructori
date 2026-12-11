@@ -53,6 +53,58 @@ export const searchParams = {
     "oldest",
   ] as const).withDefault("rating"),
   profileEdit: parseAsStringEnum(["hero", "rate"] as const),
+  adminStudentsQ: parseAsString.withDefault(""),
+  adminStudentsFilter: parseAsStringEnum([
+    "all",
+    "CONFIRMED",
+    "PENDING_EMAIL",
+    "instructors",
+  ] as const).withDefault("all"),
+  adminStudentsSort: parseAsStringEnum([
+    "createdAt",
+    "fullName",
+    "email",
+    "instructor",
+    "studentCount",
+  ] as const).withDefault("createdAt"),
+  adminStudentsOrder: parseAsStringEnum(["asc", "desc"] as const).withDefault(
+    "desc",
+  ),
+  adminStudentsPeriod: parseAsStringEnum([
+    "all",
+    "7d",
+    "30d",
+    "older",
+  ] as const).withDefault("all"),
+  adminStudentsPage: parseAsInteger.withDefault(1),
+  adminStudentsPerPage: parseAsInteger.withDefault(10),
+  invQ: parseAsString.withDefault(""),
+  invInstructor: parseAsString.withDefault(""),
+  invPeriod: parseAsStringEnum(["all", "7d", "30d", "older"] as const).withDefault(
+    "all",
+  ),
+  invAmountMin: parseAsString.withDefault(""),
+  invAmountMax: parseAsString.withDefault(""),
+  invSort: parseAsStringEnum(["paidAt", "amountGel"] as const).withDefault(
+    "paidAt",
+  ),
+  invOrder: parseAsStringEnum(["asc", "desc"] as const).withDefault("desc"),
+  invPage: parseAsInteger.withDefault(1),
+  invPerPage: parseAsInteger.withDefault(6),
+  myPackageTab: parseAsStringEnum(["current", "history"] as const).withDefault(
+    "current",
+  ),
+  /** Admin /users — open „უფასო პაკეტი“ modal for instructor id */
+  adminGrantUser: parseAsString.withDefault(""),
+  /** Admin /users — status filter tab */
+  adminUsersTab: parseAsStringEnum([
+    "all",
+    "ACTIVE",
+    "PENDING",
+    "BLOCKED",
+  ] as const).withDefault("all"),
+  /** Admin /users — name/email search */
+  adminUsersQ: parseAsString.withDefault(""),
 };
 
 /** Server Components: parse searchParams once per request */

@@ -16,7 +16,6 @@ import { MistakeNotesModule } from './modules/mistake-notes/mistake-notes.module
 import { EmailClientModule } from './modules/email-client/email-client.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
 import { NotificationClientModule } from './modules/notification-client/notification-client.module';
-import { BankDemoModule } from './modules/bank-demo/bank-demo.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { PlatformServicesModule } from './modules/platform-services/platform-services.module';
 import { ProfileModule } from './modules/profile/profile.module';
@@ -48,7 +47,6 @@ import { TurnstileModule } from './lib/turnstile/turnstile.module';
     InstructorsModule,
     PlatformServicesModule,
     PaymentsModule,
-    BankDemoModule,
     ProfileModule,
     RoutesModule,
     MistakeNotesModule,

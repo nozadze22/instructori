@@ -22,10 +22,12 @@ import {
   UpdateNameDto,
 } from './dto/auth.dto';
 import type { Role as PrismaRole } from '@prisma/client';
+import { InstructorEntitlementsService } from '../platform-services/instructor-entitlements.service';
 import type {
   AccessSource,
   AccessStatus,
   AuthUser,
+  InstructorPackageAccess,
   Role,
 } from './dto/auth-types';
 import { ACCESS_TOKEN_COOKIE } from './auth_guard/auth-cookie';
@@ -83,6 +85,7 @@ export class AuthService {
     private readonly emailClient: EmailClientService,
     private readonly pendingRegistration: PendingRegistrationService,
     private readonly smsClient: SmsClientService,
+    private readonly entitlements: InstructorEntitlementsService,
   ) {}
 
   async register(
@@ -416,7 +419,6 @@ export class AuthService {
         accessStatus: true,
         accessSource: true,
         instructorCode: true,
-        bankDemoAccessEnabled: true,
       },
     });
     if (!user) throw new UnauthorizedException('User not found');
@@ -436,10 +438,10 @@ export class AuthService {
       throw new UnauthorizedException('Account is deactivated');
     }
 
+    const enriched = await this.enrichAuthUser(this.toAuthTokenUser(user));
     return {
-      ...this.toAuthUser(this.toAuthTokenUser(user)),
+      ...enriched,
       instructorCode: user.instructorCode,
-      bankDemoAccessEnabled: user.bankDemoAccessEnabled,
     };
   }
 
@@ -563,7 +565,7 @@ export class AuthService {
     return {
       accessToken,
       refreshToken,
-      user: this.toAuthUser(user),
+      user: await this.enrichAuthUser(user),
     };
   }
 
@@ -770,6 +772,37 @@ export class AuthService {
       role: user.role,
       accessStatus: user.accessStatus,
       accessSource: user.accessSource,
+    };
+  }
+
+  private async resolveInstructorPackageAccess(
+    user: AuthUser,
+  ): Promise<InstructorPackageAccess | null> {
+    if (user.role !== 'INSTRUCTOR' || user.accessStatus !== 'ACTIVE') {
+      return null;
+    }
+    const hasAccess = await this.entitlements.hasActivePackageAccess(
+      user.userId,
+    );
+    return hasAccess ? 'ACTIVE' : 'EXPIRED';
+  }
+
+  private async enrichAuthUser(user: AuthTokenUser): Promise<AuthUser> {
+    const base = this.toAuthUser(user);
+    if (base.role !== 'INSTRUCTOR' || base.accessStatus !== 'ACTIVE') {
+      return base;
+    }
+    const [instructorPackageAccess, instructorOnFreePackage] =
+      await Promise.all([
+        this.resolveInstructorPackageAccess(base),
+        this.entitlements.hasActiveFreePackageAccess(base.userId),
+      ]);
+    return {
+      ...base,
+      ...(instructorPackageAccess == null
+        ? {}
+        : { instructorPackageAccess }),
+      instructorOnFreePackage,
     };
   }
 }

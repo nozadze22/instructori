@@ -2,7 +2,7 @@ import { appHomeForUser } from "@/lib/auth-paths";
 import type { AuthUser } from "@/features/auth/login/api/login";
 
 export function defaultPathForUser(
-  user: Pick<AuthUser, "role" | "accessStatus" | "bankDemoAccessEnabled">,
+  user: Pick<AuthUser, "role" | "accessStatus">,
 ): string {
   return appHomeForUser(user);
 }

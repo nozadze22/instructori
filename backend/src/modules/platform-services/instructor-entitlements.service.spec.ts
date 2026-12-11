@@ -272,6 +272,7 @@ describe('InstructorEntitlementsService.grant (admin)', () => {
       findUnique: jest
         .fn()
         .mockResolvedValue({ id: 'instr-1', role: 'INSTRUCTOR' }),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
 
@@ -282,6 +283,15 @@ describe('InstructorEntitlementsService.grant (admin)', () => {
 
   const mockPlatformServices = {
     getById: jest.fn().mockResolvedValue({ id: 'svc-1' }),
+  };
+
+  const admin = {
+    userId: 'admin-1',
+    email: 'a@b.c',
+    fullName: 'Admin',
+    role: 'ADMIN' as const,
+    accessStatus: 'ACTIVE' as const,
+    accessSource: 'ADMIN' as const,
   };
 
   beforeEach(async () => {
@@ -299,18 +309,7 @@ describe('InstructorEntitlementsService.grant (admin)', () => {
   it('admin grant still revokes prior non-revoked rows for the same service', async () => {
     mockTx.instructorServiceEntitlement.create.mockResolvedValue({ id: 'new' });
 
-    await service.grant(
-      {
-        userId: 'admin-1',
-        email: 'a@b.c',
-        fullName: 'Admin',
-        role: 'ADMIN',
-        accessStatus: 'ACTIVE',
-        accessSource: 'ADMIN',
-      },
-      'instr-1',
-      { serviceId: 'svc-1', isFree: true },
-    );
+    await service.grant(admin, 'instr-1', { serviceId: 'svc-1', isFree: true });
 
     expect(mockTx.instructorServiceEntitlement.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -321,5 +320,49 @@ describe('InstructorEntitlementsService.grant (admin)', () => {
         }),
       }),
     );
+  });
+
+  it('computes expiresAt from durationDays', async () => {
+    mockTx.instructorServiceEntitlement.create.mockResolvedValue({ id: 'new' });
+    const startsAt = new Date('2026-01-01T00:00:00.000Z');
+
+    await service.grant(admin, 'instr-1', {
+      serviceId: 'svc-1',
+      isFree: true,
+      startsAt,
+      durationDays: 30,
+    });
+
+    expect(mockTx.instructorServiceEntitlement.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          expiresAt: new Date('2026-01-31T00:00:00.000Z'),
+          isFree: true,
+        }),
+      }),
+    );
+    expect(mockTx.user.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'instr-1',
+          accessStatus: 'PENDING',
+        }),
+        data: expect.objectContaining({
+          accessStatus: 'ACTIVE',
+          accessSource: 'ADMIN',
+        }),
+      }),
+    );
+  });
+
+  it('rejects durationDays together with expiresAt', async () => {
+    await expect(
+      service.grant(admin, 'instr-1', {
+        serviceId: 'svc-1',
+        isFree: true,
+        durationDays: 30,
+        expiresAt: new Date('2026-06-01T00:00:00.000Z'),
+      }),
+    ).rejects.toThrow(/expiresAt or durationDays/);
   });
 });

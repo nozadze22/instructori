@@ -13,18 +13,158 @@ import { ChatClientService } from '../../chat-client/chat-client.service';
 import { EmailClientService } from '../../email-client/email-client.service';
 import { NotificationClientService } from '../../notification-client/notification-client.service';
 import { resolvePublicAppUrl } from '../../../lib/public-app-url';
-import { BankDemoService } from '../../bank-demo/bank-demo.service';
+import { activeEntitlementWhere } from '../../platform-services/entitlement.util';
 import { AuthService } from '../auth.service';
 import type { AuthUser } from '../dto/auth-types';
+import type { StudentPendingPayload } from '../pending-registration.service';
+import type { Prisma } from '@prisma/client';
 import {
   AdminBroadcastEmailDto,
   AdminCreateDto,
   AdminLoginDto,
+  AdminStudentFilter,
+  AdminStudentOrder,
+  AdminStudentPeriod,
+  AdminStudentSort,
   BroadcastSystemMessageDto,
+  ListAdminStudentsQueryDto,
   UpdateSystemMessageBroadcastDto,
-  UpdateBankDemoAccessDto,
   UpdateUserAccessDto,
 } from './admin.dto';
+
+type AdminStudentListRow = {
+  id: string;
+  kind: 'CONFIRMED' | 'PENDING_EMAIL';
+  email: string;
+  fullName: string;
+  phone: string | null;
+  createdAt: string;
+  linkedInstructor: {
+    id: string;
+    fullName: string;
+    email: string;
+  } | null;
+};
+
+type AdminInstructorListRow = {
+  id: string;
+  fullName: string;
+  email: string;
+  accessStatus: string;
+  studentCount: number;
+  lastStudentRegisteredAt: string | null;
+  createdAt: string;
+};
+
+function registrationCreatedAtFilter(
+  period: AdminStudentPeriod,
+): Prisma.UserWhereInput | null {
+  if (period === 'all') return null;
+  const now = new Date();
+  if (period === '7d') {
+    const since = new Date(now);
+    since.setDate(since.getDate() - 7);
+    return { createdAt: { gte: since } };
+  }
+  if (period === '30d') {
+    const since = new Date(now);
+    since.setDate(since.getDate() - 30);
+    return { createdAt: { gte: since } };
+  }
+  const before = new Date(now);
+  before.setDate(before.getDate() - 30);
+  return { createdAt: { lt: before } };
+}
+
+function appendUserWhereAnd(
+  where: Prisma.UserWhereInput,
+  clause: Prisma.UserWhereInput,
+): void {
+  const current = where.AND;
+  const list: Prisma.UserWhereInput[] = current
+    ? Array.isArray(current)
+      ? [...current]
+      : [current]
+    : [];
+  list.push(clause);
+  where.AND = list;
+}
+
+function matchesPendingPeriod(
+  createdAt: Date,
+  period: AdminStudentPeriod,
+): boolean {
+  if (period === 'all') return true;
+  const now = Date.now();
+  const ts = createdAt.getTime();
+  const day = 24 * 60 * 60 * 1000;
+  if (period === '7d') return ts >= now - 7 * day;
+  if (period === '30d') return ts >= now - 30 * day;
+  return ts < now - 30 * day;
+}
+
+function sortAdminStudentRows(
+  rows: AdminStudentListRow[],
+  sort: AdminStudentSort,
+  order: AdminStudentOrder,
+) {
+  const direction = order === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    switch (sort) {
+      case 'fullName':
+        return (
+          direction * a.fullName.localeCompare(b.fullName, 'ka', { sensitivity: 'base' })
+        );
+      case 'email':
+        return direction * a.email.localeCompare(b.email, 'en', { sensitivity: 'base' });
+      case 'instructor': {
+        const aName = a.linkedInstructor?.fullName ?? '';
+        const bName = b.linkedInstructor?.fullName ?? '';
+        if (!aName && bName) return 1;
+        if (aName && !bName) return -1;
+        return (
+          direction *
+          aName.localeCompare(bName, 'ka', { sensitivity: 'base' })
+        );
+      }
+      case 'createdAt':
+      default:
+        return (
+          direction *
+          (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+        );
+    }
+  });
+}
+
+function sortAdminInstructorRows(
+  rows: AdminInstructorListRow[],
+  sort: AdminStudentSort,
+  order: AdminStudentOrder,
+) {
+  const direction = order === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    switch (sort) {
+      case 'studentCount':
+        return direction * (a.studentCount - b.studentCount);
+      case 'email':
+        return direction * a.email.localeCompare(b.email, 'en', { sensitivity: 'base' });
+      case 'createdAt':
+        return (
+          direction *
+          (new Date(a.lastStudentRegisteredAt ?? 0).getTime() -
+            new Date(b.lastStudentRegisteredAt ?? 0).getTime())
+        );
+      case 'fullName':
+      case 'instructor':
+      default:
+        return (
+          direction *
+          a.fullName.localeCompare(b.fullName, 'ka', { sensitivity: 'base' })
+        );
+    }
+  });
+}
 
 @Injectable()
 export class AdminService {
@@ -35,7 +175,6 @@ export class AdminService {
     private readonly chatClient: ChatClientService,
     private readonly emailClient: EmailClientService,
     private readonly config: ConfigService,
-    private readonly bankDemo: BankDemoService,
   ) {}
 
   private appUrlForEmail(): string {
@@ -125,23 +264,360 @@ export class AdminService {
         accessSource: true,
         accessGrantedAt: true,
         createdAt: true,
-        bankDemoAccessEnabled: true,
       },
     });
 
-    return { users };
+    if (users.length === 0) {
+      return { users: [] };
+    }
+
+    const now = new Date();
+    const freeRows =
+      await this.prisma.instructorServiceEntitlement.findMany({
+        where: {
+          instructorId: { in: users.map((user) => user.id) },
+          ...activeEntitlementWhere(now),
+          OR: [{ isFree: true }, { customPriceGel: 0 }],
+        },
+        select: {
+          instructorId: true,
+          purchasedServiceName: true,
+          service: { select: { name: true } },
+          startsAt: true,
+        },
+        orderBy: { startsAt: 'desc' },
+      });
+
+    const activeFreePackageByInstructor = new Map<string, string>();
+    for (const row of freeRows) {
+      if (activeFreePackageByInstructor.has(row.instructorId)) continue;
+      const label =
+        row.purchasedServiceName?.trim() || row.service.name.trim();
+      activeFreePackageByInstructor.set(row.instructorId, label);
+    }
+
+    return {
+      users: users.map((user) => ({
+        ...user,
+        activeFreePackageName:
+          activeFreePackageByInstructor.get(user.id) ?? null,
+      })),
+    };
   }
 
-  async updateBankDemoAccess(
-    adminUser: AuthUser,
-    instructorId: string,
-    dto: UpdateBankDemoAccessDto,
-  ) {
-    return this.bankDemo.setBankDemoAccess(
-      adminUser.userId,
-      instructorId,
-      dto.enabled,
+  async listStudents(query: ListAdminStudentsQueryDto = {}) {
+    const now = new Date();
+    const filter: AdminStudentFilter = query.filter ?? 'all';
+    const sort: AdminStudentSort = query.sort ?? 'createdAt';
+    const order: AdminStudentOrder = query.order ?? 'desc';
+    const period: AdminStudentPeriod = query.period ?? 'all';
+    const q = query.q?.trim() ?? '';
+
+    const pendingWhere = {
+      kind: 'STUDENT' as const,
+      expiresAt: { gt: now },
+    };
+
+    const period7 = registrationCreatedAtFilter('7d');
+    const period30 = registrationCreatedAtFilter('30d');
+    const periodOlder = registrationCreatedAtFilter('older');
+
+    const [
+      confirmedCount,
+      pendingCount,
+      instructorsWithStudentsCount,
+      registeredLast7Days,
+      registeredLast30Days,
+    ] = await Promise.all([
+      this.prisma.user.count({ where: { role: 'USER' } }),
+      this.prisma.pendingRegistration.count({ where: pendingWhere }),
+      this.prisma.user.count({
+        where: {
+          role: 'INSTRUCTOR',
+          students: { some: { role: 'USER' } },
+        },
+      }),
+      period7
+        ? this.prisma.user.count({
+            where: { role: 'USER', AND: [period7] },
+          })
+        : Promise.resolve(0),
+      period30
+        ? this.prisma.user.count({
+            where: { role: 'USER', AND: [period30] },
+          })
+        : Promise.resolve(0),
+    ]);
+
+    const counts = {
+      all: confirmedCount + pendingCount,
+      CONFIRMED: confirmedCount,
+      PENDING_EMAIL: pendingCount,
+      instructors: instructorsWithStudentsCount,
+    };
+
+    const analytics = {
+      registeredLast7Days,
+      registeredLast30Days,
+      registeredOlderThan30Days: periodOlder
+        ? await this.prisma.user.count({
+            where: { role: 'USER', AND: [periodOlder] },
+          })
+        : 0,
+    };
+
+    if (filter === 'instructors') {
+      const instructors = await this.listInstructorsWithStudents({
+        q,
+        sort,
+        order,
+        period,
+      });
+      return {
+        view: 'instructors' as const,
+        students: [],
+        instructors,
+        counts,
+        analytics,
+      };
+    }
+
+    const includeConfirmed =
+      filter === 'all' || filter === 'CONFIRMED';
+    const includePending =
+      filter === 'all' || filter === 'PENDING_EMAIL';
+
+    const userWhere: Prisma.UserWhereInput = { role: 'USER' };
+    const periodFilter = registrationCreatedAtFilter(period);
+    if (periodFilter) {
+      appendUserWhereAnd(userWhere, periodFilter);
+    }
+    if (q) {
+      appendUserWhereAnd(userWhere, {
+        OR: [
+          { fullName: { contains: q, mode: 'insensitive' } },
+          { email: { contains: q, mode: 'insensitive' } },
+          {
+            profile: {
+              is: { phone: { contains: q, mode: 'insensitive' } },
+            },
+          },
+          {
+            linkedInstructor: {
+              is: { fullName: { contains: q, mode: 'insensitive' } },
+            },
+          },
+          {
+            linkedInstructor: {
+              is: { email: { contains: q, mode: 'insensitive' } },
+            },
+          },
+        ],
+      });
+    }
+
+    const [users, pendingRows] = await Promise.all([
+      includeConfirmed
+        ? this.prisma.user.findMany({
+            where: userWhere,
+            select: {
+              id: true,
+              email: true,
+              fullName: true,
+              accessStatus: true,
+              isDeactivated: true,
+              deletedAt: true,
+              createdAt: true,
+              linkedInstructor: {
+                select: { id: true, fullName: true, email: true },
+              },
+              profile: { select: { phone: true } },
+            },
+          })
+        : Promise.resolve([]),
+      includePending
+        ? this.prisma.pendingRegistration.findMany({
+            where: pendingWhere,
+            select: {
+              id: true,
+              email: true,
+              fullName: true,
+              payload: true,
+              createdAt: true,
+              expiresAt: true,
+            },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const instructorIds = new Set<string>();
+    for (const row of pendingRows) {
+      const payload = row.payload as StudentPendingPayload;
+      if (payload.linkedInstructorId) {
+        instructorIds.add(payload.linkedInstructorId);
+      }
+    }
+
+    const instructorsLookup =
+      instructorIds.size > 0
+        ? await this.prisma.user.findMany({
+            where: { id: { in: [...instructorIds] } },
+            select: { id: true, fullName: true, email: true },
+          })
+        : [];
+    const instructorById = new Map(
+      instructorsLookup.map((instructor) => [instructor.id, instructor]),
     );
+
+    const qLower = q.toLowerCase();
+
+    const confirmed = users.map((user) => ({
+      id: user.id,
+      kind: 'CONFIRMED' as const,
+      email: user.email,
+      fullName: user.fullName,
+      phone: user.profile?.phone ?? null,
+      accessStatus: user.accessStatus,
+      isDeactivated: user.isDeactivated,
+      deletedAt: user.deletedAt?.toISOString() ?? null,
+      createdAt: user.createdAt.toISOString(),
+      linkedInstructor: user.linkedInstructor,
+    }));
+
+    const pending = pendingRows
+      .map((row) => {
+        const payload = row.payload as StudentPendingPayload;
+        const linkedInstructorId = payload.linkedInstructorId;
+        const linkedInstructor = linkedInstructorId
+          ? (instructorById.get(linkedInstructorId) ?? null)
+          : null;
+        return {
+          id: row.id,
+          kind: 'PENDING_EMAIL' as const,
+          email: row.email,
+          fullName: row.fullName,
+          phone: payload.phone ?? null,
+          accessStatus: null,
+          isDeactivated: false,
+          deletedAt: null,
+          createdAt: row.createdAt.toISOString(),
+          emailVerificationExpiresAt: row.expiresAt.toISOString(),
+          linkedInstructor,
+        };
+      })
+      .filter((student) => {
+        if (!matchesPendingPeriod(new Date(student.createdAt), period)) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          student.fullName.toLowerCase().includes(qLower) ||
+          student.email.toLowerCase().includes(qLower) ||
+          (student.phone?.toLowerCase().includes(qLower) ?? false) ||
+          (student.linkedInstructor?.fullName.toLowerCase().includes(qLower) ??
+            false) ||
+          (student.linkedInstructor?.email.toLowerCase().includes(qLower) ??
+            false)
+        );
+      });
+
+    const students = sortAdminStudentRows(
+      [...pending, ...confirmed],
+      sort,
+      order,
+    );
+
+    return {
+      view: 'students' as const,
+      students,
+      instructors: [],
+      counts,
+      analytics,
+    };
+  }
+
+  private async listInstructorsWithStudents(input: {
+    q: string;
+    sort: AdminStudentSort;
+    order: AdminStudentOrder;
+    period: AdminStudentPeriod;
+  }) {
+    const studentPeriod = registrationCreatedAtFilter(input.period);
+    const studentWhere: Prisma.UserWhereInput = { role: 'USER' };
+    if (studentPeriod) {
+      studentWhere.AND = [studentPeriod];
+    }
+
+    const instructorWhere: Prisma.UserWhereInput = {
+      role: 'INSTRUCTOR',
+      students: { some: studentWhere },
+    };
+
+    if (input.q) {
+      instructorWhere.AND = [
+        {
+          OR: [
+            { fullName: { contains: input.q, mode: 'insensitive' } },
+            { email: { contains: input.q, mode: 'insensitive' } },
+            {
+              students: {
+                some: {
+                  ...studentWhere,
+                  OR: [
+                    {
+                      fullName: {
+                        contains: input.q,
+                        mode: 'insensitive',
+                      },
+                    },
+                    {
+                      email: { contains: input.q, mode: 'insensitive' },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      ];
+    }
+
+    const rows = await this.prisma.user.findMany({
+      where: instructorWhere,
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        accessStatus: true,
+        createdAt: true,
+        students: {
+          where: studentWhere,
+          select: { createdAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+        _count: {
+          select: {
+            students: {
+              where: studentWhere,
+            },
+          },
+        },
+      },
+    });
+
+    const instructors: AdminInstructorListRow[] = rows.map((row) => ({
+      id: row.id,
+      fullName: row.fullName,
+      email: row.email,
+      accessStatus: row.accessStatus,
+      studentCount: row._count.students,
+      lastStudentRegisteredAt:
+        row.students[0]?.createdAt.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+    }));
+
+    return sortAdminInstructorRows(instructors, input.sort, input.order);
   }
 
   async getStats() {

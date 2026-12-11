@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -43,6 +44,11 @@ export class AdminPlatformServicesController {
   @Patch(':id')
   updateService(@Param('id') id: string, @Body() dto: UpdatePlatformServiceDto) {
     return this.catalog.update(id, dto);
+  }
+
+  @Delete(':id')
+  deleteService(@Param('id') id: string) {
+    return this.catalog.remove(id);
   }
 
   @Get('instructors/:instructorId/entitlements')

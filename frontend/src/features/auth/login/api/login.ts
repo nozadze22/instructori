@@ -7,6 +7,8 @@ export type AccessStatus = "PENDING" | "ACTIVE" | "BLOCKED";
 
 export type AccessSource = "ADMIN" | "PAYMENT";
 
+export type InstructorPackageAccess = "ACTIVE" | "EXPIRED";
+
 export type AuthUser = {
   userId: string;
   email: string;
@@ -15,7 +17,9 @@ export type AuthUser = {
   accessStatus: AccessStatus;
   accessSource: AccessSource | null;
   instructorCode?: string | null;
-  bankDemoAccessEnabled?: boolean;
+  instructorPackageAccess?: InstructorPackageAccess | null;
+  /** Active free admin package — purchase is blocked. */
+  instructorOnFreePackage?: boolean;
 };
 
 export type LoginResponse = {

@@ -14,6 +14,8 @@ function NotificationSocketRunner() {
 
 const IDLE_SOCKET_PATHS = new Set([
   "/login",
+  "/forgot-password",
+  "/reset-password",
   "/register",
   "/verify-email",
   "/forbidden",

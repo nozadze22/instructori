@@ -1,15 +1,18 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Ban,
   CheckCircle2,
   Clock3,
+  Gift,
+  Sparkles,
   Search,
   ShieldCheck,
   UserRound,
   Users,
 } from "lucide-react";
+import { useQueryState } from "nuqs";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -37,9 +40,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminGrantPackageDialog } from "@/features/admin/components/admin-grant-package-dialog";
+import { useAdminGrantPackageDialog } from "@/features/admin/hooks/use-admin-grant-package-dialog";
 import {
   useAdminUsers,
-  useUpdateBankDemoAccess,
   useUpdateUserAccess,
 } from "@/features/admin/hooks/users";
 import {
@@ -49,8 +53,12 @@ import {
   PageHeader,
   StatTile,
 } from "@/features/instructor/components/page-frame";
+import type { AdminUser } from "@/features/admin/api/users";
 import type { AccessStatus } from "@/features/auth/login/api/login";
+import { searchParams } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
+
+const nuqsOpts = { history: "replace", shallow: true } as const;
 
 const statusLabel: Record<AccessStatus, string> = {
   PENDING: "მოლოდინში",
@@ -94,18 +102,116 @@ function userInitials(fullName: string) {
   );
 }
 
+function UserActionButtons({
+  user,
+  busy,
+  onGrant,
+  onUpdateAccess,
+  compact = false,
+}: {
+  user: AdminUser;
+  busy: boolean;
+  onGrant: () => void;
+  onUpdateAccess: (accessStatus: AccessStatus) => void;
+  compact?: boolean;
+}) {
+  const hasFreePackage = Boolean(user.activeFreePackageName);
+  const btn = cn(
+    "h-8 cursor-pointer rounded-lg text-xs",
+    compact ? "px-2.5" : "px-3",
+  );
+
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap gap-1.5",
+        compact ? "justify-start" : "justify-end",
+      )}
+    >
+      <Button
+        size="sm"
+        variant="outline"
+        className={cn(
+          btn,
+          hasFreePackage
+            ? "border-emerald-500/45 bg-emerald-500/12 font-semibold text-emerald-800 ring-1 ring-emerald-500/20 hover:bg-emerald-500/20 dark:text-emerald-100"
+            : "border-primary/30 bg-primary/8 text-primary hover:bg-primary/15",
+        )}
+        disabled={busy}
+        title={
+          hasFreePackage
+            ? `აქტიური უფასო პაკეტი: ${user.activeFreePackageName}`
+            : "უფასო პაკეტის მინიჭება"
+        }
+        onClick={onGrant}
+      >
+        {hasFreePackage ? (
+          <Sparkles className="size-3.5 shrink-0" aria-hidden />
+        ) : (
+          <Gift className="size-3.5 shrink-0" aria-hidden />
+        )}
+        <span className={cn(compact && "sm:inline")}>
+          {hasFreePackage ? (compact ? "უფასო" : "უფასო აქტიური") : "უფასო"}
+        </span>
+      </Button>
+      {user.accessStatus !== "ACTIVE" ? (
+        <Button
+          size="sm"
+          className={btn}
+          disabled={busy}
+          onClick={() => onUpdateAccess("ACTIVE")}
+        >
+          <ShieldCheck className="size-3.5 shrink-0" />
+          გახსნა
+        </Button>
+      ) : null}
+      {user.accessStatus !== "PENDING" ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className={cn(
+            btn,
+            "border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-200",
+          )}
+          disabled={busy}
+          title="წვდომა მოლოდინში — გადახდამდე შეზღუდული"
+          onClick={() => onUpdateAccess("PENDING")}
+        >
+          <Clock3 className="size-3.5 shrink-0" />
+          {compact ? "მოლოდინი" : "მოლოდინში"}
+        </Button>
+      ) : null}
+      {user.accessStatus !== "BLOCKED" ? (
+        <Button
+          size="sm"
+          variant="destructive"
+          className={btn}
+          disabled={busy}
+          onClick={() => onUpdateAccess("BLOCKED")}
+        >
+          <Ban className="size-3.5 shrink-0" />
+          ბლოკი
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 export function AdminUsersTable() {
   const { data, isLoading } = useAdminUsers();
   const { mutate: updateAccess, isPending, variables } = useUpdateUserAccess();
-  const {
-    mutate: updateBankDemo,
-    isPending: bankDemoPending,
-    variables: bankDemoVariables,
-  } = useUpdateBankDemoAccess();
-  const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<FilterTab>("all");
-
+  const [query, setQuery] = useQueryState(
+    "adminUsersQ",
+    searchParams.adminUsersQ.withOptions(nuqsOpts),
+  );
+  const [tab, setTab] = useQueryState(
+    "adminUsersTab",
+    searchParams.adminUsersTab.withOptions(nuqsOpts),
+  );
   const users = useMemo(() => data?.users ?? [], [data?.users]);
+
+  const { grantUser, grantOpen, openGrantDialog, setGrantDialogOpen } =
+    useAdminGrantPackageDialog(users, !isLoading && data != null);
 
   const counts = useMemo(
     () => ({
@@ -138,7 +244,7 @@ export function AdminUsersTable() {
           </PageEyebrow>
         }
         title="ინსტრუქტორები"
-        description="გახსენი წვდომა უფასოდ ან დაბლოკე ანგარიში."
+        description="გახსნა = ანგარიში. უფასო პაკეტი = რეალური წვდომა არჩეული ვადით. ბლოკი = სრული შეზღუდვა."
       />
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -172,7 +278,9 @@ export function AdminUsersTable() {
             </InputGroupAddon>
             <InputGroupInput
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                void setQuery(event.target.value);
+              }}
               placeholder="ძებნა სახელით ან ელფოსტით..."
               className="h-full"
             />
@@ -181,7 +289,7 @@ export function AdminUsersTable() {
           <Tabs
             value={tab}
             onValueChange={(value) => {
-              if (value) setTab(value as FilterTab);
+              if (value) void setTab(value as FilterTab);
             }}
             className="w-full gap-0"
           >
@@ -234,161 +342,171 @@ export function AdminUsersTable() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-white/8">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-white/8 hover:bg-transparent">
-                  <TableHead className="px-4 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                    ინსტრუქტორი
-                  </TableHead>
-                  <TableHead className="hidden text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:table-cell">
-                    ელფოსტა
-                  </TableHead>
-                  <TableHead className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                    სტატუსი
-                  </TableHead>
-                  <TableHead className="hidden text-[11px] font-semibold tracking-wide text-muted-foreground uppercase lg:table-cell">
-                    რეგისტრაცია
-                  </TableHead>
-                  <TableHead className="px-4 text-right text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                    მოქმედება
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((user) => {
-                  const busy = isPending && variables?.userId === user.id;
-                  const bankDemoBusy =
-                    bankDemoPending && bankDemoVariables?.userId === user.id;
+          <>
+            {/* Mobile: stacked cards — no horizontal scroll */}
+            <ul className="space-y-3 md:hidden">
+              {filtered.map((user) => {
+                const busy = isPending && variables?.userId === user.id;
+                const hasFreePackage = Boolean(user.activeFreePackageName);
 
-                  return (
-                    <TableRow
-                      key={user.id}
-                      className="border-white/8 transition-colors hover:bg-white/4"
-                    >
-                      <TableCell className="px-4 py-3">
-                        <div className="flex min-w-[180px] items-center gap-3">
-                          <Avatar className="size-9 border border-white/10">
-                            <AvatarFallback className="bg-primary/12 text-xs font-semibold text-primary">
-                              {userInitials(user.fullName)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">
-                              {user.fullName}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground md:hidden">
-                              {user.email}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="hidden max-w-[240px] truncate text-muted-foreground md:table-cell">
-                        {user.email}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1.5">
+                return (
+                  <li
+                    key={user.id}
+                    className="rounded-2xl border border-white/10 bg-surface-lowest/50 p-3.5 shadow-sm"
+                  >
+                    <div className="flex items-start gap-3">
+                      <Avatar className="size-10 shrink-0 border border-white/10">
+                        <AvatarFallback className="bg-primary/12 text-xs font-semibold text-primary">
+                          {userInitials(user.fullName)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold tracking-tight">
+                          {user.fullName}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {user.email}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
                           <Badge
                             variant="outline"
                             className={cn(
-                              "rounded-lg px-2.5 py-0.5 font-semibold",
+                              "rounded-lg px-2 py-0.5 text-[10px] font-semibold",
                               statusBadgeClass[user.accessStatus],
                             )}
                           >
                             {statusLabel[user.accessStatus]}
                           </Badge>
-                          {user.bankDemoAccessEnabled ? (
+                          {hasFreePackage ? (
                             <Badge
                               variant="outline"
-                              className="rounded-lg border-amber-500/35 bg-amber-500/12 px-2.5 py-0.5 font-semibold text-amber-900 dark:text-amber-100"
+                              title={user.activeFreePackageName ?? undefined}
+                              className="max-w-[12rem] truncate rounded-lg border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-200"
                             >
-                              ბანკის დემო
+                              უფასო · {user.activeFreePackageName}
                             </Badge>
                           ) : null}
                         </div>
-                      </TableCell>
-                      <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
-                        {formatDate(user.createdAt)}
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <div className="flex flex-wrap justify-end gap-1.5">
-                          <Button
-                            size="sm"
-                            variant={
-                              user.bankDemoAccessEnabled ? "secondary" : "outline"
-                            }
-                            className="h-8 cursor-pointer rounded-lg px-3 text-xs"
-                            disabled={busy || bankDemoBusy}
-                            onClick={() =>
-                              updateBankDemo({
+                      </div>
+                    </div>
+                    <div className="mt-3 border-t border-white/8 pt-3">
+                      <UserActionButtons
+                        user={user}
+                        busy={Boolean(busy)}
+                        compact
+                        onGrant={() => openGrantDialog(user)}
+                        onUpdateAccess={(accessStatus) =>
+                          updateAccess({ userId: user.id, accessStatus })
+                        }
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Desktop table */}
+            <div className="admin-scrollbar hidden overflow-x-auto overscroll-x-contain rounded-xl border border-white/8 md:block">
+              <Table className="min-w-0 w-full">
+                <TableHeader>
+                  <TableRow className="border-white/8 hover:bg-transparent">
+                    <TableHead className="px-4 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      ინსტრუქტორი
+                    </TableHead>
+                    <TableHead className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      ელფოსტა
+                    </TableHead>
+                    <TableHead className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      სტატუსი
+                    </TableHead>
+                    <TableHead className="hidden text-[11px] font-semibold tracking-wide text-muted-foreground uppercase lg:table-cell">
+                      რეგისტრაცია
+                    </TableHead>
+                    <TableHead className="px-4 text-right text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      მოქმედება
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((user) => {
+                    const busy = isPending && variables?.userId === user.id;
+                    const hasFreePackage = Boolean(user.activeFreePackageName);
+
+                    return (
+                      <TableRow
+                        key={user.id}
+                        className="border-white/8 transition-colors hover:bg-white/4"
+                      >
+                        <TableCell className="px-4 py-3">
+                          <div className="flex min-w-0 max-w-[14rem] items-center gap-3">
+                            <Avatar className="size-9 shrink-0 border border-white/10">
+                              <AvatarFallback className="bg-primary/12 text-xs font-semibold text-primary">
+                                {userInitials(user.fullName)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <p className="truncate font-medium">
+                              {user.fullName}
+                            </p>
+                          </div>
+                        </TableCell>
+                        <TableCell className="max-w-[14rem] truncate text-muted-foreground">
+                          {user.email}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex max-w-[16rem] flex-wrap items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "rounded-lg px-2.5 py-0.5 font-semibold",
+                                statusBadgeClass[user.accessStatus],
+                              )}
+                            >
+                              {statusLabel[user.accessStatus]}
+                            </Badge>
+                            {hasFreePackage ? (
+                              <Badge
+                                variant="outline"
+                                title={
+                                  user.activeFreePackageName ?? undefined
+                                }
+                                className="max-w-[11rem] truncate rounded-lg border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-200"
+                              >
+                                უფასო · {user.activeFreePackageName}
+                              </Badge>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
+                          {formatDate(user.createdAt)}
+                        </TableCell>
+                        <TableCell className="px-4 py-3">
+                          <UserActionButtons
+                            user={user}
+                            busy={Boolean(busy)}
+                            onGrant={() => openGrantDialog(user)}
+                            onUpdateAccess={(accessStatus) =>
+                              updateAccess({
                                 userId: user.id,
-                                enabled: !user.bankDemoAccessEnabled,
+                                accessStatus,
                               })
                             }
-                          >
-                            {user.bankDemoAccessEnabled
-                              ? "დემო გამორთვა"
-                              : "ბანკის დემო"}
-                          </Button>
-                          {user.accessStatus !== "ACTIVE" ? (
-                            <Button
-                              size="sm"
-                              className="h-8 cursor-pointer rounded-lg px-3 text-xs"
-                              disabled={busy}
-                              onClick={() =>
-                                updateAccess({
-                                  userId: user.id,
-                                  accessStatus: "ACTIVE",
-                                })
-                              }
-                            >
-                              <ShieldCheck className="size-3.5" />
-                              გახსნა
-                            </Button>
-                          ) : null}
-                          {user.accessStatus !== "PENDING" ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="h-8 cursor-pointer rounded-lg border-white/10 px-3 text-xs"
-                              disabled={busy}
-                              onClick={() =>
-                                updateAccess({
-                                  userId: user.id,
-                                  accessStatus: "PENDING",
-                                })
-                              }
-                            >
-                              გაუქმება
-                            </Button>
-                          ) : null}
-                          {user.accessStatus !== "BLOCKED" ? (
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              className="h-8 cursor-pointer rounded-lg px-3 text-xs"
-                              disabled={busy}
-                              onClick={() =>
-                                updateAccess({
-                                  userId: user.id,
-                                  accessStatus: "BLOCKED",
-                                })
-                              }
-                            >
-                              <Ban className="size-3.5" />
-                              ბლოკი
-                            </Button>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </ContentPanel>
+
+      <AdminGrantPackageDialog
+        open={grantOpen}
+        onOpenChange={setGrantDialogOpen}
+        user={grantUser}
+      />
     </PageFrame>
   );
 }

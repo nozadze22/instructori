@@ -10,6 +10,7 @@ import { PaymentOrderExpirationService } from './payment-order-expiration.servic
 import { PaymentProviderConfig } from './payment-provider.config';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
 import { PaymentsService } from './payments.service';
+import { SubscriptionService } from './subscription.service';
 
 describe('PaymentsService BOG callback security', () => {
   let service: PaymentsService;
@@ -39,9 +40,14 @@ describe('PaymentsService BOG callback security', () => {
           useValue: {
             bogCallbackPublicKey: () => undefined,
             orderTtlMinutes: () => 15,
+            isProduction: () => false,
           },
         },
         { provide: PaymentOrderExpirationService, useValue: {} },
+        {
+          provide: SubscriptionService,
+          useValue: { upsertFromPaidOrder: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
 
@@ -109,9 +115,16 @@ describe('PaymentsService BOG callback security', () => {
         { provide: PaymentProviderRegistry, useValue: {} },
         {
           provide: PaymentProviderConfig,
-          useValue: { bogCallbackPublicKey: () => publicKeyPem },
+          useValue: {
+            bogCallbackPublicKey: () => publicKeyPem,
+            isProduction: () => false,
+          },
         },
         { provide: PaymentOrderExpirationService, useValue: {} },
+        {
+          provide: SubscriptionService,
+          useValue: { upsertFromPaidOrder: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
 

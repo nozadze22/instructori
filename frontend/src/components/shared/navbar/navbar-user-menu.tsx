@@ -11,6 +11,8 @@ import {
   LogOut,
   Map,
   MessageSquare,
+  Package,
+  Receipt,
   Settings,
   Shield,
   Users,
@@ -300,13 +302,23 @@ function UserMenuPanel({
                 />
               ) : null}
 
-              {!appUser && !isPendingAccess ? (
+              {!appUser ? (
                 <UserMenuNavRow
                   mode={mode}
-                  label="პროფილი"
-                  icon={UserRound}
+                  label="ჩემი პაკეტი"
+                  icon={Package}
                   iconMuted
-                  onClick={() => go("/profile")}
+                  onClick={() => go("/my-package")}
+                />
+              ) : null}
+
+              {!appUser ? (
+                <UserMenuNavRow
+                  mode={mode}
+                  label="ინვოისები"
+                  icon={Receipt}
+                  iconMuted
+                  onClick={() => go("/my-invoices")}
                 />
               ) : null}
 
@@ -408,8 +420,14 @@ export function NavbarUserMenu({ user }: NavbarUserMenuProps) {
       ? "პროფილი"
       : isPendingAccess
         ? "მოლოდინი"
-        : "მარშრუტები";
-  const PrimaryIcon = isAdmin ? Shield : appUser ? UserRound : Map;
+        : user.role === "INSTRUCTOR"
+          ? "პროფილი"
+          : "მარშრუტები";
+  const PrimaryIcon = isAdmin
+    ? Shield
+    : appUser || (user.role === "INSTRUCTOR" && !isPendingAccess)
+      ? UserRound
+      : Map;
 
   const statusLabel = isAdmin
     ? "ადმინი"

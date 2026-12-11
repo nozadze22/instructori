@@ -42,11 +42,10 @@ export function parseBogPaymentCallback(payload: unknown): {
     'external_order_id',
     'merchant_order_id',
   ]);
-  const paymentStatus = pickString(body, [
-    'order_status',
-    'payment_status',
-    'status',
-  ]);
+  // BOG docs: order_status is { key, value }; also accept flat string for tests/legacy.
+  const paymentStatus =
+    pickStatus(body, ['order_status', 'payment_status', 'status']) ??
+    pickString(body, ['order_status', 'payment_status', 'status']);
 
   const normalized = paymentStatus?.toLowerCase() ?? '';
   const isPaid =
@@ -57,6 +56,23 @@ export function parseBogPaymentCallback(payload: unknown): {
     normalized === 'approved';
 
   return { bogOrderId, externalOrderId, paymentStatus, isPaid };
+}
+
+/** Reads BOG status objects (`{ key: "completed" }`) or plain strings. */
+function pickStatus(
+  body: Record<string, unknown>,
+  keys: string[],
+): string | null {
+  for (const key of keys) {
+    const value = body[key];
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const nested = value as Record<string, unknown>;
+      if (typeof nested.key === 'string' && nested.key.trim()) {
+        return nested.key.trim();
+      }
+    }
+  }
+  return null;
 }
 
 function pickString(

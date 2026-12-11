@@ -9,7 +9,9 @@ import type { AuthUser } from '../auth/dto/auth-types';
 import {
   activeEntitlementWhere,
   computeStackedPaymentEntitlementPeriod,
+  entitlementGrantsPackageAccess,
   IndefiniteEntitlementBlocksPaymentError,
+  MS_PER_DAY,
   paymentEntitlementReason,
 } from './entitlement.util';
 import type {
@@ -17,18 +19,23 @@ import type {
   UpdateInstructorEntitlementDto,
 } from './dto/platform-services.dto';
 import { lockInstructorServicePaymentStack } from './entitlement-stack-lock.util';
+import { resolveCatalogPricing } from './platform-service-pricing.util';
 import { PlatformServicesService } from './platform-services.service';
 
 export type ResolvedServiceOffer = {
   serviceId: string;
   serviceSlug: string;
   serviceName: string;
+  description: string | null;
   durationDays: number | null;
   catalogPriceGel: number;
   finalPriceGel: number;
   hasAccess: boolean;
   entitlementId: string | null;
   accessSource: 'CATALOG' | 'ENTITLEMENT' | null;
+  /** Active admin free package — purchase is blocked platform-wide. */
+  onFreePackage: boolean;
+  purchaseBlockedReason: 'FREE_PACKAGE' | null;
 };
 
 const entitlementSelect = {
@@ -73,6 +80,14 @@ export class InstructorEntitlementsService {
     at: Date = new Date(),
   ): Promise<ResolvedServiceOffer> {
     const service = await this.platformServices.getBySlug(serviceSlug);
+    const pricing = resolveCatalogPricing(service);
+    const onFreePackage = await this.hasActiveFreePackageAccess(
+      instructorId,
+      at,
+    );
+    const purchaseBlockedReason = onFreePackage
+      ? ('FREE_PACKAGE' as const)
+      : null;
     const entitlement = await this.prisma.instructorServiceEntitlement.findFirst({
       where: {
         instructorId,
@@ -83,20 +98,22 @@ export class InstructorEntitlementsService {
     });
 
     if (entitlement) {
-      const finalPriceGel = this.finalPriceFromEntitlement(
-        service.priceGel,
-        entitlement,
-      );
+      const finalPriceGel = onFreePackage
+        ? 0
+        : this.finalPriceFromEntitlement(pricing.finalPriceGel, entitlement);
       return {
         serviceId: service.id,
         serviceSlug: service.slug,
         serviceName: service.name,
+        description: service.description ?? null,
         durationDays: service.durationDays,
-        catalogPriceGel: service.priceGel,
+        catalogPriceGel: pricing.catalogPriceGel,
         finalPriceGel,
         hasAccess: this.grantsServiceAccess(entitlement),
         entitlementId: entitlement.id,
         accessSource: 'ENTITLEMENT',
+        onFreePackage,
+        purchaseBlockedReason,
       };
     }
 
@@ -104,12 +121,15 @@ export class InstructorEntitlementsService {
       serviceId: service.id,
       serviceSlug: service.slug,
       serviceName: service.name,
+      description: service.description ?? null,
       durationDays: service.durationDays,
-      catalogPriceGel: service.priceGel,
-      finalPriceGel: service.priceGel,
+      catalogPriceGel: pricing.catalogPriceGel,
+      finalPriceGel: onFreePackage ? 0 : pricing.finalPriceGel,
       hasAccess: false,
       entitlementId: null,
       accessSource: null,
+      onFreePackage,
+      purchaseBlockedReason,
     };
   }
 
@@ -120,6 +140,41 @@ export class InstructorEntitlementsService {
   ): Promise<boolean> {
     const offer = await this.resolveOffer(instructorId, serviceSlug, at);
     return offer.hasAccess;
+  }
+
+  /** Any non-expired entitlement that unlocks paid platform features. */
+  async hasActivePackageAccess(
+    instructorId: string,
+    at: Date = new Date(),
+  ): Promise<boolean> {
+    const rows = await this.prisma.instructorServiceEntitlement.findMany({
+      where: {
+        instructorId,
+        ...activeEntitlementWhere(at),
+      },
+      select: {
+        isFree: true,
+        customPriceGel: true,
+        source: true,
+      },
+    });
+    return rows.some((row) => entitlementGrantsPackageAccess(row));
+  }
+
+  /** Active free admin grant (or zero-price grant) — blocks paid checkout. */
+  async hasActiveFreePackageAccess(
+    instructorId: string,
+    at: Date = new Date(),
+  ): Promise<boolean> {
+    const row = await this.prisma.instructorServiceEntitlement.findFirst({
+      where: {
+        instructorId,
+        ...activeEntitlementWhere(at),
+        OR: [{ isFree: true }, { customPriceGel: 0 }],
+      },
+      select: { id: true },
+    });
+    return row != null;
   }
 
   async listInstructorIdsWithActiveAccess(
@@ -145,6 +200,56 @@ export class InstructorEntitlementsService {
       orderBy: { createdAt: 'desc' },
       select: entitlementSelect,
     });
+  }
+
+  async listMine(instructorId: string) {
+    const now = new Date();
+    const rows = await this.prisma.instructorServiceEntitlement.findMany({
+      where: { instructorId, revokedAt: null },
+      orderBy: [{ startsAt: 'desc' }],
+      select: entitlementSelect,
+    });
+
+    return {
+      items: rows.map((row) => {
+        const serviceName =
+          row.purchasedServiceName?.trim() || row.service.name;
+        const durationDays =
+          row.purchasedDurationDays ?? row.service.durationDays;
+        let status: 'ACTIVE' | 'SCHEDULED' | 'EXPIRED';
+        if (row.startsAt.getTime() > now.getTime()) {
+          status = 'SCHEDULED';
+        } else if (row.expiresAt && row.expiresAt.getTime() <= now.getTime()) {
+          status = 'EXPIRED';
+        } else {
+          status = 'ACTIVE';
+        }
+
+        const daysRemaining =
+          row.expiresAt == null
+            ? null
+            : Math.max(
+                0,
+                Math.ceil(
+                  (row.expiresAt.getTime() - now.getTime()) / MS_PER_DAY,
+                ),
+              );
+
+        return {
+          id: row.id,
+          serviceName,
+          serviceSlug: row.purchasedServiceSlug ?? row.service.slug,
+          durationDays,
+          startsAt: row.startsAt.toISOString(),
+          expiresAt: row.expiresAt?.toISOString() ?? null,
+          daysRemaining,
+          unlimited: row.expiresAt == null,
+          status,
+          source: row.source,
+          isFree: row.isFree || row.customPriceGel === 0,
+        };
+      }),
+    };
   }
 
   listForService(serviceId: string) {
@@ -179,6 +284,7 @@ export class InstructorEntitlementsService {
     }
 
     const startsAt = dto.startsAt ?? new Date();
+    const expiresAt = this.resolveGrantExpiresAt(startsAt, dto);
 
     return this.prisma.$transaction(async (tx) => {
       await tx.instructorServiceEntitlement.updateMany({
@@ -190,21 +296,63 @@ export class InstructorEntitlementsService {
         data: { revokedAt: new Date() },
       });
 
-      return tx.instructorServiceEntitlement.create({
+      const created = await tx.instructorServiceEntitlement.create({
         data: {
           instructorId,
           serviceId: dto.serviceId,
           isFree,
           customPriceGel: isFree ? null : customPriceGel,
           startsAt,
-          expiresAt: dto.expiresAt ?? null,
+          expiresAt,
           reason: dto.reason?.trim() || null,
           grantedById: admin.userId,
           source: 'ADMIN_GRANT',
         },
         select: entitlementSelect,
       });
+
+      // Free package unlock: activate pending instructors in one step
+      if (isFree) {
+        await tx.user.updateMany({
+          where: {
+            id: instructorId,
+            role: 'INSTRUCTOR',
+            accessStatus: 'PENDING',
+          },
+          data: {
+            accessStatus: 'ACTIVE',
+            accessSource: 'ADMIN',
+            accessGrantedAt: new Date(),
+          },
+        });
+      }
+
+      return created;
     });
+  }
+
+  private resolveGrantExpiresAt(
+    startsAt: Date,
+    dto: Pick<GrantInstructorEntitlementDto, 'expiresAt' | 'durationDays'>,
+  ): Date | null {
+    if (dto.expiresAt !== undefined && dto.expiresAt !== null) {
+      if (
+        dto.durationDays != null &&
+        dto.durationDays > 0
+      ) {
+        throw new BadRequestException(
+          'Provide either expiresAt or durationDays, not both',
+        );
+      }
+      return dto.expiresAt;
+    }
+    if (dto.expiresAt === null) {
+      return null;
+    }
+    if (dto.durationDays != null && dto.durationDays > 0) {
+      return new Date(startsAt.getTime() + dto.durationDays * MS_PER_DAY);
+    }
+    return null;
   }
 
   async update(id: string, dto: UpdateInstructorEntitlementDto) {
@@ -349,9 +497,7 @@ export class InstructorEntitlementsService {
     customPriceGel: number | null;
     source: 'ADMIN_GRANT' | 'PAYMENT';
   }): boolean {
-    if (entitlement.isFree || entitlement.customPriceGel === 0) return true;
-    if (entitlement.source === 'PAYMENT') return true;
-    return false;
+    return entitlementGrantsPackageAccess(entitlement);
   }
 
   private finalPriceFromEntitlement(
