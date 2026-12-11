@@ -75,6 +75,19 @@ function pickStatus(
   return null;
 }
 
+/** GET /payments/v1/receipt/:order_id — when callback did not arrive. */
+export function parseBogReceipt(receipt: Record<string, unknown>): {
+  bogOrderId: string | null;
+  paymentStatus: string | null;
+  isPaid: boolean;
+} {
+  return parseBogPaymentCallback({
+    order_id: receipt.order_id,
+    external_order_id: receipt.external_order_id,
+    order_status: receipt.order_status,
+  });
+}
+
 function pickString(
   body: Record<string, unknown>,
   keys: string[],

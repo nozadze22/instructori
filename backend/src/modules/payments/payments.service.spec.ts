@@ -11,7 +11,13 @@ import { PlatformServicesService } from '../platform-services/platform-services.
 import { PaymentOrderExpirationService } from './payment-order-expiration.service';
 import { PaymentProviderConfig } from './payment-provider.config';
 import { PaymentProviderRegistry } from './providers/payment-provider.registry';
+import { BogPaymentsClient } from './bog/bog-payments.client';
 import { PaymentsService } from './payments.service';
+
+const mockBogClient = {
+  isConfigured: () => false,
+  getReceipt: jest.fn(),
+};
 import { SubscriptionService } from './subscription.service';
 
 describe('PaymentsService.fulfillPaidOrder', () => {
@@ -109,6 +115,7 @@ describe('PaymentsService.fulfillPaidOrder', () => {
           provide: SubscriptionService,
           useValue: { upsertFromPaidOrder },
         },
+        { provide: BogPaymentsClient, useValue: mockBogClient },
       ],
     }).compile();
 
@@ -296,6 +303,7 @@ describe('PaymentsService.createCheckout', () => {
           provide: SubscriptionService,
           useValue: { upsertFromPaidOrder: jest.fn().mockResolvedValue(undefined) },
         },
+        { provide: BogPaymentsClient, useValue: mockBogClient },
       ],
     }).compile();
 
@@ -434,6 +442,7 @@ describe('PaymentsService.completeMockPayment', () => {
           provide: SubscriptionService,
           useValue: { upsertFromPaidOrder: jest.fn().mockResolvedValue(undefined) },
         },
+        { provide: BogPaymentsClient, useValue: mockBogClient },
       ],
     }).compile();
 

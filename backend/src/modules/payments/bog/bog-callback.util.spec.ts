@@ -1,4 +1,4 @@
-import { parseBogPaymentCallback } from './bog-callback.util';
+import { parseBogPaymentCallback, parseBogReceipt } from './bog-callback.util';
 
 describe('parseBogPaymentCallback', () => {
   it('treats documented BOG order_status.key completed as paid', () => {
@@ -40,5 +40,14 @@ describe('parseBogPaymentCallback', () => {
 
     expect(parsed.isPaid).toBe(true);
     expect(parsed.paymentStatus).toBe('completed');
+  });
+
+  it('parses receipt API payload', () => {
+    const parsed = parseBogReceipt({
+      order_id: 'bog-r1',
+      order_status: { key: 'completed', value: 'done' },
+    });
+    expect(parsed.isPaid).toBe(true);
+    expect(parsed.bogOrderId).toBe('bog-r1');
   });
 });
