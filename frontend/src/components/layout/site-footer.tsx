@@ -7,13 +7,13 @@ import { APP_BRAND_NAME, APP_BRAND_NAME_LATIN } from "@/lib/site-config";
 const platformLinks = [
   { label: "მარშრუტები", href: "/marshrutebi" },
   { label: "ინსტრუქტორები", href: "/instructors" },
-  { label: "ვიქტორინები", href: "/quizzes" },
+  { label: "თეორია", href: "/theory" },
+  { label: "ქვიზი", href: "/kvizi" },
   { label: "რეგისტრაცია", href: "/register" },
   { label: "კონტაქტი", href: "/contact" },
 ];
 
 const companyLinks = [
-  { label: "სარჩევი", href: "/sarchvevi" },
   { label: "ჩვენს შესახებ", href: "/about" },
   { label: "კარიერა", href: "#" },
   { label: "ბლოგი", href: "#" },

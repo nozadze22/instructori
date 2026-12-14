@@ -251,57 +251,84 @@ export class AdminService {
     );
   }
 
-  async listUsers() {
-    const users = await this.prisma.user.findMany({
-      where: { role: 'INSTRUCTOR' },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        role: true,
-        accessStatus: true,
-        accessSource: true,
-        accessGrantedAt: true,
-        createdAt: true,
-      },
-    });
+  async listUsers(query: { deleted?: boolean } = {}) {
+    const deletedOnly = query.deleted === true;
+
+    const [users, deletedCount] = await Promise.all([
+      this.prisma.user.findMany({
+        where: {
+          role: 'INSTRUCTOR',
+          deletedAt: deletedOnly ? { not: null } : null,
+        },
+        orderBy: deletedOnly
+          ? { deletedAt: 'desc' }
+          : { createdAt: 'desc' },
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          role: true,
+          accessStatus: true,
+          accessSource: true,
+          accessGrantedAt: true,
+          createdAt: true,
+          deletedAt: true,
+        },
+      }),
+      deletedOnly
+        ? Promise.resolve(0)
+        : this.prisma.user.count({
+            where: { role: 'INSTRUCTOR', deletedAt: { not: null } },
+          }),
+    ]);
 
     if (users.length === 0) {
-      return { users: [] };
+      return { users: [], deletedCount };
     }
 
-    const now = new Date();
-    const freeRows =
-      await this.prisma.instructorServiceEntitlement.findMany({
-        where: {
-          instructorId: { in: users.map((user) => user.id) },
-          ...activeEntitlementWhere(now),
-          OR: [{ isFree: true }, { customPriceGel: 0 }],
-        },
-        select: {
-          instructorId: true,
-          purchasedServiceName: true,
-          service: { select: { name: true } },
-          startsAt: true,
-        },
-        orderBy: { startsAt: 'desc' },
-      });
-
     const activeFreePackageByInstructor = new Map<string, string>();
-    for (const row of freeRows) {
-      if (activeFreePackageByInstructor.has(row.instructorId)) continue;
-      const label =
-        row.purchasedServiceName?.trim() || row.service.name.trim();
-      activeFreePackageByInstructor.set(row.instructorId, label);
+    if (!deletedOnly) {
+      const now = new Date();
+      const freeRows =
+        await this.prisma.instructorServiceEntitlement.findMany({
+          where: {
+            instructorId: { in: users.map((user) => user.id) },
+            ...activeEntitlementWhere(now),
+            OR: [{ isFree: true }, { customPriceGel: 0 }],
+          },
+          select: {
+            instructorId: true,
+            purchasedServiceName: true,
+            service: { select: { name: true } },
+            startsAt: true,
+          },
+          orderBy: { startsAt: 'desc' },
+        });
+
+      for (const row of freeRows) {
+        if (activeFreePackageByInstructor.has(row.instructorId)) continue;
+        const label =
+          row.purchasedServiceName?.trim() || row.service.name.trim();
+        activeFreePackageByInstructor.set(row.instructorId, label);
+      }
     }
 
     return {
       users: users.map((user) => ({
-        ...user,
-        activeFreePackageName:
-          activeFreePackageByInstructor.get(user.id) ?? null,
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+        accessStatus: user.accessStatus,
+        accessSource: user.accessSource,
+        accessGrantedAt: user.accessGrantedAt,
+        createdAt: user.createdAt,
+        deletedAt: user.deletedAt,
+        activeFreePackageName: deletedOnly
+          ? null
+          : (activeFreePackageByInstructor.get(user.id) ?? null),
       })),
+      deletedCount,
     };
   }
 
@@ -990,9 +1017,12 @@ export class AdminService {
   async updateUserAccess(userId: string, dto: UpdateUserAccessDto) {
     const existing = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true },
+      select: { id: true, deletedAt: true },
     });
     if (!existing) throw new NotFoundException('User not found');
+    if (existing.deletedAt) {
+      throw new BadRequestException('deleted user');
+    }
 
     const accessStatus = dto.accessStatus;
     const isActive = accessStatus === 'ACTIVE';

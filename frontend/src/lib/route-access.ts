@@ -3,6 +3,8 @@ const APP_USER_PUBLIC_PATHS = [
   /^\/$/,
   /^\/contact$/,
   /^\/about$/,
+  /^\/kvizi$/,
+  /^\/theory(\/.*)?$/,
   /^\/sarchvevi$/,
   /^\/quizzes(\/.*)?$/,
   /^\/profile(\/.*)?$/,
@@ -37,6 +39,7 @@ const INSTRUCTOR_ONLY_PATHS = [
   /^\/checkout\/?$/,
   /^\/my-package\/?$/,
   /^\/my-invoices\/?$/,
+  /^\/support\/?$/,
 ] as const;
 
 export const FORBIDDEN_PATH = "/forbidden";
@@ -53,6 +56,7 @@ const PENDING_INSTRUCTOR_ALLOWED_PATHS = [
   /^\/checkout\/?$/,
   /^\/my-package\/?$/,
   /^\/my-invoices\/?$/,
+  /^\/support\/?$/,
   /^\/payment(\/.*)?$/,
   // Account only — full /profile requires ACTIVE (AccessGuard + package).
   /^\/profile\/settings\/?$/,
@@ -61,6 +65,9 @@ const PENDING_INSTRUCTOR_ALLOWED_PATHS = [
   /^\/forbidden\/?$/,
   /^\/login\/?$/,
   /^\/logout\/?$/,
+  /** თეორია — უფასო, რეგისტრაციის გარეშე */
+  /^\/theory(\/.*)?$/,
+  /^\/kvizi(\/.*)?$/,
 ] as const;
 
 /** ACTIVE instructor whose paid entitlement period ended — renew via packages. */

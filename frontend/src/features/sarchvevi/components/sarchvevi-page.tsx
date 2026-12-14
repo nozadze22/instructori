@@ -18,7 +18,8 @@ export function SarchveviPage() {
             საგამოცდო სარჩევი
           </h1>
           <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
-            უყურე ვიდეოს და გაიარე პრაქტიკული გამოცდის ვიქტორინა.
+            უყურე ვიდეოს და გადადი ქვემოთ პრაქტიკული გამოცდის კითხვებზე — უფასო,
+            შესვლის გარეშეც.
           </p>
         </header>
 
@@ -37,7 +38,7 @@ export function SarchveviPage() {
           </video>
         </section>
 
-        <SarchveviQuizSection />
+        <SarchveviQuizSection autoOpenFirstQuiz studyModeBrowse />
       </div>
     </main>
   );

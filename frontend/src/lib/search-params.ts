@@ -6,6 +6,8 @@ import {
   parseAsStringEnum,
 } from "nuqs/server";
 
+import { INSTRUCTOR_SUPPORT_CATEGORIES } from "@/features/support/api/support";
+
 /** Shared URL parsers — use with useQueryState / useQueryStates */
 export const searchParams = {
   q: parseAsString.withDefault(""),
@@ -102,10 +104,19 @@ export const searchParams = {
     "ACTIVE",
     "PENDING",
     "BLOCKED",
+    "DELETED",
   ] as const).withDefault("all"),
   /** Admin /users — name/email search */
   adminUsersQ: parseAsString.withDefault(""),
   adminUsersPage: parseAsInteger.withDefault(1),
+  /** /support — topic chip + deep links */
+  supportCategory: parseAsStringEnum(
+    [...INSTRUCTOR_SUPPORT_CATEGORIES] as [
+      (typeof INSTRUCTOR_SUPPORT_CATEGORIES)[number],
+      ...(typeof INSTRUCTOR_SUPPORT_CATEGORIES)[number][],
+    ],
+  ).withDefault("other"),
+  supportRef: parseAsString.withDefault(""),
 };
 
 /** Server Components: parse searchParams once per request */

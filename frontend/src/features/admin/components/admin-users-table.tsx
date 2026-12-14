@@ -80,6 +80,7 @@ const filterTabs = [
   { value: "ACTIVE", label: "აქტიური" },
   { value: "PENDING", label: "მოლოდინში" },
   { value: "BLOCKED", label: "დაბლოკილი" },
+  { value: "DELETED", label: "წაშლილი" },
 ] as const;
 
 type FilterTab = (typeof filterTabs)[number]["value"];
@@ -104,6 +105,30 @@ function userInitials(fullName: string) {
   );
 }
 
+function UserStatusBadge({ user }: { user: AdminUser }) {
+  if (user.deletedAt) {
+    return (
+      <Badge
+        variant="outline"
+        className="rounded-lg border-destructive/25 bg-destructive/10 px-2.5 py-0.5 font-semibold text-destructive"
+      >
+        წაშლილი
+      </Badge>
+    );
+  }
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "rounded-lg px-2.5 py-0.5 font-semibold",
+        statusBadgeClass[user.accessStatus],
+      )}
+    >
+      {statusLabel[user.accessStatus]}
+    </Badge>
+  );
+}
+
 function UserActionButtons({
   user,
   busy,
@@ -117,6 +142,14 @@ function UserActionButtons({
   onUpdateAccess: (accessStatus: AccessStatus) => void;
   compact?: boolean;
 }) {
+  if (user.deletedAt) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        ანგარიში წაშლილია — მოქმედება არ არის ხელმისაწვდომი.
+      </p>
+    );
+  }
+
   const hasFreePackage = Boolean(user.activeFreePackageName);
   const btn = cn(
     "h-8 cursor-pointer rounded-lg text-xs",
@@ -200,7 +233,6 @@ function UserActionButtons({
 }
 
 export function AdminUsersTable() {
-  const { data, isLoading } = useAdminUsers();
   const { mutate: updateAccess, isPending, variables } = useUpdateUserAccess();
   const [query, setQuery] = useQueryState(
     "adminUsersQ",
@@ -210,6 +242,16 @@ export function AdminUsersTable() {
     "adminUsersTab",
     searchParams.adminUsersTab.withOptions(nuqsOpts),
   );
+  const isDeletedTab = tab === "DELETED";
+  const { data: activeData, isLoading: activeLoading } = useAdminUsers({
+    deleted: false,
+  });
+  const { data: deletedData, isLoading: deletedLoading } = useAdminUsers({
+    deleted: true,
+    enabled: isDeletedTab,
+  });
+  const data = isDeletedTab ? deletedData : activeData;
+  const isLoading = isDeletedTab ? deletedLoading : activeLoading;
   const [pageRaw, setPageRaw] = useQueryState(
     "adminUsersPage",
     searchParams.adminUsersPage.withOptions(nuqsOpts),
@@ -230,20 +272,24 @@ export function AdminUsersTable() {
   const { grantUser, grantOpen, openGrantDialog, setGrantDialogOpen } =
     useAdminGrantPackageDialog(users, !isLoading && data != null);
 
-  const counts = useMemo(
-    () => ({
-      all: users.length,
-      ACTIVE: users.filter((u) => u.accessStatus === "ACTIVE").length,
-      PENDING: users.filter((u) => u.accessStatus === "PENDING").length,
-      BLOCKED: users.filter((u) => u.accessStatus === "BLOCKED").length,
-    }),
-    [users],
-  );
+  const counts = useMemo(() => {
+    const activeUsers = activeData?.users ?? [];
+    return {
+      all: activeUsers.length,
+      ACTIVE: activeUsers.filter((u) => u.accessStatus === "ACTIVE").length,
+      PENDING: activeUsers.filter((u) => u.accessStatus === "PENDING").length,
+      BLOCKED: activeUsers.filter((u) => u.accessStatus === "BLOCKED").length,
+      DELETED: activeData?.deletedCount ?? 0,
+    };
+  }, [activeData]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return users.filter((user) => {
-      const matchesTab = tab === "all" || user.accessStatus === tab;
+      const matchesTab =
+        tab === "all" ||
+        tab === "DELETED" ||
+        user.accessStatus === tab;
       const matchesQuery =
         !q ||
         user.fullName.toLowerCase().includes(q) ||
@@ -330,7 +376,7 @@ export function AdminUsersTable() {
             }}
             className="w-full gap-0"
           >
-            <TabsList className="grid h-auto min-h-10 w-full grid-cols-2 gap-1 rounded-xl bg-surface-lowest/70 p-1 group-data-horizontal/tabs:h-auto! sm:grid-cols-4">
+            <TabsList className="grid h-auto min-h-10 w-full grid-cols-2 gap-1 rounded-xl bg-surface-lowest/70 p-1 group-data-horizontal/tabs:h-auto! sm:grid-cols-3 lg:grid-cols-5">
               {filterTabs.map((item) => (
                 <TabsTrigger
                   key={item.value}
@@ -339,9 +385,11 @@ export function AdminUsersTable() {
                 >
                   <span className="whitespace-nowrap">{item.label}</span>
                   <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-white/10 bg-black/20 px-1 text-[10px] font-semibold tabular-nums text-muted-foreground">
-                    {isLoading
+                    {activeLoading && item.value !== "DELETED"
                       ? "—"
-                      : counts[item.value === "all" ? "all" : item.value]}
+                      : item.value === "DELETED" && isDeletedTab && deletedLoading
+                        ? "—"
+                        : counts[item.value]}
                   </span>
                 </TabsTrigger>
               ))}
@@ -405,15 +453,7 @@ export function AdminUsersTable() {
                           {user.email}
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          <Badge
-                            variant="outline"
-                            className={cn(
-                              "rounded-lg px-2 py-0.5 text-[10px] font-semibold",
-                              statusBadgeClass[user.accessStatus],
-                            )}
-                          >
-                            {statusLabel[user.accessStatus]}
-                          </Badge>
+                          <UserStatusBadge user={user} />
                           {hasFreePackage ? (
                             <Badge
                               variant="outline"
@@ -491,15 +531,7 @@ export function AdminUsersTable() {
                         </TableCell>
                         <TableCell>
                           <div className="flex max-w-[16rem] flex-wrap items-center gap-2">
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                "rounded-lg px-2.5 py-0.5 font-semibold",
-                                statusBadgeClass[user.accessStatus],
-                              )}
-                            >
-                              {statusLabel[user.accessStatus]}
-                            </Badge>
+                            <UserStatusBadge user={user} />
                             {hasFreePackage ? (
                               <Badge
                                 variant="outline"
@@ -514,7 +546,16 @@ export function AdminUsersTable() {
                           </div>
                         </TableCell>
                         <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
-                          {formatDate(user.createdAt)}
+                          {user.deletedAt ? (
+                            <span>
+                              წაშლა:{" "}
+                              <span className="text-foreground/80">
+                                {formatDate(user.deletedAt)}
+                              </span>
+                            </span>
+                          ) : (
+                            formatDate(user.createdAt)
+                          )}
                         </TableCell>
                         <TableCell className="px-4 py-3">
                           <UserActionButtons

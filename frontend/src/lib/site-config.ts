@@ -46,6 +46,9 @@ export const LOCAL_BACKEND_URL = "http://127.0.0.1:4001";
 /** Use 127.0.0.1 in dev — Node fetch on Windows often hits ::1 while Nest binds IPv4 only. */
 export const LOCAL_NOTIFICATION_URL = "http://127.0.0.1:4002";
 export const LOCAL_CHAT_URL = "http://127.0.0.1:4003";
+export const LOCAL_THEORY_URL = "http://127.0.0.1:4004";
+
+export const PRODUCTION_THEORY_URL = "https://simdrive-pro-theory.fly.dev";
 
 /** Comma-separated value for Fly `CORS_ORIGIN` on API + notification apps. */
 export const PRODUCTION_CORS_ORIGIN = PRODUCTION_APP_ORIGINS.join(",");

@@ -6,6 +6,13 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  async redirects() {
+    return [
+      { source: "/quizzes", destination: "/theory", permanent: true },
+      { source: "/quizzes/:path*", destination: "/theory/:path*", permanent: true },
+      { source: "/sarchvevi", destination: "/kvizi", permanent: true },
+    ];
+  },
   /** Dev: allow localhost and 127.0.0.1 so HMR + Maps match production behavior. */
   allowedDevOrigins: ["localhost", "127.0.0.1"],
   images: {
@@ -17,6 +24,10 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "s3-instructor-bucket.s3.eu-north-1.amazonaws.com",
+      },
+      {
+        protocol: "https",
+        hostname: "raw.githubusercontent.com",
       },
     ],
   },

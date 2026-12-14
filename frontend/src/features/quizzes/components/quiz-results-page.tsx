@@ -1,9 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
 import {
   ArrowLeft,
   CalendarCheck,
@@ -15,12 +13,13 @@ import {
 
 import { LoadingFallback } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
-import { AuthGate } from "@/features/auth/components/auth-gate";
 import {
   useQuizAttemptResult,
   useQuizStudentState,
   useStartQuizAttempt,
 } from "@/features/quizzes/hooks/quizzes";
+import { TheoryQuestionImage } from "@/features/theory/components/theory-question-image";
+import { THEORY_BASE_PATH } from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
 
 const OPTION_LETTERS = ["ა", "ბ", "გ", "დ"] as const;
@@ -47,10 +46,7 @@ function QuizResultsInner({ attemptId }: { attemptId: string }) {
   const { data: studentState } = useQuizStudentState(true);
   const startAttempt = useStartQuizAttempt();
 
-  const quizState = useMemo(
-  () => studentState?.quizzes.find((q) => q.quizId === data?.quizId),
-    [studentState, data?.quizId],
-  );
+  const canRetakeExam = studentState?.canStartExam === true;
 
   if (isLoading) {
     return <LoadingFallback message="შედეგი იტვირთება..." />;
@@ -66,7 +62,7 @@ function QuizResultsInner({ attemptId }: { attemptId: string }) {
 
   const score = Math.round(data.scorePercent);
   const finishedLabel = formatWhen(data.completedAt);
-  const canRetake = !quizState?.attemptsExhausted && quizState?.canStart !== false;
+  const passed = data.passed === true;
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-gradient-to-b from-sky-50/70 via-background to-background dark:from-sky-950/15">
@@ -75,17 +71,27 @@ function QuizResultsInner({ attemptId }: { attemptId: string }) {
           variant="ghost"
           className="w-fit cursor-pointer gap-2 rounded-xl"
           nativeButton={false}
-          render={<Link href="/sarchvevi#quizzes" />}
+          render={<Link href={`${THEORY_BASE_PATH}#exam`} />}
         >
           <ArrowLeft className="size-4" />
-          სარჩევი
+          თეორია
         </Button>
 
         <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-sky-50 via-card to-primary/10 p-8 text-center shadow-[0_24px_60px_-28px_rgba(2,132,199,0.55)] dark:from-sky-950/30">
           <p className="text-sm font-semibold text-muted-foreground">
             {data.quizTitle}
           </p>
-          <p className="mt-4 text-6xl font-extrabold text-primary tabular-nums md:text-7xl">
+          <p
+            className={cn(
+              "mt-2 text-lg font-bold",
+              passed
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-rose-600 dark:text-rose-400",
+            )}
+          >
+            {passed ? "ჩაბარებული" : "ჩაუვარდა"}
+          </p>
+          <p className="mt-2 text-6xl font-extrabold text-primary tabular-nums md:text-7xl">
             {score}%
           </p>
           <p className="mt-3 text-base text-muted-foreground">
@@ -109,16 +115,16 @@ function QuizResultsInner({ attemptId }: { attemptId: string }) {
             </p>
           ) : null}
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {canRetake ? (
+            {canRetakeExam ? (
               <Button
                 size="lg"
                 className="cursor-pointer gap-2 rounded-xl font-bold shadow-lg shadow-primary/25"
                 disabled={startAttempt.isPending}
                 onClick={() =>
-                  startAttempt.mutate(data.quizId, {
+                  startAttempt.mutate(undefined, {
                     onSuccess: (attempt) => {
                       router.push(
-                        `/quizzes/${data.quizSlug}/attempt/${attempt.attemptId}`,
+                        `${THEORY_BASE_PATH}/exam/attempt/${attempt.attemptId}`,
                       );
                     },
                   })
@@ -178,15 +184,7 @@ function QuizResultsInner({ attemptId }: { attemptId: string }) {
                 </div>
 
                 {item.imageUrl ? (
-                  <div className="relative aspect-video max-h-72 w-full overflow-hidden rounded-2xl bg-muted">
-                    <Image
-                      src={item.imageUrl}
-                      alt=""
-                      fill
-                      className="object-contain"
-                      sizes="(max-width: 768px) 100vw, 720px"
-                    />
-                  </div>
+                  <TheoryQuestionImage src={item.imageUrl} variant="hero" />
                 ) : null}
 
                 <ul className="grid gap-2.5">
@@ -272,13 +270,5 @@ function QuizResultsInner({ attemptId }: { attemptId: string }) {
 }
 
 export function QuizResultsPage({ attemptId }: { attemptId: string }) {
-  return (
-    <AuthGate
-      roles={["USER"]}
-      redirectTo={`/login?next=${encodeURIComponent(`/quizzes/results/${attemptId}`)}`}
-      loginRedirect={`/login?next=${encodeURIComponent(`/quizzes/results/${attemptId}`)}`}
-    >
-      <QuizResultsInner attemptId={attemptId} />
-    </AuthGate>
-  );
+  return <QuizResultsInner attemptId={attemptId} />;
 }

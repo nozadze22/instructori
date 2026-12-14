@@ -23,6 +23,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "scrape:sa-routes": "node scripts/scrape-sa-route-sources.mjs",
+    "reconcile:instructor-access": "tsx scripts/reconcile-instructor-access-prod.mjs",
     "sync:to-production": "tsx scripts/sync-to-production.mjs",
     "sync:from-production": "tsx scripts/sync-from-production.mjs",
     "clone:to-production": "tsx scripts/clone-database.mjs",

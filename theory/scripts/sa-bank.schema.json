@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://instructorebi.local/schemas/sa-bank.schema.json",
+  "title": "Service Agency theory bank (normalized import)",
+  "description": "Hand-exported / transformed dump from my.sa.gov.ge (or Service Agency app). One file per license category. B and B1 share the same bank (licenseCategory: B).",
+  "type": "object",
+  "required": ["licenseCategory", "tickets"],
+  "additionalProperties": false,
+  "properties": {
+    "licenseCategory": {
+      "type": "string",
+      "enum": ["AM", "A", "B", "C", "C1", "D", "D1", "T", "TRAM", "MIL"],
+      "description": "Official license category. B covers B/B1."
+    },
+    "source": {
+      "type": "string",
+      "description": "Human note, e.g. my.sa.gov.ge export date"
+    },
+    "tickets": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/ticket" }
+    }
+  },
+  "$defs": {
+    "ticket": {
+      "type": "object",
+      "required": ["ticketNumber", "questions"],
+      "additionalProperties": false,
+      "properties": {
+        "ticketNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Display / catalog number within the license category"
+        },
+        "title": {
+          "type": "string",
+          "description": "Optional; default ბილეთი №{n}"
+        },
+        "description": { "type": ["string", "null"] },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/question" }
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": ["prompt", "options", "correctIndex"],
+      "additionalProperties": false,
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "description": "Stable ID from SA for upserts (unique per licenseCategory)"
+        },
+        "prompt": { "type": "string", "minLength": 1 },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "correctIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "0-based index into options (must be < options.length)"
+        },
+        "imageUrl": {
+          "type": ["string", "null"],
+          "description": "Absolute URL or local path; importer downloads and stores on S3"
+        },
+        "explanation": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

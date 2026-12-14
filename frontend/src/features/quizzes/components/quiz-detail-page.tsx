@@ -1,27 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { LoadingFallback } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
-import { useGetMe } from "@/features/auth/login/hooks/login";
+import { usePublishedQuiz } from "@/features/quizzes/hooks/quizzes";
 import {
-  usePublishedQuiz,
-  useStartQuizAttempt,
-} from "@/features/quizzes/hooks/quizzes";
+  DEFAULT_LICENSE_CATEGORY,
+  parseLicenseCategoryId,
+} from "@/features/quizzes/license-category";
+import { TheoryQuestionImage } from "@/features/theory/components/theory-question-image";
+import { usePrefetchTheoryImages } from "@/features/theory/hooks/use-prefetch-theory-images";
+import { useVisitedQuestionIndices } from "@/features/theory/hooks/use-visited-question-indices";
+import { THEORY_BASE_PATH } from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
 
-export function QuizDetailPage({ slug }: { slug: string }) {
-  const router = useRouter();
-  const { data: me, isPending: meLoading } = useGetMe();
-  const { data: quiz, isLoading, isError, error } = usePublishedQuiz(slug);
-  const startAttempt = useStartQuizAttempt();
+function QuizDetailInner({ slug }: { slug: string }) {
+  const searchParams = useSearchParams();
+  const license = useMemo(
+    () =>
+      parseLicenseCategoryId(
+        searchParams.get("license"),
+        DEFAULT_LICENSE_CATEGORY,
+      ),
+    [searchParams],
+  );
+  const { data: quiz, isLoading, isError, error } = usePublishedQuiz(
+    slug,
+    license,
+  );
   const [index, setIndex] = useState(0);
+  const visitKey = `theory-ticket-visited:${license}:${slug}`;
+  const { isVisited } = useVisitedQuestionIndices(visitKey, index);
+  const prefetchImageUrls = useMemo(
+    () =>
+      (quiz?.questions ?? [])
+        .slice(index, Math.min(quiz?.questions?.length ?? 0, index + 5))
+        .map((question) => question.imageUrl),
+    [index, quiz?.questions],
+  );
+  usePrefetchTheoryImages(prefetchImageUrls);
 
-  if (isLoading || meLoading) {
+  if (isLoading) {
     return <LoadingFallback message="იტვირთება..." />;
   }
 
@@ -33,82 +56,57 @@ export function QuizDetailPage({ slug }: { slug: string }) {
     );
   }
 
-  const loginNext = `/login?next=${encodeURIComponent(`/quizzes/${slug}`)}`;
-  const isStudent = me?.role === "USER";
   const questions = quiz.questions ?? [];
   const current = questions[index];
+  const backHref = `${THEORY_BASE_PATH}?license=${license}`;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-10 md:px-6">
-      <Button variant="ghost" render={<Link href="/quizzes" />}>
+      <Button variant="ghost" render={<Link href={backHref} />}>
         <ArrowLeft className="size-4" />
-        სიაში დაბრუნება
+        ბილეთებში დაბრუნება
       </Button>
 
       <div className="space-y-3 rounded-2xl border border-white/10 bg-card p-6 shadow-sm">
+        <p className="text-xs font-semibold text-primary">
+          კატეგორია {license}
+        </p>
         <h1 className="text-3xl font-extrabold tracking-tight">{quiz.title}</h1>
         <p className="text-sm text-muted-foreground">
-          {quiz.questionCount} კითხვა · ტაიმერი არ არის · კითხვები ყველასთვის
-          ჩანს · პასუხის გაცემა მხოლოდ სტუდენტს
+          {quiz.questionCount} კითხვა · სწავლის რეჟიმი · სწორი პასუხები ჩანს
         </p>
         <p className="leading-relaxed text-muted-foreground">
           {quiz.description?.trim() || "აღწერა არ არის დამატებული."}
         </p>
-
-        {!me ? (
-          <div className="space-y-3 pt-2">
-            <Button render={<Link href={loginNext} />}>
-              შესვლა და პასუხის გაცემა
-            </Button>
-          </div>
-        ) : null}
-
-        {me && !isStudent ? (
-          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-200">
-            პასუხის გაცემა მხოლოდ სტუდენტის ანგარიშით შეიძლება. კითხვების ნახვა
-            თავისუფალია.
-          </p>
-        ) : null}
-
-        {isStudent ? (
-          <Button
-            size="lg"
-            className="mt-2"
-            disabled={startAttempt.isPending}
-            onClick={() =>
-              startAttempt.mutate(quiz.id, {
-                onSuccess: (attempt) => {
-                  router.push(
-                    `/quizzes/${quiz.slug}/attempt/${attempt.attemptId}`,
-                  );
-                },
-              })
-            }
-          >
-            <Play className="size-4" />
-            {startAttempt.isPending ? "იწყება..." : "პასუხის გაცემა"}
-          </Button>
-        ) : null}
       </div>
 
       {current ? (
         <div className="space-y-5">
           <div className="flex flex-wrap gap-1.5">
-            {questions.map((question, questionIndex) => (
-              <button
-                key={question.questionId}
-                type="button"
-                onClick={() => setIndex(questionIndex)}
-                className={cn(
-                  "flex size-8 items-center justify-center rounded-lg text-xs font-semibold",
-                  questionIndex === index
-                    ? "bg-primary/15 text-primary ring-2 ring-primary"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {question.sortOrder}
-              </button>
-            ))}
+            {questions.map((question, questionIndex) => {
+              const active = questionIndex === index;
+              const seen = isVisited(questionIndex);
+              return (
+                <button
+                  key={question.questionId}
+                  type="button"
+                  onClick={() => setIndex(questionIndex)}
+                  className={cn(
+                    "flex size-8 items-center justify-center rounded-lg border text-xs font-semibold transition-colors",
+                    active &&
+                      "border-primary bg-primary/15 text-primary ring-2 ring-primary",
+                    !active &&
+                      seen &&
+                      "border-primary/55 bg-primary/10 text-primary",
+                    !active &&
+                      !seen &&
+                      "border-transparent bg-muted text-muted-foreground",
+                  )}
+                >
+                  {question.sortOrder}
+                </button>
+              );
+            })}
           </div>
 
           <div className="space-y-4 rounded-2xl border border-white/10 bg-card p-5 shadow-sm">
@@ -117,23 +115,33 @@ export function QuizDetailPage({ slug }: { slug: string }) {
             </p>
             <h2 className="text-lg font-bold leading-snug">{current.prompt}</h2>
             {current.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={current.imageUrl}
-                alt=""
-                className="max-h-64 w-full rounded-xl object-contain"
-              />
+              <TheoryQuestionImage src={current.imageUrl} priority variant="hero" />
             ) : null}
             <div className="grid gap-2">
-              {current.options.map((option) => (
-                <div
-                  key={option.id}
-                  className="flex items-start gap-3 rounded-xl border border-white/10 px-4 py-3 text-left text-sm"
-                >
-                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/40" />
-                  <span>{option.text}</span>
-                </div>
-              ))}
+              {current.options.map((option) => {
+                const isCorrect =
+                  current.correctOptionId != null &&
+                  option.id === current.correctOptionId;
+                return (
+                  <div
+                    key={option.id}
+                    className={cn(
+                      "flex items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm",
+                      isCorrect
+                        ? "border-emerald-500/40 bg-emerald-500/10"
+                        : "border-white/10",
+                    )}
+                  >
+                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/40" />
+                    <span>{option.text}</span>
+                  </div>
+                );
+              })}
+              {current.explanation?.trim() ? (
+                <p className="text-sm text-muted-foreground">
+                  {current.explanation}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -160,4 +168,8 @@ export function QuizDetailPage({ slug }: { slug: string }) {
       ) : null}
     </div>
   );
+}
+
+export function QuizDetailPage({ slug }: { slug: string }) {
+  return <QuizDetailInner slug={slug} />;
 }

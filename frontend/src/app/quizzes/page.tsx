@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import { LoadingFallback } from "@/components/shared/loading";
 import { QuizCatalogPage } from "@/features/quizzes/components/quiz-catalog-page";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "ვიქტორინები",
+  title: "თეორიის ბილეთები",
   path: "/quizzes",
   description:
-    "Instructorebi ვიქტორინები — 20 კითხვა საგზაო წესებსა და გამოცდის მომზადებაზე.",
-  keywords: ["ვიქტორინა", "ტესტი", "საგზაო წესები"],
+    "უფასო თეორიის ბილეთები სწავლის რეჟიმით და ოფიციალური გამოცდის სიმულაცია.",
+  keywords: ["თეორია", "ბილეთები", "გამოცდა", "საგზაო წესები"],
 });
 
 export default function QuizzesPage() {
-  return <QuizCatalogPage />;
+  return (
+    <Suspense fallback={<LoadingFallback message="ბილეთები იტვირთება..." />}>
+      <QuizCatalogPage />
+    </Suspense>
+  );
 }

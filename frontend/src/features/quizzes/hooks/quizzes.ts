@@ -2,31 +2,72 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import {
+  getPracticeQuiz,
   getPublishedQuiz,
   getQuizAnswerKey,
   getQuizAttempt,
   getQuizAttemptResult,
   getQuizStudentState,
+  listLicenseCategories,
   listMyQuizAttempts,
+  listPracticeQuizzes,
   listPublishedQuizzes,
   saveQuizAnswer,
   startQuizAttempt,
   submitQuizAttempt,
   type PlayerAttempt,
 } from "@/features/quizzes/api/quizzes";
+import {
+  DEFAULT_LICENSE_CATEGORY,
+  type LicenseCategoryId,
+} from "@/features/quizzes/license-category";
 import { humanizeApiError } from "@/lib/api-errors";
 
-export function usePublishedQuizzes() {
+export function useLicenseCategories(enabled = true) {
   return useQuery({
-    queryKey: ["quizzes", "published"],
-    queryFn: listPublishedQuizzes,
+    queryKey: ["quizzes", "license-categories"],
+    queryFn: listLicenseCategories,
+    enabled,
+    staleTime: 60_000,
   });
 }
 
-export function usePublishedQuiz(slug: string) {
+export function usePublishedQuizzes(
+  license: LicenseCategoryId = DEFAULT_LICENSE_CATEGORY,
+  page = 1,
+  enabled = true,
+  perPage?: number,
+) {
   return useQuery({
-    queryKey: ["quizzes", "published", slug],
-    queryFn: () => getPublishedQuiz(slug),
+    queryKey: ["quizzes", "published", license, page, perPage ?? "default"],
+    queryFn: () => listPublishedQuizzes(license, page, perPage),
+    enabled,
+  });
+}
+
+export function usePracticeQuizzes(enabled = true) {
+  return useQuery({
+    queryKey: ["quizzes", "practice"],
+    queryFn: listPracticeQuizzes,
+    enabled,
+  });
+}
+
+export function usePublishedQuiz(
+  slug: string,
+  license: LicenseCategoryId = DEFAULT_LICENSE_CATEGORY,
+) {
+  return useQuery({
+    queryKey: ["quizzes", "published", license, slug],
+    queryFn: () => getPublishedQuiz(slug, license),
+    enabled: Boolean(slug),
+  });
+}
+
+export function usePracticeQuiz(slug: string) {
+  return useQuery({
+    queryKey: ["quizzes", "practice", slug],
+    queryFn: () => getPracticeQuiz(slug),
     enabled: Boolean(slug),
   });
 }
@@ -47,27 +88,44 @@ export function useQuizAttemptResult(attemptId: string) {
   });
 }
 
-export function useMyQuizAttempts(enabled = true) {
+export function useMyQuizAttempts(
+  enabled = true,
+  license?: LicenseCategoryId,
+) {
   return useQuery({
-    queryKey: ["quizzes", "my-attempts"],
-    queryFn: listMyQuizAttempts,
+    queryKey: ["quizzes", "my-attempts", license ?? "all"],
+    queryFn: () => listMyQuizAttempts(license),
     enabled,
   });
 }
 
-export function useQuizStudentState(enabled = true) {
+export function useQuizStudentState(
+  enabled = true,
+  license: LicenseCategoryId = DEFAULT_LICENSE_CATEGORY,
+) {
   return useQuery({
-    queryKey: ["quizzes", "student-state"],
-    queryFn: getQuizStudentState,
+    queryKey: ["quizzes", "exam-state", license],
+    queryFn: () => getQuizStudentState(license),
     enabled,
     staleTime: 30_000,
   });
 }
 
-export function useQuizAnswerKey(slug: string, enabled = true) {
+export function useQuizAnswerKey(
+  slug: string,
+  enabled = true,
+  practice = false,
+  license: LicenseCategoryId = DEFAULT_LICENSE_CATEGORY,
+) {
   return useQuery({
-    queryKey: ["quizzes", "answer-key", slug],
-    queryFn: () => getQuizAnswerKey(slug),
+    queryKey: [
+      "quizzes",
+      "answer-key",
+      slug,
+      practice ? "practice" : "theory",
+      license,
+    ],
+    queryFn: () => getQuizAnswerKey(slug, practice, license),
     enabled: enabled && Boolean(slug),
   });
 }
@@ -75,10 +133,29 @@ export function useQuizAnswerKey(slug: string, enabled = true) {
 export function useStartQuizAttempt() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (quizId: string) => startQuizAttempt(quizId),
+    mutationFn: (
+      input?:
+        | string
+        | {
+            quizId?: string;
+            license?: LicenseCategoryId;
+          },
+    ) => {
+      if (typeof input === "string") {
+        return startQuizAttempt(input);
+      }
+      return startQuizAttempt(
+        input?.quizId,
+        input?.license ?? DEFAULT_LICENSE_CATEGORY,
+      );
+    },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["quizzes", "my-attempts"] });
-      void queryClient.invalidateQueries({ queryKey: ["quizzes", "student-state"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["quizzes", "my-attempts"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["quizzes", "exam-state"],
+      });
     },
     onError: (error) => toast.error(humanizeApiError(error)),
   });
@@ -95,12 +172,33 @@ export function useSaveQuizAnswer(attemptId: string) {
     }: {
       questionId: string;
       selectedOptionId: string;
-    }) => saveQuizAnswer(attemptId, questionId, selectedOptionId),
-    onMutate: async ({ questionId, selectedOptionId }) => {
-      await queryClient.cancelQueries({ queryKey });
+    }) => {
+      const cached = queryClient.getQueryData<PlayerAttempt>(queryKey);
+      const existing = cached?.questions.find(
+        (question) => question.questionId === questionId,
+      );
+      if (existing?.selectedOptionId) {
+        if (existing.selectedOptionId === selectedOptionId && cached) {
+          return Promise.resolve(cached);
+        }
+        return Promise.reject(
+          new Error("ამ კითხვაზე პასუხი უკვე დაფიქსირებულია"),
+        );
+      }
+      return saveQuizAnswer(attemptId, questionId, selectedOptionId);
+    },
+    networkMode: "always",
+    onMutate: ({ questionId, selectedOptionId }) => {
+      void queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<PlayerAttempt>(queryKey);
 
       if (previous) {
+        const target = previous.questions.find(
+          (question) => question.questionId === questionId,
+        );
+        if (target?.selectedOptionId) {
+          return { previous };
+        }
         const questions = previous.questions.map((question) =>
           question.questionId === questionId
             ? { ...question, selectedOptionId }
@@ -109,8 +207,9 @@ export function useSaveQuizAnswer(attemptId: string) {
         queryClient.setQueryData<PlayerAttempt>(queryKey, {
           ...previous,
           questions,
-          answeredCount: questions.filter((question) => question.selectedOptionId)
-            .length,
+          answeredCount: questions.filter(
+            (question) => question.selectedOptionId,
+          ).length,
         });
       }
 
@@ -122,37 +221,8 @@ export function useSaveQuizAnswer(attemptId: string) {
       }
       toast.error(humanizeApiError(error));
     },
-    onSuccess: (data, variables) => {
-      queryClient.setQueryData<PlayerAttempt>(queryKey, (current) => {
-        if (!current) return data;
-
-        const questions = current.questions.map((question) => {
-          if (question.questionId !== variables.questionId) return question;
-          // Keep a newer optimistic pick if the user already changed again.
-          if (
-            question.selectedOptionId &&
-            question.selectedOptionId !== variables.selectedOptionId
-          ) {
-            return question;
-          }
-          return {
-            ...question,
-            selectedOptionId: variables.selectedOptionId,
-          };
-        });
-
-        return {
-          ...current,
-          quizId: data.quizId,
-          quizTitle: data.quizTitle,
-          quizSlug: data.quizSlug,
-          status: data.status,
-          total: data.total,
-          questions,
-          answeredCount: questions.filter((question) => question.selectedOptionId)
-            .length,
-        };
-      });
+    onSuccess: (data) => {
+      queryClient.setQueryData<PlayerAttempt>(queryKey, data);
     },
   });
 }
@@ -166,8 +236,12 @@ export function useSubmitQuizAttempt(attemptId: string) {
         ["quizzes", "attempts", attemptId, "result"],
         data,
       );
-      void queryClient.invalidateQueries({ queryKey: ["quizzes", "my-attempts"] });
-      void queryClient.invalidateQueries({ queryKey: ["quizzes", "student-state"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["quizzes", "my-attempts"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["quizzes", "exam-state"],
+      });
       void queryClient.invalidateQueries({
         queryKey: ["quizzes", "attempts", attemptId],
       });
