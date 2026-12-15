@@ -6,7 +6,7 @@ export const TICKET_NUMBER_MIN = 1;
 export const TICKET_NUMBER_MAX = 500;
 
 export const DEFAULT_EXAM_QUESTION_COUNT = 30;
-export const DEFAULT_EXAM_MAX_ERRORS = 3;
+export const DEFAULT_EXAM_MAX_ERRORS = 5;
 export const DEFAULT_EXAM_TIME_LIMIT_SECONDS = 1800;
 
 export const EXAM_TITLE = 'თეორიის გამოცდა';
@@ -47,7 +47,7 @@ export const LICENSE_EXAM_RULES: Record<
     label: 'B, B1',
     shortLabel: 'B',
     questionCount: 30,
-    maxErrors: 3,
+    maxErrors: 5,
     timeLimitSeconds: 1800,
     enabledByDefault: true,
   },

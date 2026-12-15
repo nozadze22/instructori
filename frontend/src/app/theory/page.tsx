@@ -18,9 +18,8 @@ export default function TheoryPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-background px-4 py-10 md:px-6">
-          <div className="mx-auto max-w-5xl space-y-6">
-            <div className="h-10 w-48 animate-pulse rounded-xl bg-muted/60" />
+        <main className="min-h-screen bg-surface px-4 py-8 md:px-6">
+          <div className="mx-auto max-w-[90rem]">
             <TheoryCatalogPageSkeleton />
           </div>
         </main>

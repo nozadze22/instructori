@@ -14,44 +14,47 @@ function Pulse({ className }: { className?: string }) {
 
 export function TheoryCatalogPageSkeleton() {
   return (
-    <div className="flex flex-col gap-10" aria-busy="true" aria-label="იტვირთება">
-      <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
-        <div className="space-y-4">
-          <Pulse className="h-4 w-24" />
-          <Pulse className="h-7 w-64 max-w-full" />
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <Pulse key={i} className="h-[4.5rem]" />
-            ))}
-          </div>
-        </div>
-        <Pulse className="hidden h-40 lg:block" />
+    <div
+      className="flex flex-col gap-8"
+      aria-busy="true"
+      aria-label="იტვირთება"
+    >
+      <Pulse className="h-44 w-full rounded-xl md:h-52" />
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <LicensePillsSkeleton />
+        <Pulse className="h-10 w-full max-w-xs rounded-lg" />
       </div>
 
-      <Pulse className="h-36 w-full rounded-3xl" />
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
-        <div className="space-y-4">
-          <Pulse className="h-4 w-20" />
-          <Pulse className="h-7 w-48" />
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Pulse key={i} className="h-44 rounded-2xl" />
-            ))}
-          </ul>
-        </div>
-        <Pulse className="hidden h-48 lg:block" />
+      <TheoryTicketsGridSkeleton />
+      <div className="grid gap-4 md:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Pulse key={i} className="h-24 rounded-xl" />
+        ))}
       </div>
+    </div>
+  );
+}
+
+function LicensePillsSkeleton() {
+  return (
+    <div className="flex gap-2 overflow-hidden">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <Pulse key={i} className="h-9 w-24 shrink-0 rounded-full" />
+      ))}
     </div>
   );
 }
 
 export function TheoryTicketsGridSkeleton() {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2" aria-busy="true">
+    <ul
+      className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3"
+      aria-busy="true"
+    >
       {Array.from({ length: 6 }).map((_, i) => (
-        <li key={i}>
-          <Pulse className="h-44 rounded-2xl" />
+        <li key={i} className="flex">
+          <Pulse className="min-h-[22.5rem] w-full rounded-xl" />
         </li>
       ))}
     </ul>

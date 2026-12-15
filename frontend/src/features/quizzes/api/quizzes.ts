@@ -238,6 +238,18 @@ export function startQuizAttempt(
   });
 }
 
+export function abandonQuizExamAttempt(
+  license: LicenseCategoryId = DEFAULT_LICENSE_CATEGORY,
+) {
+  return theoryApiRequest<{ ok: true; abandonedAttemptId: string | null }>(
+    "/public/exam/abandon",
+    {
+      method: "POST",
+      body: JSON.stringify({ licenseCategory: license }),
+    },
+  );
+}
+
 export function getQuizAttempt(attemptId: string) {
   return theoryApiRequest<PlayerAttempt>(
     `/public/exam/attempts/${attemptId}`,

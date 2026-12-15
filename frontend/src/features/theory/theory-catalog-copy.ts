@@ -9,6 +9,14 @@ export const THEORY_CATALOG_ASIDE = {
       "ჯერ აირჩიე კატეგორია, შემდეგ გახსენი ბანკი ან კონკრეტული თემა.",
     ],
   },
+  exam: {
+    title: "გამოცდის სიმულაცია",
+    items: [
+      "შემთხვევითი კითხვები ბანკიდან — ოფიციალური ფორმატი.",
+      "პასუხის არჩევის შემდეგ ცვლილება აღარ შეიძლება.",
+      "რეგისტრაციის გარეშე; პროგრესი ინახება ამ ბრაუზერში.",
+    ],
+  },
   bank: {
     title: "კითხვების ბანკი",
     items: [
@@ -21,8 +29,9 @@ export const THEORY_CATALOG_ASIDE = {
     title: "ბილეთების კატალოგი",
     items: [
       "თითო ბილეთი არის თემა — დაახლოებით თვეში იგივე კითხვების ჯგუფი.",
-      "„სწავლა“ გიხსნის ამ თემის კითხვებს ბილეთის რეჟიმში.",
-      "გამოცდის სიმულაცია ქვემოთ — შემთხვევითი 30 კითხვა.",
+      "„სწავლა“ — ბილეთის კითხვები სწორი პასუხებით.",
+      "„გამოცადე შენი თავი“ — იმავე ბილეთის კითხვები შემოწმების რეჟიმში.",
+      "სრული გამოცდის სიმულაცია ზემოთ — შემთხვევითი 30 კითხვა.",
     ],
   },
 } as const;
@@ -32,7 +41,7 @@ const LICENSE_HINTS: Partial<
 > = {
   B: {
     summary: "მსუბუქი ავტომობილი და B1 — ყველაზე ხშირი არჩევანი საქართველოში.",
-    examNote: "გამოცდა: 30 კითხვა, მაქს. 3 შეცდომა.",
+    examNote: "გამოცდა: 30 კითხვა, მაქს. 5 შეცდომა.",
   },
   A: {
     summary: "მოტოციკლი / A1 — ცალკე ბანკი და გამოცდის წესები.",
@@ -57,3 +66,28 @@ export function ticketStudyBlurb(title: string, questionCount: number) {
   const clean = title.replace(/^\d+\.\s*/, "").trim() || title;
   return `თემა: „${clean}“. დაახლოებით ${questionCount} კითხვა — სწავლაში ყველა სწორი პასუხი ხილულია.`;
 }
+
+export const THEORY_QUICK_STUDY_MODES = [
+  {
+    id: "bank",
+    href: (license: string) =>
+      `/theory/study?license=${encodeURIComponent(license)}`,
+    title: "კითხვების ბანკი",
+    description: "ყველა კითხვა, თემები და ძებნა",
+    tone: "sky" as const,
+  },
+  {
+    id: "history",
+    href: () => "/theory/history",
+    title: "გამოცდის ისტორია",
+    description: "წინა ცდები ამ ბრაუზერში",
+    tone: "error" as const,
+  },
+  {
+    id: "kvizi",
+    href: () => "/kvizi",
+    title: "პრაქტიკული ქვიზი",
+    description: "ვიდეო-სცენარები და პრაქტიკა",
+    tone: "tertiary" as const,
+  },
+] as const;

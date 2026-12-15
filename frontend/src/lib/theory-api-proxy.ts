@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import {
   LOCAL_THEORY_URL,
   PRODUCTION_THEORY_URL,
@@ -58,20 +58,18 @@ function appCookie(header: string): string {
     .replace(/;\s*SameSite=None/gi, "; SameSite=Lax");
 }
 
-function upstreamPath(segments: string[] | undefined): string {
-  const tail = (segments ?? []).filter(Boolean).join("/");
+function upstreamPath(segments: string[]): string {
+  const tail = segments.filter(Boolean).join("/");
   return tail ? `/api/${tail}` : "/api";
 }
 
-export const maxDuration = 60;
-
-async function proxy(
+/** Proxy to theory microservice (`/api/theory/*` → `{THEORY}/api/*`). */
+export async function proxyTheoryApiRequest(
   request: NextRequest,
-  context: { params: Promise<{ path?: string[] }> },
+  pathSegments: string[],
 ) {
   try {
-    const { path } = await context.params;
-    const url = `${resolveTheoryUrl()}${upstreamPath(path)}${request.nextUrl.search}`;
+    const url = `${resolveTheoryUrl()}${upstreamPath(pathSegments)}${request.nextUrl.search}`;
 
     const headers = new Headers();
     request.headers.forEach((value, key) => {
@@ -116,11 +114,3 @@ async function proxy(
     return Response.json({ message }, { status: 502 });
   }
 }
-
-export const GET = proxy;
-export const POST = proxy;
-export const PUT = proxy;
-export const PATCH = proxy;
-export const DELETE = proxy;
-export const HEAD = proxy;
-export const OPTIONS = proxy;

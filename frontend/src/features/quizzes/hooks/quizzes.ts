@@ -8,6 +8,7 @@ import {
   getQuizAttempt,
   getQuizAttemptResult,
   getQuizStudentState,
+  abandonQuizExamAttempt,
   listLicenseCategories,
   listMyQuizAttempts,
   listPracticeQuizzes,
@@ -127,6 +128,20 @@ export function useQuizAnswerKey(
     ],
     queryFn: () => getQuizAnswerKey(slug, practice, license),
     enabled: enabled && Boolean(slug),
+  });
+}
+
+export function useAbandonQuizExam() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (license: LicenseCategoryId = DEFAULT_LICENSE_CATEGORY) =>
+      abandonQuizExamAttempt(license),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["quizzes", "exam-state"],
+      });
+    },
+    onError: (error) => toast.error(humanizeApiError(error)),
   });
 }
 

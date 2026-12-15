@@ -1,25 +1,22 @@
 import { AppLink } from "@/components/shared/app-link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { APP_BRAND_NAME, APP_BRAND_NAME_LATIN } from "@/lib/site-config";
 
 const platformLinks = [
+  { label: "მთავარი", href: "/" },
   { label: "მარშრუტები", href: "/marshrutebi" },
   { label: "ინსტრუქტორები", href: "/instructors" },
   { label: "თეორია", href: "/theory" },
   { label: "ქვიზი", href: "/kvizi" },
-  { label: "რეგისტრაცია", href: "/register" },
   { label: "კონტაქტი", href: "/contact" },
 ];
 
-const companyLinks = [
+const accountLinks = [
+  { label: "რეგისტრაცია", href: "/register" },
+  { label: "შესვლა", href: "/login" },
   { label: "ჩვენს შესახებ", href: "/about" },
-  { label: "კარიერა", href: "#" },
-  { label: "ბლოგი", href: "#" },
-  { label: "უსაფრთხოება", href: "#" },
+  { label: "მხარდაჭერა", href: "/support" },
 ];
-
 
 const legalLinks = [
   { label: "კონფიდენციალურობა", href: "/privacy" },
@@ -29,26 +26,26 @@ const legalLinks = [
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/5 bg-surface-lowest pt-16 pb-8">
+    <footer className="mt-auto border-t border-white/5 bg-surface-lowest pt-14 pb-8">
       <div className="mx-auto max-w-container px-6">
-        <div className="mb-12 grid grid-cols-1 gap-12 md:grid-cols-4">
-          <div className="space-y-4">
+        <div className="mb-10 grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-3 sm:col-span-2 lg:col-span-1">
             <span className="text-xl font-semibold tracking-tight text-primary">
               {APP_BRAND_NAME_LATIN}
             </span>
-            <p className="text-base text-muted-foreground">
+            <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
               {APP_BRAND_NAME} — მართვის გამოცდის მომზადება, საგამოცდო მარშრუტები
               და ავტო ინსტრუქტორების პლატფორმა.
             </p>
           </div>
 
-          <div className="space-y-4">
-            <h4 className="text-sm font-medium tracking-wide text-foreground">
-              პლატფორმა
+          <div className="space-y-3">
+            <h4 className="text-sm font-semibold tracking-wide text-foreground">
+              გვერდები
             </h4>
-            <ul className="space-y-2 text-base text-muted-foreground">
+            <ul className="space-y-2 text-sm text-muted-foreground">
               {platformLinks.map((link) => (
-                <li key={link.label}>
+                <li key={link.href}>
                   <AppLink
                     href={link.href}
                     className="transition-colors hover:text-primary"
@@ -60,13 +57,13 @@ export function SiteFooter() {
             </ul>
           </div>
 
-          <div className="space-y-4">
-            <h4 className="text-sm font-medium tracking-wide text-foreground">
-              კომპანია
+          <div className="space-y-3">
+            <h4 className="text-sm font-semibold tracking-wide text-foreground">
+              ანგარიში და ინფო
             </h4>
-            <ul className="space-y-2 text-base text-muted-foreground">
-              {companyLinks.map((link) => (
-                <li key={link.label}>
+            <ul className="space-y-2 text-sm text-muted-foreground">
+              {accountLinks.map((link) => (
+                <li key={link.href}>
                   <AppLink
                     href={link.href}
                     className="transition-colors hover:text-primary"
@@ -78,35 +75,36 @@ export function SiteFooter() {
             </ul>
           </div>
 
-          <div className="space-y-4">
-            <h4 className="text-sm font-medium tracking-wide text-foreground">
-              სიახლეები
+          <div className="space-y-3">
+            <h4 className="text-sm font-semibold tracking-wide text-foreground">
+              იურიდიული
             </h4>
-            <p className="text-base text-muted-foreground">
-              მიიღე განახლებები ახალ მარშრუტებსა და ფუნქციებზე.
-            </p>
-            <div className="flex gap-1">
-              <Input
-                type="email"
-                placeholder="ელფოსტა"
-                className="h-9 flex-1 bg-surface"
-              />
-              <Button className="h-9 px-4">გაწევრიანება</Button>
-            </div>
+            <ul className="space-y-2 text-sm text-muted-foreground">
+              {legalLinks.map((link) => (
+                <li key={link.href}>
+                  <AppLink
+                    href={link.href}
+                    className="transition-colors hover:text-primary"
+                  >
+                    {link.label}
+                  </AppLink>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
 
         <Separator className="bg-white/5" />
 
-        <div className="flex flex-col items-center justify-between gap-4 pt-8 md:flex-row">
-          <p className="text-xs font-semibold text-muted-foreground">
+        <div className="flex flex-col items-center justify-between gap-4 pt-6 md:flex-row">
+          <p className="text-xs font-medium text-muted-foreground">
             © {new Date().getFullYear()} {APP_BRAND_NAME_LATIN}. ყველა უფლება
             დაცულია.
           </p>
-          <div className="flex flex-wrap justify-center gap-6 text-xs font-semibold text-muted-foreground md:gap-8">
+          <div className="flex flex-wrap justify-center gap-5 text-xs font-medium text-muted-foreground md:gap-6">
             {legalLinks.map((link) => (
               <AppLink
-                key={link.label}
+                key={`bottom-${link.href}`}
                 href={link.href}
                 className="transition-colors hover:text-primary"
               >

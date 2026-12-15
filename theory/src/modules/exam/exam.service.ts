@@ -40,10 +40,36 @@ export class ExamService {
     return this.startForOwner(user.userId, licenseCategory);
   }
 
+  async abandonInProgressForOwner(
+    ownerUserId: string,
+    licenseCategory: LicenseCategory = DEFAULT_LICENSE_CATEGORY,
+  ) {
+    await this.closeExpiredInProgressAttempts(ownerUserId);
+
+    const inProgress = await this.prisma.examAttempt.findFirst({
+      where: {
+        userId: ownerUserId,
+        status: ExamAttemptStatus.IN_PROGRESS,
+        licenseCategory,
+      },
+      select: { id: true },
+    });
+
+    if (!inProgress) {
+      return { ok: true as const, abandonedAttemptId: null as string | null };
+    }
+
+    await this.submitForOwner(ownerUserId, inProgress.id);
+
+    return { ok: true as const, abandonedAttemptId: inProgress.id };
+  }
+
   async startForOwner(
     ownerUserId: string,
     licenseCategory: LicenseCategory = DEFAULT_LICENSE_CATEGORY,
   ) {
+    await this.closeExpiredInProgressAttempts(ownerUserId);
+
     const examConfig = readExamConfig(this.config, licenseCategory);
 
     const inProgress = await this.prisma.examAttempt.findFirst({
@@ -111,7 +137,14 @@ export class ExamService {
 
   async getAttemptForOwner(ownerUserId: string, attemptId: string) {
     const attempt = await this.loadOwnedAttempt(ownerUserId, attemptId);
-    this.assertNotExpired(attempt);
+
+    if (
+      attempt.status === ExamAttemptStatus.IN_PROGRESS &&
+      new Date() > attempt.deadlineAt
+    ) {
+      await this.submitForOwner(ownerUserId, attemptId);
+      throw new BadRequestException('Exam time has expired');
+    }
 
     if (attempt.status !== ExamAttemptStatus.IN_PROGRESS) {
       throw new BadRequestException('Attempt is already completed');
@@ -313,6 +346,8 @@ export class ExamService {
     ownerUserId: string,
     licenseCategory: LicenseCategory = DEFAULT_LICENSE_CATEGORY,
   ) {
+    await this.closeExpiredInProgressAttempts(ownerUserId);
+
     const examConfig = readExamConfig(this.config, licenseCategory);
 
     const poolSize = await this.prisma.question.count({
@@ -391,6 +426,25 @@ export class ExamService {
       new Date() > attempt.deadlineAt
     ) {
       throw new BadRequestException('Exam time has expired');
+    }
+  }
+
+  private async closeExpiredInProgressAttempts(ownerUserId: string) {
+    const expired = await this.prisma.examAttempt.findMany({
+      where: {
+        userId: ownerUserId,
+        status: ExamAttemptStatus.IN_PROGRESS,
+        deadlineAt: { lt: new Date() },
+      },
+      select: { id: true },
+    });
+
+    for (const row of expired) {
+      try {
+        await this.submitForOwner(ownerUserId, row.id);
+      } catch {
+        /* best-effort — stale row must not block new exams */
+      }
     }
   }
 

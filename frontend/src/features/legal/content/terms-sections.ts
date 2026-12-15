@@ -1,6 +1,8 @@
 import type { LegalSection } from "@/features/legal/types";
 import {
   APP_BRAND_NAME_LATIN,
+  APP_LEGAL_BUSINESS_ID,
+  APP_LEGAL_BUSINESS_NAME,
   PRODUCTION_APP_URL,
 } from "@/lib/site-config";
 
@@ -16,7 +18,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       },
       {
         type: "p",
-        text: "პლატფორმის მფლობელი და მომსახურების მიმწოდებელია საქართველოს კანონმდებლობის შესაბამისად რეგისტრირებული ინდივიდუალური მეწარმე (შემდგომში „ადმინისტრატორი“).",
+        text: `პლატფორმის მფლობელი და მომსახურების მიმწოდებელია საქართველოს კანონმდებლობის შესაბამისად რეგისტრირებული ${APP_LEGAL_BUSINESS_NAME}, საიდენტიფიკაციო კოდი ${APP_LEGAL_BUSINESS_ID} (შემდგომში „ადმინისტრატორი“).`,
       },
       {
         type: "p",

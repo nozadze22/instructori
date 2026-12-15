@@ -44,13 +44,14 @@ export function useLogin() {
   });
 }
 
-export function useGetMe() {
+export function useGetMe(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["me"],
     queryFn: () => getMe(),
     retry: false,
     staleTime: 60_000,
     refetchOnWindowFocus: false,
+    enabled: options?.enabled ?? true,
   });
 }
 

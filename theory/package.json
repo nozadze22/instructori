@@ -24,7 +24,8 @@
     "import:sa-bank": "node scripts/import-sa-bank.mjs",
     "fetch:driver-tickets": "node scripts/fetch-driver-tickets-source.mjs",
     "build:sa-bank-b": "node scripts/build-sa-bank-b-from-tikets.mjs",
-    "bootstrap:bank-b": "pnpm fetch:driver-tickets && pnpm build:sa-bank-b && pnpm import:sa-bank -- --file=scripts/fixtures/sa-bank-b.generated.json --publish --skip-images"
+    "bootstrap:bank-b": "pnpm fetch:driver-tickets && pnpm build:sa-bank-b && pnpm import:sa-bank -- --file=scripts/fixtures/sa-bank-b.generated.json --publish --skip-images",
+    "sync:ticket-titles": "node scripts/sync-ticket-titles-from-topics.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

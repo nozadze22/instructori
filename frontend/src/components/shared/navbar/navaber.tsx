@@ -1,5 +1,6 @@
 "use client";
 
+import { useClientMounted } from "@/hooks/use-client-mounted";
 import { AppLink } from "@/components/shared/app-link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -32,11 +33,15 @@ type NavbarProps = {
 
 export function Navbar({ className }: NavbarProps) {
   const pathname = usePathname();
-  const { data: me, isLoading } = useGetMe();
+  const mounted = useClientMounted();
+  const { data: me, isLoading } = useGetMe({ enabled: mounted });
   const tNav = useTranslations("nav");
 
-  const appHref = me && isAdminUser(me) ? "/admin" : null;
-  const pendingInstructor = Boolean(me && isPendingInstructor(me));
+  const navUser = mounted ? me : undefined;
+  const navLoading = !mounted || isLoading;
+
+  const appHref = navUser && isAdminUser(navUser) ? "/admin" : null;
+  const pendingInstructor = Boolean(navUser && isPendingInstructor(navUser));
 
   return (
     <header
@@ -49,15 +54,19 @@ export function Navbar({ className }: NavbarProps) {
         <div className="flex items-center gap-3">
           <BurgerMenu
             appHref={appHref}
-            isAdmin={me?.role === "ADMIN"}
-            isAppUser={me?.role === "USER"}
-            isInstructor={me?.role === "INSTRUCTOR"}
-            accessStatus={me?.accessStatus}
-            isLoggedIn={Boolean(me)}
+            isAdmin={navUser?.role === "ADMIN"}
+            isAppUser={navUser?.role === "USER"}
+            isInstructor={navUser?.role === "INSTRUCTOR"}
+            accessStatus={navUser?.accessStatus}
+            isLoggedIn={Boolean(navUser)}
           />
           <AppLink
             href={
-              me ? (isAppUser(me) ? "/" : appHomeForUser(me)) : "/"
+              navUser
+                ? isAppUser(navUser)
+                  ? "/"
+                  : appHomeForUser(navUser)
+                : "/"
             }
             className="text-xl font-semibold tracking-tight text-primary"
           >
@@ -66,7 +75,11 @@ export function Navbar({ className }: NavbarProps) {
         </div>
 
         <div className="hidden h-full items-stretch gap-6 md:flex">
-          {visibleNavbarLinks(Boolean(me), me?.role, me?.accessStatus).map(
+          {visibleNavbarLinks(
+            Boolean(navUser),
+            navUser?.role,
+            navUser?.accessStatus,
+          ).map(
             (link) => {
               const active = isNavbarLinkActive(pathname, link.href);
               return (
@@ -97,10 +110,10 @@ export function Navbar({ className }: NavbarProps) {
             variant="ghost"
           />
           <PwaInstallButton className="hidden sm:inline-flex" />
-          {isLoading ? (
+          {navLoading ? (
             <Loading size={28} aria-label="იტვირთება" />
-          ) : me ? (
-            <NavbarUserMenu user={me} />
+          ) : navUser ? (
+            <NavbarUserMenu user={navUser} />
           ) : (
             <NavbarLoginPopover />
           )}

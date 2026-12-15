@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Clock, Loader2, X } from "lucide-react";
+import { Check, Clock, Loader2, X } from "lucide-react";
 
 import { LoadingFallback } from "@/components/shared/loading";
 import { ProfileEditModal } from "@/components/shared/profile-edit-modal";
@@ -12,10 +12,18 @@ import {
   useSaveQuizAnswer,
   useSubmitQuizAttempt,
 } from "@/features/quizzes/hooks/quizzes";
+import { TheoryQuestionExplanationButton } from "@/features/theory/components/theory-question-explanation-button";
 import { TheoryQuestionImage } from "@/features/theory/components/theory-question-image";
+import { TheoryQuestionNavBar } from "@/features/theory/components/theory-question-nav-bar";
 import { useLiveDeadline } from "@/features/theory/hooks/use-live-deadline";
 import { useLockedExamAnswers } from "@/features/theory/hooks/use-locked-exam-answers";
 import { usePrefetchTheoryImages } from "@/features/theory/hooks/use-prefetch-theory-images";
+import {
+  countUnanswered,
+  firstUnansweredIndex,
+  isQuestionAnswered,
+  nextUnansweredIndex,
+} from "@/features/theory/hooks/exam-question-navigation";
 import { useVisitedQuestionIndices } from "@/features/theory/hooks/use-visited-question-indices";
 import type { PlayerQuestion } from "@/features/quizzes/api/quizzes";
 import { THEORY_BASE_PATH } from "@/lib/learning-paths";
@@ -48,6 +56,7 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
   );
 
   const autoSubmittedRef = useRef(false);
+  const attemptBootRef = useRef<string | null>(null);
   useEffect(() => {
     if (!expired || confirmOpen || autoSubmittedRef.current) return;
     autoSubmittedRef.current = true;
@@ -59,6 +68,14 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
   }, [attemptId, confirmOpen, expired, router, submitAttempt]);
 
   const questions = data?.questions ?? [];
+
+  useEffect(() => {
+    if (!data?.questions.length) return;
+    if (attemptBootRef.current === attemptId) return;
+    attemptBootRef.current = attemptId;
+    setIndex(firstUnansweredIndex(data.questions));
+  }, [attemptId, data]);
+
   const { isLocked, lock, unlock } = useLockedExamAnswers(data?.questions);
   const current = questions[index];
   const progress = useMemo(() => {
@@ -75,6 +92,13 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
   );
   usePrefetchTheoryImages(prefetchImageUrls);
 
+  useEffect(() => {
+    if (!isError || !error) return;
+    const message = error instanceof Error ? error.message : String(error);
+    if (!/expired|ვადა|დრო გავიდ/i.test(message)) return;
+    router.replace(`${THEORY_BASE_PATH}/results/${attemptId}`);
+  }, [attemptId, error, isError, router]);
+
   if (isLoading) {
     return <LoadingFallback message="ტესტი იტვირთება..." />;
   }
@@ -87,7 +111,24 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
     );
   }
 
-  const unanswered = data.total - data.answeredCount;
+  const unanswered = countUnanswered(questions);
+  const firstUnanswered = firstUnansweredIndex(questions);
+  const viewingAnsweredWhilePending =
+    unanswered > 0 && isQuestionAnswered(current);
+
+  const goToFirstUnanswered = () => setIndex(firstUnanswered);
+
+  const goNext = () => {
+    const next = nextUnansweredIndex(questions, index);
+    if (next != null) {
+      setIndex(next);
+      return;
+    }
+    if (index < questions.length - 1) {
+      setIndex((value) => value + 1);
+    }
+  };
+
   const currentState = questionAnswerState(current);
   const currentAnswerLocked =
     isLocked(current.questionId) || Boolean(current.selectedOptionId);
@@ -102,12 +143,17 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
       },
       {
         onError: () => unlock(current.questionId),
+        onSuccess: (attempt) => {
+          const next = nextUnansweredIndex(attempt.questions, index);
+          if (next == null || next === index) return;
+          window.setTimeout(() => setIndex(next), 450);
+        },
       },
     );
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 md:px-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:gap-6 sm:px-4 sm:py-8 md:px-6">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <p className="font-semibold text-foreground">{data.quizTitle}</p>
@@ -147,21 +193,40 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
             </span>
           ) : null}
         </p>
+        {viewingAnsweredWhilePending ? (
+          <button
+            type="button"
+            onClick={goToFirstUnanswered}
+            className="w-full cursor-pointer touch-manipulation rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-3 text-left text-sm transition active:bg-amber-500/20 hover:bg-amber-500/15"
+          >
+            <span className="font-semibold text-amber-950 dark:text-amber-100">
+              გაქვს {unanswered} უპასუხო კითხვა
+            </span>
+            <span className="mt-0.5 block text-xs text-amber-900/80 dark:text-amber-200/90">
+              დააჭირე — გადახვედ პირველ უპასუხოზე (№
+              {questions[firstUnanswered]?.sortOrder ?? firstUnanswered + 1})
+            </span>
+          </button>
+        ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="-mx-0.5 flex max-h-32 flex-wrap gap-1.5 overflow-y-auto overscroll-contain px-0.5 py-0.5 sm:max-h-none">
         {questions.map((question, questionIndex) => {
           const active = questionIndex === index;
           const { revealed, isCorrect } = questionAnswerState(question);
           const seen = isVisited(questionIndex);
+          const pending = !isQuestionAnswered(question);
           return (
             <button
               key={question.questionId}
               type="button"
               onClick={() => setIndex(questionIndex)}
               className={cn(
-                "flex size-8 items-center justify-center rounded-lg border text-xs font-semibold transition-colors",
+                "flex size-9 min-w-9 cursor-pointer touch-manipulation items-center justify-center rounded-lg border text-xs font-semibold transition-colors active:scale-95 sm:size-8 sm:min-w-8",
                 active && "ring-2 ring-primary",
+                pending &&
+                  !active &&
+                  "border-amber-500/55 border-dashed bg-amber-500/10 text-amber-900 dark:text-amber-100",
                 revealed &&
                   isCorrect &&
                   "border-emerald-500/55 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
@@ -187,21 +252,28 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
         })}
       </div>
 
-      <div className="space-y-4 rounded-2xl border border-white/10 bg-card p-5 shadow-sm md:p-6">
-        <h2 className="text-lg font-bold leading-snug md:text-xl">
+      <div className="space-y-4 rounded-2xl border border-white/10 bg-card p-4 shadow-sm sm:p-5 md:p-6">
+        <h2 className="text-base font-bold leading-snug sm:text-lg md:text-xl">
           {current.prompt}
         </h2>
         {currentState.revealed ? (
-          <p
-            className={cn(
-              "text-sm font-semibold",
-              currentState.isCorrect
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-rose-600 dark:text-rose-400",
-            )}
-          >
-            {currentState.isCorrect ? "სწორი პასუხი" : "არასწორი პასუხი"}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p
+              className={cn(
+                "text-sm font-semibold",
+                currentState.isCorrect
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400",
+              )}
+            >
+              {currentState.isCorrect ? "სწორი პასუხი" : "არასწორი პასუხი"}
+            </p>
+            {current.explanation?.trim() ? (
+              <TheoryQuestionExplanationButton
+                explanation={current.explanation}
+              />
+            ) : null}
+          </div>
         ) : null}
         {current.imageUrl ? (
           <TheoryQuestionImage
@@ -213,7 +285,7 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
 
         <div
           className={cn(
-            "grid gap-2",
+            "grid gap-2.5 sm:gap-2",
             currentAnswerLocked && "pointer-events-none select-none",
           )}
           role="radiogroup"
@@ -241,7 +313,9 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
                 disabled={currentAnswerLocked}
                 onClick={() => pickAnswer(option.id)}
                 className={cn(
-                  "flex items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors",
+                  "flex w-full min-h-[3.25rem] touch-manipulation items-start gap-3.5 rounded-xl border px-4 py-3.5 text-left text-[15px] leading-snug transition-[background-color,border-color,transform] [-webkit-tap-highlight-color:transparent] sm:min-h-12 sm:gap-3 sm:py-3 sm:text-sm",
+                  !currentAnswerLocked &&
+                    "cursor-pointer active:scale-[0.99] active:bg-primary/10",
                   currentAnswerLocked && "cursor-default",
                   isRightPick &&
                     "border-emerald-500/45 bg-emerald-500/10 text-foreground",
@@ -260,7 +334,7 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
                     !showCorrectHint &&
                     !selected &&
                     !currentAnswerLocked &&
-                    "border-white/10 hover:border-primary/30 hover:bg-muted/50",
+                    "border-border/80 bg-background hover:border-primary/40 hover:bg-primary/5",
                   !selected &&
                     currentAnswerLocked &&
                     "border-white/10 opacity-90",
@@ -268,7 +342,7 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
               >
                 <span
                   className={cn(
-                    "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
+                    "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border sm:size-5",
                     isRightPick &&
                       "border-emerald-600 bg-emerald-600 text-white",
                     isWrongPick && "border-rose-600 bg-rose-600 text-white",
@@ -302,33 +376,16 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
               </button>
             );
           })}
-          {current.explanation?.trim() ? (
-            <p className="rounded-xl bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">განმარტება: </span>
-              {current.explanation}
-            </p>
-          ) : null}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button
-          variant="outline"
-          disabled={index === 0}
-          onClick={() => setIndex((value) => Math.max(0, value - 1))}
-        >
-          <ChevronLeft className="size-4" />
-          წინა
-        </Button>
-        {index < questions.length - 1 ? (
-          <Button onClick={() => setIndex((value) => value + 1)}>
-            შემდეგი
-            <ChevronRight className="size-4" />
-          </Button>
-        ) : (
-          <Button onClick={() => setConfirmOpen(true)}>დასრულება</Button>
-        )}
-      </div>
+      <TheoryQuestionNavBar
+        previousDisabled={index === 0}
+        showNext={index < questions.length - 1}
+        onPrevious={() => setIndex((value) => Math.max(0, value - 1))}
+        onNext={goNext}
+        onFinish={() => setConfirmOpen(true)}
+      />
 
       <ProfileEditModal
         open={confirmOpen}

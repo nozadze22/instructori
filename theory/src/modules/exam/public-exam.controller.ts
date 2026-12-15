@@ -54,6 +54,19 @@ export class PublicExamController {
     );
   }
 
+  @Post('abandon')
+  abandon(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: StartExamDto,
+  ) {
+    const ownerUserId = this.resolveOwner(req, res);
+    return this.examService.abandonInProgressForOwner(
+      ownerUserId,
+      parseLicenseCategory(dto.licenseCategory),
+    );
+  }
+
   @Get('attempts/:attemptId')
   getAttempt(
     @Req() req: Request,
