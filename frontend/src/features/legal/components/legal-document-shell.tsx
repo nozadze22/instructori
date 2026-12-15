@@ -33,7 +33,7 @@ export function LegalDocumentShell({
   children,
 }: LegalDocumentShellProps) {
   return (
-    <main className="min-h-screen bg-background px-4 py-8 md:px-8 md:py-12">
+    <div className="min-h-screen bg-background px-4 py-8 md:px-8 md:py-12">
       <article className="mx-auto max-w-3xl rounded-2xl border border-border/60 bg-card p-6 shadow-sm md:p-10">
         <Link
           href={backHref}
@@ -62,12 +62,12 @@ export function LegalDocumentShell({
         {children}
 
         {contactFooter ? (
-          <footer className="mt-10 border-t border-border/60 pt-8">
+          <div className="mt-10 border-t border-border/60 pt-8">
             <h2 className="mb-4 text-lg font-semibold text-foreground">
               საკონტაქტო ინფორმაცია
             </h2>
             <LegalContactBlock />
-          </footer>
+          </div>
         ) : null}
 
         {relatedLinks && relatedLinks.length > 0 ? (
@@ -87,6 +87,6 @@ export function LegalDocumentShell({
           </nav>
         ) : null}
       </article>
-    </main>
+    </div>
   );
 }

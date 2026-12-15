@@ -17,8 +17,6 @@ export default function TermsPage() {
       title="მომსახურების წესები და პირობები"
       titleEn="Terms & Conditions"
       sections={TERMS_SECTIONS}
-      backHref="/register"
-      backLabel="რეგისტრაციაზე დაბრუნება"
       relatedLinks={[
         { href: "/privacy", label: "კონფიდენციალურობის პოლიტიკა" },
         { href: "/refund", label: "გაუქმება და თანხის დაბრუნება" },

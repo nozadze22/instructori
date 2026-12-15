@@ -40,9 +40,9 @@ function isAlwaysFullBleedPath(pathname: string) {
     pathname === "/" ||
     pathname === "/contact" ||
     pathname === "/about" ||
-    pathname === "/kvizi" ||
-    pathname === "/theory" ||
-    pathname.startsWith("/theory/") ||
+    pathname === "/terms" ||
+    pathname === "/privacy" ||
+    pathname === "/refund" ||
     pathname === "/sarchvevi" ||
     pathname === "/quizzes" ||
     pathname.startsWith("/quizzes/") ||
@@ -175,4 +175,3 @@ export function AppChrome({ children }: { children: ReactNode }) {
     </>
   );
 }
-
