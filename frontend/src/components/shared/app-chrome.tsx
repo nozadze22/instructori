@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
+import { SiteFooter } from "@/components/layout/site-footer";
 import { BatumiLocaleGuard } from "@/components/shared/locale-switcher";
 import Navbar from "@/components/shared/navbar/navaber";
 import Wrapper from "@/components/shared/wrapper/wrapper";
@@ -39,6 +40,9 @@ function isAlwaysFullBleedPath(pathname: string) {
     pathname === "/" ||
     pathname === "/contact" ||
     pathname === "/about" ||
+    pathname === "/terms" ||
+    pathname === "/privacy" ||
+    pathname === "/refund" ||
     pathname === "/sarchvevi" ||
     pathname === "/quizzes" ||
     pathname.startsWith("/quizzes/") ||
@@ -70,6 +74,26 @@ function isMobileFullBleedPath(pathname: string) {
     pathname === "/notes" ||
     pathname.startsWith("/notes/")
   );
+}
+
+/** Footer — საჯარო გვერდები; ავტორიზაცია/ჩატი/პროფილი უფრო აპლიკაციურია. */
+function shouldShowSiteFooter(pathname: string) {
+  if (pathname.startsWith("/admin")) return false;
+  if (pathname.startsWith("/dashboard")) return false;
+  if (pathname === "/messages" || pathname.startsWith("/messages/")) return false;
+  if (pathname === "/profile" || pathname.startsWith("/profile/")) return false;
+  if (
+    pathname === "/login" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
+    pathname === "/register" ||
+    pathname.startsWith("/register/") ||
+    pathname === "/verify-email" ||
+    pathname === "/forbidden"
+  ) {
+    return false;
+  }
+  return true;
 }
 
 export function AppChrome({ children }: { children: ReactNode }) {
@@ -125,12 +149,15 @@ export function AppChrome({ children }: { children: ReactNode }) {
     );
   }
 
+  const showFooter = shouldShowSiteFooter(pathname);
+
   if (skipWrapper) {
     return (
       <>
         <BatumiLocaleGuard />
         <Navbar />
         <main className="mt-16 flex min-h-0 flex-1 flex-col">{children}</main>
+        {showFooter ? <SiteFooter /> : null}
         {pendingInstructor ? null : <ChatFloatingButton />}
       </>
     );
@@ -143,8 +170,8 @@ export function AppChrome({ children }: { children: ReactNode }) {
       <main className="mt-16 flex min-h-0 flex-1 flex-col">
         <Wrapper className="flex flex-1 flex-col">{children}</Wrapper>
       </main>
+      {showFooter ? <SiteFooter /> : null}
       {pendingInstructor ? null : <ChatFloatingButton />}
     </>
   );
 }
-
