@@ -2,7 +2,7 @@
 #
 # Secrets (GitHub repo → Settings → Secrets and variables → Actions):
 #   CLOUDFLARE_API_TOKEN — Workers Scripts Edit + Account Read (Create API token → Edit Cloudflare Workers)
-#   CLOUDFLARE_ACCOUNT_ID — Cloudflare dashboard → Workers & Pages → right sidebar Account ID
+#   Account ID is in frontend/wrangler.jsonc (do NOT set CLOUDFLARE_ACCOUNT_ID secret — it overrides wrangler and causes API 7003 if wrong).
 #
 # Optional secrets for `next build` / runtime (set what you use in production):
 #   BACKEND_URL, CHAT_SERVICE_URL, NOTIFICATION_SERVICE_URL, THEORY_SERVICE_URL
@@ -45,6 +45,9 @@ jobs:
       NEXT_PUBLIC_THEORY_SERVICE_URL: ${{ secrets.NEXT_PUBLIC_THEORY_SERVICE_URL || 'https://simdrive-pro-theory.fly.dev' }}
       NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+      WRANGLER_BUILD_PLATFORM: node
+      WRANGLER_BUILD_CONDITIONS: ""
+      CI: "true"
     steps:
       - uses: actions/checkout@v4
 
@@ -61,11 +64,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify Cloudflare API token
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then echo "Missing CLOUDFLARE_API_TOKEN secret"; exit 1; fi
+          pnpm exec wrangler whoami
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
       - name: Build and deploy (OpenNext)
         run: pnpm deploy:cf
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Never pass CLOUDFLARE_ACCOUNT_ID here — wrangler.jsonc account_id is authoritative.
 
       - name: Deploy summary
         if: success()
