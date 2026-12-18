@@ -74,7 +74,7 @@ jobs:
           grep '"account_id"' wrangler.jsonc || true
           if [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "WARNING: CLOUDFLARE_ACCOUNT_ID is still set in the runner environment"; fi
           pnpm exec wrangler whoami
-          ACCOUNT_ID="7a9f7953bd05c43c493c2cb64c5e447"
+          ACCOUNT_ID="7a9f7953bd05c483c493c2cb64c5e447"
           echo "Checking Workers API access for account ${ACCOUNT_ID}..."
           HTTP_CODE="$(curl -sS -o /tmp/cf-workers-subdomain.json -w "%{http_code}" \
             -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
