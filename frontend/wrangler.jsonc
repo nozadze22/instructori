@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "instructorebi-web",
+  // Must match Cloudflare dashboard → Account details (also set GitHub CLOUDFLARE_ACCOUNT_ID).
+  "account_id": "7a9f7953bd05c43c493c2cb64c5e447",
   "main": ".open-next/worker.js",
   "upload_source_maps": true,
   "compatibility_date": "2026-12-18",
