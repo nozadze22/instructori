@@ -7,6 +7,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   /** Fly Docker only; Cloudflare OpenNext uses default output. */
   ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
+  /** Serwist SW route; required for OpenNext/Cloudflare bundle (see serwist#335). */
+  serverExternalPackages: ["@serwist/turbopack", "esbuild", "esbuild-wasm"],
   async redirects() {
     return [
       { source: "/quizzes", destination: "/theory", permanent: true },
