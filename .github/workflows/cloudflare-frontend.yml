@@ -1,8 +1,9 @@
 # Deploy Next.js frontend to Cloudflare Workers (OpenNext).
 #
 # Secrets (GitHub repo → Settings → Secrets and variables → Actions):
-#   CLOUDFLARE_API_TOKEN — Workers Scripts Edit + Account Read (Create API token → Edit Cloudflare Workers)
-#   Account ID is in frontend/wrangler.jsonc (do NOT set CLOUDFLARE_ACCOUNT_ID secret — it overrides wrangler and causes API 7003 if wrong).
+#   CLOUDFLARE_API_TOKEN — Create API token → Edit Cloudflare Workers (correct account).
+#   Do NOT set Client IP Address Filtering on the token — GitHub Actions IPs change; API error 9109 otherwise.
+#   Account ID is in frontend/wrangler.jsonc (do NOT set CLOUDFLARE_ACCOUNT_ID secret — wrong value causes API 7003).
 #
 # Optional secrets for `next build` / runtime (set what you use in production):
 #   BACKEND_URL, CHAT_SERVICE_URL, NOTIFICATION_SERVICE_URL, THEORY_SERVICE_URL
