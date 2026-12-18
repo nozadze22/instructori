@@ -162,11 +162,11 @@
   }
 
   html {
-    @apply font-sans scroll-smooth;
+    @apply max-w-full overflow-x-clip font-sans scroll-smooth;
   }
 
   body {
-    @apply bg-background text-foreground overflow-x-hidden;
+    @apply max-w-full overflow-x-clip bg-background text-foreground;
   }
 }
 

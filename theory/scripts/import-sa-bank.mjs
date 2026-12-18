@@ -46,6 +46,7 @@ const VALID_LICENSES = new Set([
   'D',
   'D1',
   'T',
+  'S',
   'TRAM',
   'MIL',
 ]);

@@ -1,9 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { LicenseCategory } from '@prisma/client';
 import {
-  DEFAULT_EXAM_MAX_ERRORS,
-  DEFAULT_EXAM_QUESTION_COUNT,
-  DEFAULT_EXAM_TIME_LIMIT_SECONDS,
   DEFAULT_LICENSE_CATEGORY,
   LICENSE_CATEGORY_VALUES,
   LICENSE_EXAM_RULES,

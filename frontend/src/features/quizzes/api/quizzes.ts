@@ -83,6 +83,10 @@ export type AttemptResult = {
   incorrectCount: number;
   scorePercent: number;
   passed?: boolean;
+  page?: number;
+  perPage?: number;
+  pageCount?: number;
+  itemCount?: number;
   items: AttemptResultItem[];
 };
 
@@ -279,9 +283,16 @@ export function submitQuizAttempt(attemptId: string) {
   );
 }
 
-export function getQuizAttemptResult(attemptId: string) {
+export function getQuizAttemptResult(
+  attemptId: string,
+  opts?: { page?: number; perPage?: number },
+) {
+  const params = new URLSearchParams();
+  if (opts?.page != null) params.set("page", String(opts.page));
+  if (opts?.perPage != null) params.set("perPage", String(opts.perPage));
+  const query = params.toString();
   return theoryApiRequest<AttemptResult>(
-    `/public/exam/attempts/${attemptId}/result`,
+    `/public/exam/attempts/${attemptId}/result${query ? `?${query}` : ""}`,
   );
 }
 
@@ -330,7 +341,8 @@ export function getQuizStudentState(
 ) {
   return theoryApiRequest<TheoryStudentState>(
     withLicenseQuery("/public/exam/state", license),
-  ).then((state) => ({
+  ).then(
+    (state): QuizStudentState => ({
     maxAttemptsPerQuiz: 0,
     quizzes: [],
     licenseCategory: state.licenseCategory ?? license,
@@ -340,7 +352,8 @@ export function getQuizStudentState(
     poolQuestionCount: state.poolQuestionCount,
     canStartExam: state.canStart,
     inProgressAttemptId: state.inProgressAttemptId,
-  }));
+    }),
+  );
 }
 
 export function getQuizAnswerKey(

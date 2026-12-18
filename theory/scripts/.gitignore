@@ -1,2 +1,8 @@
 .cache/
 fixtures/sa-bank-b.generated.json
+fixtures/sa-bank-a.generated.json
+fixtures/sa-bank-am.generated.json
+fixtures/sa-bank-c.generated.json
+fixtures/sa-bank-c1.generated.json
+fixtures/sa-bank-d.generated.json
+fixtures/sa-bank-d1.generated.json

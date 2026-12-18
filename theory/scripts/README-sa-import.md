@@ -34,3 +34,63 @@ pnpm import:sa-bank -- --file=scripts/fixtures/sa-bank-b.generated.json --publis
 ```
 
 B-ის გამოცდა ინგება მინიმუმ **30** გამოქვეყნებული კითხვის შემდეგ.
+
+## AM / A ბანკი (მოტო ჯგუფი)
+
+სწავლის ბანკი **A** კატეგორიაზე; გამოცდის უფროსი AM ბანკი **AM**-ზე (20 კითხვა). Bootstrap Prava open bank-იდან (Service Agency–სთან შესადარებლად):
+
+```bash
+cd theory
+pnpm prisma:deploy
+pnpm bootstrap:bank-moto
+node scripts/qa-import-check.mjs
+```
+
+ხელით:
+
+```bash
+pnpm fetch:prava-bank
+pnpm build:sa-bank-a
+pnpm build:sa-bank-am
+pnpm import:sa-bank -- --file=scripts/fixtures/sa-bank-a.generated.json --publish --skip-images
+pnpm import:sa-bank -- --file=scripts/fixtures/sa-bank-am.generated.json --publish --skip-images
+```
+
+საბოლოო შემოწმება: **my.sa.gov.ge** (A ~864, AM ~328 კითხვა).
+
+## C / C1 ბანკი (სატვირთო ჯგუფი)
+
+სწავლა **C** ბანკზე; გამოცდა **C1** ან **C** (ცალკე პულები).
+
+```bash
+cd theory
+pnpm bootstrap:bank-truck
+node scripts/qa-import-check.mjs
+```
+
+## D / D1 ბანკი (ავტობუსი ჯგუფი)
+
+```bash
+cd theory
+pnpm bootstrap:bank-bus
+node scripts/qa-import-check.mjs
+```
+
+## T / S ბანკი (ტრაქტორი / სავარსკვლავო ჯგუფი)
+
+სწავლა **T** ბანკზე; გამოცდა **T** ან **S** (ცალკე პულები, იგივე ფორმატი: 30 კითხვა / 3 შეცდომა).
+
+```bash
+cd theory
+pnpm prisma:deploy
+pnpm bootstrap:bank-tractor
+node scripts/qa-import-check.mjs
+```
+
+## TRAM / MIL ბანკი (ტრამვაი და სამხედრო B+C1)
+
+```bash
+cd theory
+pnpm bootstrap:bank-tram-mil
+node scripts/qa-import-check.mjs
+```

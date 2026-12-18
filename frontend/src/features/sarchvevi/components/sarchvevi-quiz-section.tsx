@@ -176,6 +176,7 @@ export function SarchveviQuizSection({
     return null;
   }, [searchParams, quizzes, isStudent, stateByQuizId]);
 
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (
       !autoOpenFirstQuiz ||
@@ -192,6 +193,7 @@ export function SarchveviQuizSection({
     replaceQuizUrl({ open: first.slug, mode: "browse", q: 1 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sync once on mount
   }, [autoOpenFirstQuiz, autoOpened, quizzes, deepLinkTarget, searchParams]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const deepLinkKey = deepLinkTarget
     ? `${deepLinkTarget.kind}:${deepLinkTarget.quiz.id}`

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ImageOff, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ function canUseNextImage(src: string): boolean {
   }
 }
 
-export function TheoryQuestionImage({
+function TheoryQuestionImageFrame({
   src,
   alt = "",
   priority = false,
@@ -40,11 +40,6 @@ export function TheoryQuestionImage({
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const useNext = canUseNextImage(src);
-
-  useEffect(() => {
-    setLoaded(false);
-    setFailed(false);
-  }, [src]);
 
   const shellClass = cn(
     "relative w-full overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950",
@@ -75,7 +70,6 @@ export function TheoryQuestionImage({
         </div>
       ) : useNext ? (
         <Image
-          key={src}
           src={src}
           alt={alt}
           fill
@@ -91,7 +85,6 @@ export function TheoryQuestionImage({
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          key={src}
           src={src}
           alt={alt}
           decoding="async"
@@ -107,4 +100,8 @@ export function TheoryQuestionImage({
       )}
     </div>
   );
+}
+
+export function TheoryQuestionImage(props: TheoryQuestionImageProps) {
+  return <TheoryQuestionImageFrame key={props.src} {...props} />;
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Clock, Play, RotateCcw, Timer } from "lucide-react";
 
 import { LoadingRow } from "@/components/shared/loading";
@@ -22,6 +23,8 @@ type TheoryCatalogExamHeroProps = {
   onContinue: () => void;
   onRestart: () => void;
   onStart: () => void;
+  /** მაგ. AM / A გადამრთველი მოტო ჯგუფისთვის */
+  examTypeControl?: ReactNode;
   className?: string;
 };
 
@@ -42,6 +45,7 @@ export function TheoryCatalogExamHero({
   onContinue,
   onRestart,
   onStart,
+  examTypeControl,
   className,
 }: TheoryCatalogExamHeroProps) {
   return (
@@ -49,7 +53,7 @@ export function TheoryCatalogExamHero({
       id="exam"
       aria-labelledby="theory-exam-hero-heading"
       className={cn(
-        "relative scroll-mt-24 overflow-hidden rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/[0.12] via-card to-card p-6 shadow-[0_20px_48px_-28px_rgba(2,132,199,0.35)] md:p-8",
+        "relative w-full min-w-0 max-w-full scroll-mt-24 overflow-hidden rounded-2xl border border-sky-500/20 bg-gradient-to-br from-sky-500/[0.12] via-card to-card p-4 shadow-[0_20px_48px_-28px_rgba(2,132,199,0.35)] sm:p-6 md:p-8",
         className,
       )}
     >
@@ -62,19 +66,19 @@ export function TheoryCatalogExamHero({
         aria-hidden
       />
 
-      <div className="relative grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-8">
-        <div className="flex flex-col gap-4 lg:col-span-7">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-sky-brand uppercase">
-            <Timer className="size-3.5" aria-hidden />
+      <div className="relative grid min-w-0 gap-5 lg:grid-cols-12 lg:items-center lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-3 sm:gap-4 lg:col-span-7">
+          <div className="inline-flex w-fit max-w-full items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-sky-brand uppercase">
+            <Timer className="size-3.5 shrink-0" aria-hidden />
             გამოცდის ბილეთი
           </div>
           <h1
             id="theory-exam-hero-heading"
-            className="text-2xl font-bold tracking-tight text-foreground md:text-3xl"
+            className="text-xl font-bold tracking-tight break-words text-foreground sm:text-2xl md:text-3xl"
           >
             თეორიის გამოცდის სიმულაცია
           </h1>
-          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground md:text-base">
+          <p className="max-w-xl text-sm leading-relaxed break-words text-muted-foreground md:text-base">
             ოფიციალური ფორმატი —{" "}
             <span className="font-medium text-foreground">
               რეგისტრაცია არ სჭირდება
@@ -82,37 +86,40 @@ export function TheoryCatalogExamHero({
             . კატეგორია {licenseLabel}: შემთხვევითი კითხვები ბანკიდან,
             პასუხის შემდეგ ცვლილება აღარ შეიძლება.
           </p>
-          <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-background/80 px-3 py-1 text-xs font-semibold tabular-nums text-foreground">
-              <Play className="size-3" aria-hidden />
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-background/80 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-foreground sm:px-3 sm:text-xs">
+              <Play className="size-3 shrink-0" aria-hidden />
               {examQuestions} კითხვა
             </span>
-            <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold tabular-nums text-amber-950 dark:text-amber-100">
+            <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-amber-950 sm:px-3 sm:text-xs dark:text-amber-100">
               ≤ {examMaxErrors} შეცდომა
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-3 py-1 text-xs font-medium tabular-nums">
-              <Clock className="size-3 opacity-70" aria-hidden />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background/80 px-2.5 py-1 text-[11px] font-medium tabular-nums sm:px-3 sm:text-xs">
+              <Clock className="size-3 shrink-0 opacity-70" aria-hidden />
               {examMinutes} წთ
             </span>
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-200">
+            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-800 sm:px-3 sm:text-xs dark:text-emerald-200">
               უფასო
             </span>
           </div>
         </div>
 
-        <div className="lg:col-span-5">
-          <div className="flex flex-col gap-4 rounded-xl border border-sky-500/15 bg-background/70 p-4 backdrop-blur-sm">
-            <div className="flex items-center gap-4">
+        <div className="min-w-0 lg:col-span-5">
+          <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-sky-500/15 bg-background/70 p-3 backdrop-blur-sm sm:gap-4 sm:p-4">
+            {examTypeControl ? (
+              <div className="min-w-0">{examTypeControl}</div>
+            ) : null}
+            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
               {statsPending ? (
                 <LoadingRow message="" size={56} />
               ) : (
                 <TheoryCatalogReadinessRing percent={readinessPercent} />
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="font-bold text-foreground tabular-nums">
                   {statsPending ? "—" : `${readinessPercent}%`}
                 </div>
-                <div className="text-sm text-muted-foreground">
+                <div className="text-sm break-words text-muted-foreground">
                   {statsPending
                     ? "იტვირთება…"
                     : readinessPercent >= 100
@@ -137,16 +144,17 @@ export function TheoryCatalogExamHero({
               <Button
                 type="button"
                 size="lg"
-                className="h-12 w-full gap-2 text-base font-semibold shadow-lg shadow-secondary/25 bg-secondary text-secondary-foreground hover:bg-secondary/90"
+                className="h-11 w-full min-w-0 gap-2 text-sm font-semibold shadow-lg shadow-secondary/25 bg-secondary text-secondary-foreground hover:bg-secondary/90 sm:h-12 sm:text-base"
                 disabled={!canStart || starting || statsPending}
                 onClick={onStart}
+                aria-busy={starting}
               >
                 {starting ? (
                   <LoadingRow message="" size={20} />
                 ) : (
                   <Play className="size-5 fill-current" aria-hidden />
                 )}
-                გამოცდის დაწყება
+                {starting ? "გამოცდა იწყება..." : "გამოცდის დაწყება"}
               </Button>
             )}
           </div>
@@ -196,13 +204,14 @@ function ConfigPair({
         className="h-11 gap-2 bg-secondary font-semibold text-secondary-foreground shadow-md hover:bg-secondary/90"
         disabled={busy || statsPending}
         onClick={onContinue}
+        aria-busy={continuing}
       >
         {continuing ? (
           <LoadingRow message="" size={18} />
         ) : (
           <Play className="size-4 fill-current" aria-hidden />
         )}
-        გაგრძელება
+        {continuing ? "იტვირთება..." : "გაგრძელება"}
       </Button>
       <Button
         type="button"
@@ -211,13 +220,14 @@ function ConfigPair({
         className="h-11 gap-2 border-border/80 bg-card font-medium hover:bg-surface-low"
         disabled={busy || statsPending}
         onClick={onRestart}
+        aria-busy={restarting}
       >
         {restarting ? (
           <LoadingRow message="" size={18} />
         ) : (
           <RotateCcw className="size-4" aria-hidden />
         )}
-        თავიდან დაწყება
+        {restarting ? "მზადდება..." : "თავიდან დაწყება"}
       </Button>
     </div>
   );

@@ -1,12 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Clock, Loader2, X } from "lucide-react";
+import { ArrowLeft, Check, Clock, Loader2, X } from "lucide-react";
 
 import { LoadingFallback } from "@/components/shared/loading";
 import { ProfileEditModal } from "@/components/shared/profile-edit-modal";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   useQuizAttempt,
   useSaveQuizAnswer,
@@ -62,7 +63,7 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
     autoSubmittedRef.current = true;
     submitAttempt.mutate(undefined, {
       onSuccess: () => {
-        router.push(`${THEORY_BASE_PATH}/results/${attemptId}`);
+        router.push(`${THEORY_BASE_PATH}/results/${attemptId}?page=1`);
       },
     });
   }, [attemptId, confirmOpen, expired, router, submitAttempt]);
@@ -96,11 +97,20 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
     if (!isError || !error) return;
     const message = error instanceof Error ? error.message : String(error);
     if (!/expired|ვადა|დრო გავიდ/i.test(message)) return;
-    router.replace(`${THEORY_BASE_PATH}/results/${attemptId}`);
+    router.replace(`${THEORY_BASE_PATH}/results/${attemptId}?page=1`);
   }, [attemptId, error, isError, router]);
 
   if (isLoading) {
-    return <LoadingFallback message="ტესტი იტვირთება..." />;
+    return (
+      <div
+        className="flex min-h-[50vh] items-center justify-center"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <LoadingFallback message="გამოცდა იტვირთება..." size={48} />
+      </div>
+    );
   }
 
   if (isError || !data || !current) {
@@ -153,10 +163,25 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:gap-6 sm:px-4 sm:py-8 md:px-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 py-6 pb-[max(7.5rem,env(safe-area-inset-bottom))] sm:gap-6 sm:px-4 sm:py-8 sm:pb-8 md:px-6">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-          <p className="font-semibold text-foreground">{data.quizTitle}</p>
+          <div className="flex min-w-0 items-center gap-2">
+            <Link
+              href={THEORY_BASE_PATH}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "sm" }),
+                "h-9 shrink-0 gap-1.5 rounded-xl px-2 text-muted-foreground hover:text-foreground",
+              )}
+              aria-label="უკან თეორიაზე"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+              <span>უკან</span>
+            </Link>
+            <p className="min-w-0 truncate font-semibold text-foreground">
+              {data.quizTitle}
+            </p>
+          </div>
           <div className="flex items-center gap-3 tabular-nums">
             {timerLabel ? (
               <span
@@ -379,13 +404,19 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
         </div>
       </div>
 
-      <TheoryQuestionNavBar
-        previousDisabled={index === 0}
-        showNext={index < questions.length - 1}
-        onPrevious={() => setIndex((value) => Math.max(0, value - 1))}
-        onNext={goNext}
-        onFinish={() => setConfirmOpen(true)}
-      />
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border/50 bg-background/95 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:static sm:mt-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <div className="mx-auto max-w-3xl">
+          <TheoryQuestionNavBar
+            previousDisabled={index === 0}
+            showNext={index < questions.length - 1}
+            onPrevious={() => setIndex((value) => Math.max(0, value - 1))}
+            onNext={goNext}
+            onFinish={() => setConfirmOpen(true)}
+            finishLabel="გამოცდის დასრულება"
+            className="rounded-xl sm:rounded-2xl"
+          />
+        </div>
+      </div>
 
       <ProfileEditModal
         open={confirmOpen}
@@ -406,7 +437,7 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
             submitAttempt.mutate(undefined, {
               onSuccess: () => {
                 setConfirmOpen(false);
-                router.push(`${THEORY_BASE_PATH}/results/${attemptId}`);
+                router.push(`${THEORY_BASE_PATH}/results/${attemptId}?page=1`);
               },
             });
           }}

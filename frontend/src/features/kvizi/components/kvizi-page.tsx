@@ -1,4 +1,5 @@
 import { ClipboardList } from "lucide-react";
+import Link from "next/link";
 
 import { SarchveviQuizSection } from "@/features/sarchvevi/components/sarchvevi-quiz-section";
 
@@ -19,9 +20,9 @@ export function KviziPage() {
           <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
             ეს არის <strong className="font-semibold text-foreground">პრაქტიკული</strong>{" "}
             მომზადება (20 კითხვა) — ცალკე{" "}
-            <a href="/theory" className="font-medium text-primary hover:underline">
+            <Link href="/theory" className="font-medium text-primary hover:underline">
               თეორიის ბილეთებისგან
-            </a>
+            </Link>
             .
           </p>
         </header>

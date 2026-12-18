@@ -273,7 +273,7 @@ export function InstructorSupportPage() {
             </div>
 
           {submitted ? (
-            <motionSuccess onNew={() => setSubmitted(false)} />
+            <MotionSuccess onNew={() => setSubmitted(false)} />
           ) : (
             <Form {...form}>
               <form
@@ -539,7 +539,7 @@ function IconInput({
   );
 }
 
-function motionSuccess({ onNew }: { onNew: () => void }) {
+function MotionSuccess({ onNew }: { onNew: () => void }) {
   return (
     <div className="px-2 py-12 text-center md:px-8 md:py-16">
       <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600">

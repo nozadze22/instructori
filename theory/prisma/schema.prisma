@@ -20,7 +20,7 @@ enum TicketCategory {
 
 /**
  * მართვის მოწმობის კატეგორია (სააგენტოს ბანკი).
- * B = B/B1 ერთი ბანკი; T = T/S; TRAM / MIL ცალკე.
+ * B = B/B1 ერთი ბანკი; A = AM/A/A1; C = C/C1; D = D/D1 სწავლის ბანკი; T = T/S; TRAM / MIL ცალკე.
  */
 enum LicenseCategory {
   AM
@@ -31,6 +31,7 @@ enum LicenseCategory {
   D
   D1
   T
+  S
   TRAM
   MIL
 }

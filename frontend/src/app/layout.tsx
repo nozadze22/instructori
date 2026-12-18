@@ -121,7 +121,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className="flex min-h-full flex-col font-sans"
+        className="flex min-h-full min-w-0 max-w-full flex-col overflow-x-clip font-sans"
         suppressHydrationWarning
       >
         <SiteJsonLd />

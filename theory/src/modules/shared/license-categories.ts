@@ -11,7 +11,7 @@ export type PublicLicenseCategoryDto = {
   id: LicenseCategory;
   label: string;
   shortLabel: string;
-  /** UI-ში არჩევადი (ფაზა 1: მხოლოდ B). */
+  /** UI-ში არჩევადი (B + მოტო ჯგუფი A; AM picker-ში A-სთან ერთად). */
   enabled: boolean;
   /** საკმარისი კითხვა გამოცდის დასაწყებად. */
   examReady: boolean;

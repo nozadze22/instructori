@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { createElement, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
@@ -33,8 +34,9 @@ const TICKET_ICONS: LucideIcon[] = [
   CircleParking,
 ];
 
-function ticketIcon(index: number): LucideIcon {
-  return TICKET_ICONS[index % TICKET_ICONS.length] ?? TrafficCone;
+function ticketIconNode(index: number, className: string): ReactNode {
+  const Icon = TICKET_ICONS[index % TICKET_ICONS.length] ?? TrafficCone;
+  return createElement(Icon, { className, "aria-hidden": true });
 }
 
 type TheoryCatalogTicketCardProps = {
@@ -50,7 +52,6 @@ export function TheoryCatalogTicketCard({
   index,
   className,
 }: TheoryCatalogTicketCardProps) {
-  const Icon = ticketIcon(index);
   const studyHref = `${THEORY_BASE_PATH}/${quiz.slug}?license=${license}`;
   const testHref = `${THEORY_BASE_PATH}/${quiz.slug}/test?license=${license}`;
   const blurb =
@@ -65,30 +66,32 @@ export function TheoryCatalogTicketCard({
   return (
     <article
       className={cn(
-        "flex h-full min-h-[22.5rem] flex-col rounded-xl border border-border/60 bg-card p-5 shadow-sm transition duration-200 hover:border-border hover:shadow-md",
+        "flex h-full flex-col rounded-xl border border-border/60 bg-card p-3 shadow-sm transition duration-200 hover:border-border hover:shadow-md sm:p-5",
         className,
       )}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 sm:gap-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-sky-light text-sky-brand">
-            <Icon className="size-6" aria-hidden />
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-light text-sky-brand sm:size-11">
+            {ticketIconNode(index, "size-5 sm:size-6")}
           </div>
-          <span className="rounded-full border border-border/50 bg-surface-low px-2.5 py-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+          <span className="rounded-full border border-border/50 bg-surface-low px-2 py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase sm:px-2.5 sm:py-1">
             ბილეთი №{quiz.slug}
           </span>
         </div>
         <div className="flex min-h-0 flex-1 flex-col">
-          <h2 className="line-clamp-2 min-h-[3.5rem] text-lg leading-snug font-semibold tracking-tight text-foreground">
+          <h2 className="text-[15px] leading-snug font-semibold tracking-tight break-words text-foreground sm:text-lg">
             {quiz.title}
           </h2>
-          <p className="mt-2 line-clamp-3 min-h-[4.5rem] text-sm leading-relaxed text-muted-foreground">
-            {blurb}
-          </p>
+          {blurb ? (
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:mt-2">
+              {blurb}
+            </p>
+          ) : null}
         </div>
       </div>
 
-      <div className="mt-4 flex shrink-0 flex-col gap-4 border-t border-surface-low pt-4">
+      <div className="mt-3 flex shrink-0 flex-col gap-3 border-t border-surface-low pt-3 sm:mt-4 sm:gap-4 sm:pt-4">
         <div>
           <span className="mb-1.5 block text-xs text-muted-foreground tabular-nums">
             {quiz.questionCount} კითხვა · სწავლის რეჟიმი
@@ -100,7 +103,7 @@ export function TheoryCatalogTicketCard({
             />
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:gap-2.5">
           <Button
             variant="outline"
             size="sm"

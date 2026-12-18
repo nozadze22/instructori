@@ -26,14 +26,16 @@ export function useVisitedQuestionIndices(
     return stored;
   });
 
-  useEffect(() => {
+  const [trackedActiveIndex, setTrackedActiveIndex] = useState(activeIndex);
+  if (activeIndex !== trackedActiveIndex) {
+    setTrackedActiveIndex(activeIndex);
     setVisited((prev) => {
       if (prev.has(activeIndex)) return prev;
       const next = new Set(prev);
       next.add(activeIndex);
       return next;
     });
-  }, [activeIndex]);
+  }
 
   useEffect(() => {
     try {

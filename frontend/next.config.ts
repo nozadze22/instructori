@@ -5,7 +5,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  /** Fly Docker only; Cloudflare OpenNext uses default output. */
+  ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   async redirects() {
     return [
       { source: "/quizzes", destination: "/theory", permanent: true },
@@ -33,4 +34,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSerwist(withNextIntl(nextConfig));
+const config = withSerwist(withNextIntl(nextConfig));
+
+export default config;
+
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+initOpenNextCloudflareForDev();

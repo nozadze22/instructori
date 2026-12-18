@@ -283,12 +283,20 @@ export class ExamService {
     });
   }
 
-  async getResult(user: AuthUser, attemptId: string) {
+  async getResult(
+    user: AuthUser,
+    attemptId: string,
+    pagination?: { page?: number; perPage?: number },
+  ) {
     this.assertStudent(user);
-    return this.getResultForOwner(user.userId, attemptId);
+    return this.getResultForOwner(user.userId, attemptId, pagination);
   }
 
-  async getResultForOwner(ownerUserId: string, attemptId: string) {
+  async getResultForOwner(
+    ownerUserId: string,
+    attemptId: string,
+    pagination?: { page?: number; perPage?: number },
+  ) {
     const attempt = await this.loadOwnedAttempt(ownerUserId, attemptId);
     const examConfig = readExamConfig(this.config, attempt.licenseCategory);
 
@@ -299,7 +307,7 @@ export class ExamService {
       throw new BadRequestException('Attempt is not completed yet');
     }
 
-    return toAttemptResult(attempt, examConfig.questionCount);
+    return toAttemptResult(attempt, examConfig.questionCount, pagination);
   }
 
   async listMyAttempts(user: AuthUser, licenseCategory?: LicenseCategory) {

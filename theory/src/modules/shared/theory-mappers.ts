@@ -202,6 +202,11 @@ export function toPlayerAttempt(
   };
 }
 
+export type AttemptResultPagination = {
+  page?: number;
+  perPage?: number;
+};
+
 export function toAttemptResult(
   attempt: {
     id: string;
@@ -223,8 +228,9 @@ export function toAttemptResult(
     }[];
   },
   total: number,
+  pagination?: AttemptResultPagination,
 ) {
-  const items = attempt.answers
+  const allItems = attempt.answers
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((answer) => {
@@ -244,6 +250,22 @@ export function toAttemptResult(
       };
     });
 
+  const itemCount = allItems.length;
+  const paginate =
+    pagination?.page != null || pagination?.perPage != null;
+  const safePerPage = paginate
+    ? Math.min(50, Math.max(1, Math.floor(pagination?.perPage ?? 10)))
+    : Math.max(1, itemCount || 1);
+  const pageCount = Math.max(1, Math.ceil(itemCount / safePerPage));
+  const safePage = Math.min(
+    pageCount,
+    Math.max(1, Math.floor(pagination?.page ?? 1)),
+  );
+  const start = (safePage - 1) * safePerPage;
+  const items = paginate
+    ? allItems.slice(start, start + safePerPage)
+    : allItems;
+
   return {
     attemptId: attempt.id,
     quizId: EXAM_SLUG,
@@ -256,6 +278,10 @@ export function toAttemptResult(
     incorrectCount: attempt.incorrectCount ?? total,
     scorePercent: attempt.scorePercent ?? 0,
     passed: attempt.passed ?? false,
+    page: paginate ? safePage : 1,
+    perPage: paginate ? safePerPage : itemCount || 1,
+    pageCount: paginate ? pageCount : 1,
+    itemCount,
     items,
   };
 }

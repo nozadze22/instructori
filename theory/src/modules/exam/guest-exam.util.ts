@@ -9,7 +9,7 @@ export function guestOwnerId(raw: string): string {
 }
 
 export function readGuestCookie(req: Request): string | undefined {
-  const value = req.cookies?.[THEORY_EXAM_GUEST_COOKIE];
+  const value: unknown = req.cookies?.[THEORY_EXAM_GUEST_COOKIE];
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
   return trimmed.length >= 8 ? trimmed : undefined;

@@ -14,45 +14,53 @@ if (!databaseUrl) {
 const client = new pg.Client({ connectionString: databaseUrl });
 await client.connect();
 
+const CHECKS = [
+  { license: 'B', minPool: 30, label: 'B' },
+  { license: 'A', minPool: 30, label: 'A' },
+  { license: 'AM', minPool: 20, label: 'AM' },
+  { license: 'C', minPool: 40, label: 'C' },
+  { license: 'C1', minPool: 35, label: 'C1' },
+  { license: 'D', minPool: 40, label: 'D' },
+  { license: 'D1', minPool: 35, label: 'D1' },
+  { license: 'T', minPool: 30, label: 'T' },
+  { license: 'S', minPool: 30, label: 'S' },
+  { license: 'TRAM', minPool: 30, label: 'TRAM' },
+  { license: 'MIL', minPool: 30, label: 'MIL' },
+];
+
 try {
-  const tickets = await client.query(
-    `SELECT number, title, status, "licenseCategory",
-            (SELECT COUNT(*)::int FROM "Question" q WHERE q."ticketId" = t.id) AS questions
-     FROM "Ticket" t
-     WHERE category = 'THEORY'::"TicketCategory"
-       AND "licenseCategory" = 'B'::"LicenseCategory"
-     ORDER BY number ASC`,
-  );
+  for (const { license, minPool, label } of CHECKS) {
+    const tickets = await client.query(
+      `SELECT number, title, status,
+              (SELECT COUNT(*)::int FROM "Question" q WHERE q."ticketId" = t.id) AS questions
+       FROM "Ticket" t
+       WHERE category = 'THEORY'::"TicketCategory"
+         AND "licenseCategory" = $1::"LicenseCategory"
+       ORDER BY number ASC
+       LIMIT 5`,
+      [license],
+    );
 
-  const pool = await client.query(
-    `SELECT COUNT(*)::int AS c
-     FROM "Question" q
-     JOIN "Ticket" t ON t.id = q."ticketId"
-     WHERE q."correctOptionId" IS NOT NULL
-       AND t.status = 'PUBLISHED'::"TicketStatus"
-       AND t.category = 'THEORY'::"TicketCategory"
-       AND t."licenseCategory" = 'B'::"LicenseCategory"`,
-  );
+    const pool = await client.query(
+      `SELECT COUNT(*)::int AS c
+       FROM "Question" q
+       JOIN "Ticket" t ON t.id = q."ticketId"
+       WHERE q."correctOptionId" IS NOT NULL
+         AND t.status = 'PUBLISHED'::"TicketStatus"
+         AND t.category = 'THEORY'::"TicketCategory"
+         AND t."licenseCategory" = $1::"LicenseCategory"`,
+      [license],
+    );
 
-  const sample = await client.query(
-    `SELECT q.prompt, q."sourceId",
-            (SELECT COUNT(*)::int FROM "QuestionOption" o WHERE o."questionId" = q.id) AS options
-     FROM "Question" q
-     JOIN "Ticket" t ON t.id = q."ticketId"
-     WHERE t."licenseCategory" = 'B'::"LicenseCategory"
-       AND t.category = 'THEORY'::"TicketCategory"
-     ORDER BY t.number, q."sortOrder"
-     LIMIT 5`,
-  );
-
-  console.log('B THEORY tickets:', tickets.rows);
-  console.log('Published exam pool size:', pool.rows[0].c);
-  console.log('Sample questions:', sample.rows);
-  console.log(
-    pool.rows[0].c >= 30
-      ? 'QA: exam pool ready for B (30+)'
-      : `QA: exam pool not ready yet (${pool.rows[0].c}/30) — import full SA dump`,
-  );
+    const count = pool.rows[0].c;
+    console.log(`\n[${label}] sample tickets:`, tickets.rows);
+    console.log(`[${label}] published exam pool:`, count);
+    console.log(
+      count >= minPool
+        ? `QA: ${label} exam pool ready (${count} >= ${minPool})`
+        : `QA: ${label} exam pool not ready (${count}/${minPool})`,
+    );
+  }
 } finally {
   await client.end();
 }

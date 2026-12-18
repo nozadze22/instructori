@@ -17,9 +17,13 @@ import { LoadingFallback } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  normalizeStudyLicense,
   parseLicenseCategoryId,
 } from "@/features/quizzes/license-category";
-import { fetchTheoryBankQuestions } from "@/features/theory/api/theory-bank";
+import {
+  fetchTheoryBankQuestions,
+  type TheoryBankPage,
+} from "@/features/theory/api/theory-bank";
 import {
   theoryBankQuestionsQueryKey,
   useTheoryBankQuestions,
@@ -39,7 +43,9 @@ export function TheoryStudyPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const license = parseLicenseCategoryId(searchParams.get("license"));
+  const license = normalizeStudyLicense(
+    parseLicenseCategoryId(searchParams.get("license")),
+  );
 
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const ticketParam = searchParams.get("ticket");
@@ -158,7 +164,7 @@ export function TheoryStudyPage() {
           staleTime: 60_000,
         })
         .then(() => {
-          const cached = queryClient.getQueryData(
+          const cached = queryClient.getQueryData<TheoryBankPage>(
             theoryBankQuestionsQueryKey(neighborQuery),
           );
           const imageUrl = cached?.items[0]?.imageUrl;
@@ -186,7 +192,7 @@ export function TheoryStudyPage() {
   usePrefetchTheoryImages(
     useMemo(
       () => (current?.imageUrl ? [current.imageUrl] : []),
-      [current?.imageUrl],
+      [current],
     ),
   );
 

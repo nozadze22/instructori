@@ -5,6 +5,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { AccessGuard } from '../../auth/access.guard';
@@ -57,7 +58,23 @@ export class ExamAttemptsController {
   getResult(
     @CurrentUser() user: AuthUser,
     @Param('attemptId') attemptId: string,
+    @Query('page') page?: string,
+    @Query('perPage') perPage?: string,
   ) {
-    return this.examService.getResult(user, attemptId);
+    const parsedPage = page != null && page !== '' ? Number(page) : undefined;
+    const parsedPerPage =
+      perPage != null && perPage !== '' ? Number(perPage) : undefined;
+    const hasPagination =
+      Number.isFinite(parsedPage) || Number.isFinite(parsedPerPage);
+    return this.examService.getResult(
+      user,
+      attemptId,
+      hasPagination
+        ? {
+            page: Number.isFinite(parsedPage) ? parsedPage : 1,
+            perPage: Number.isFinite(parsedPerPage) ? parsedPerPage : 10,
+          }
+        : undefined,
+    );
   }
 }

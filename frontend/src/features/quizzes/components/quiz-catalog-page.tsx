@@ -17,14 +17,14 @@ import {
   Video,
 } from "lucide-react";
 
-import { LoadingCenter, LoadingRow } from "@/components/shared/loading";
-import { Button } from "@/components/ui/button";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  LoadingCenter,
+  LoadingFallback,
+  LoadingRow,
+} from "@/components/shared/loading";
+import { Button } from "@/components/ui/button";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useGetMe } from "@/features/auth/login/hooks/login";
 import { TheoryCatalogExamHero } from "@/features/theory/components/theory-catalog-exam-hero";
 import { getQuizAttempt } from "@/features/quizzes/api/quizzes";
 import { humanizeApiError } from "@/lib/api-errors";
@@ -44,10 +44,23 @@ import {
   useQuizStudentState,
   useStartQuizAttempt,
 } from "@/features/quizzes/hooks/quizzes";
+import { LicenseCategoryPicker } from "@/features/quizzes/components/license-category-picker";
+import { GroupedExamVariantToggle } from "@/features/quizzes/components/grouped-exam-variant-toggle";
+import {
+  getGroupedExamToggleOptions,
+  groupedExamToggleAriaLabel,
+} from "@/features/quizzes/grouped-exam-config";
 import {
   DEFAULT_LICENSE_CATEGORY,
+  defaultGroupedExamSubLicense,
+  groupedExamSubLicenseForUrl,
+  isGroupedStudyLicense,
+  LICENSE_PICKER_CATEGORY_IDS,
+  normalizeStudyLicense,
+  parseGroupedExamSubLicense,
   parseLicenseCategoryId,
   readStoredLicenseCategory,
+  resolveExamLicense,
   storeLicenseCategory,
   type LicenseCategoryId,
 } from "@/features/quizzes/license-category";
@@ -59,39 +72,76 @@ function QuizCatalogInner() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
+  const { data: me } = useGetMe();
+  const canSeeExamHistory = me?.role === "USER";
   const ticketPage = Math.max(
     1,
     Number(searchParams.get("page")) || 1,
   );
 
-  const [license, setLicense] = useState<LicenseCategoryId>(
+  const [studyLicense, setStudyLicense] = useState<LicenseCategoryId>(
     DEFAULT_LICENSE_CATEGORY,
   );
+  const [examSubLicense, setExamSubLicense] = useState<LicenseCategoryId>("A");
   const [licenseReady, setLicenseReady] = useState(false);
   const [ticketQuery, setTicketQuery] = useState("");
 
+  const examLicense = resolveExamLicense(studyLicense, examSubLicense);
+  const groupedExamOptions = getGroupedExamToggleOptions(studyLicense);
+
+  // URL (and stored default) is the source of truth for license pickers on this page.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     const fromUrl = searchParams.get("license");
-    const next = fromUrl
+    const parsed = fromUrl
       ? parseLicenseCategoryId(fromUrl)
       : readStoredLicenseCategory();
-    setLicense(next);
-    storeLicenseCategory(next);
+    const nextStudy = normalizeStudyLicense(parsed);
+    const nextSub = isGroupedStudyLicense(nextStudy)
+      ? parseGroupedExamSubLicense(
+          nextStudy,
+          searchParams.get("examLicense"),
+        )
+      : defaultGroupedExamSubLicense(nextStudy);
+    setStudyLicense(nextStudy);
+    setExamSubLicense(nextSub);
+    storeLicenseCategory(nextStudy);
     setLicenseReady(true);
   }, [searchParams]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
-  const selectLicense = (next: LicenseCategoryId) => {
-    setLicense(next);
-    storeLicenseCategory(next);
+  const syncUrl = (
+    nextStudy: LicenseCategoryId,
+    nextExamSub: LicenseCategoryId,
+  ) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("license", next);
+    params.set("license", nextStudy);
+    const examParam = groupedExamSubLicenseForUrl(nextStudy, nextExamSub);
+    if (examParam) params.set("examLicense", examParam);
+    else params.delete("examLicense");
     params.delete("page");
     router.replace(`${THEORY_BASE_PATH}?${params.toString()}`, { scroll: false });
   };
 
+  const selectLicense = (next: LicenseCategoryId) => {
+    const nextStudy = normalizeStudyLicense(next);
+    const nextSub = defaultGroupedExamSubLicense(nextStudy);
+    setStudyLicense(nextStudy);
+    setExamSubLicense(nextSub);
+    storeLicenseCategory(nextStudy);
+    syncUrl(nextStudy, nextSub);
+  };
+
+  const selectExamSubLicense = (next: LicenseCategoryId) => {
+    setExamSubLicense(next);
+    syncUrl(studyLicense, next);
+  };
+
   const goTicketPage = (nextPage: number) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("license", license);
+    params.set("license", studyLicense);
+    const examParam = groupedExamSubLicenseForUrl(studyLicense, examSubLicense);
+    if (examParam) params.set("examLicense", examParam);
     if (nextPage <= 1) params.delete("page");
     else params.set("page", String(nextPage));
     router.replace(`${THEORY_BASE_PATH}?${params.toString()}`, {
@@ -111,18 +161,21 @@ function QuizCatalogInner() {
     error,
     refetch,
     isFetching,
-  } = usePublishedQuizzes(license, ticketPage, licenseReady);
+  } = usePublishedQuizzes(studyLicense, ticketPage, licenseReady);
   const tickets = ticketsPage?.items ?? [];
   const ticketsTotal = ticketsPage?.total ?? 0;
   const ticketsPageCount = ticketsPage?.pageCount ?? 1;
-  const { data: examState } = useQuizStudentState(licenseReady, license);
+  const { data: examState } = useQuizStudentState(licenseReady, examLicense);
   const startExam = useStartQuizAttempt();
   const abandonExam = useAbandonQuizExam();
   const [continuingExam, setContinuingExam] = useState(false);
 
-  const activeCategory =
-    categories.find((row) => row.id === license) ??
+  const activeStudyCategory =
+    categories.find((row) => row.id === studyLicense) ??
     categories.find((row) => row.id === "B");
+
+  const activeExamCategory =
+    categories.find((row) => row.id === examLicense) ?? activeStudyCategory;
 
   const catalogBootstrapping =
     !licenseReady ||
@@ -130,19 +183,19 @@ function QuizCatalogInner() {
     (isLoading && tickets.length === 0 && !isError);
   const licenseStatsPending =
     catalogBootstrapping ||
-    (categoriesFetching && !(activeCategory?.questionCount ?? 0));
-  const hint = licenseHint(license);
+    (categoriesFetching && !(activeExamCategory?.questionCount ?? 0));
+  const hint = licenseHint(studyLicense);
   const ticketsSwitchLoading = !catalogBootstrapping && isLoading;
   const examQuestions =
     examState?.examQuestionCount ??
-    activeCategory?.exam.questionCount ??
+    activeExamCategory?.exam.questionCount ??
     30;
   const examMaxErrors =
-    examState?.examMaxErrors ?? activeCategory?.exam.maxErrors ?? 5;
+    examState?.examMaxErrors ?? activeExamCategory?.exam.maxErrors ?? 5;
   const examTimeLimitSeconds =
     examState?.examTimeLimitSeconds ??
-    activeCategory?.exam.timeLimitSeconds ??
-    1200;
+    activeExamCategory?.exam.timeLimitSeconds ??
+    1800;
   const examMinutes = Math.max(1, Math.round(examTimeLimitSeconds / 60));
   const pushAttempt = useCallback(
     (attemptId: string) => {
@@ -167,7 +220,7 @@ function QuizCatalogInner() {
   }, [tickets, ticketQuery]);
 
   const poolCount =
-    examState?.poolQuestionCount ?? activeCategory?.questionCount ?? 0;
+    examState?.poolQuestionCount ?? activeExamCategory?.questionCount ?? 0;
   const readinessPercent =
     examQuestions > 0
       ? Math.min(100, Math.round((poolCount / examQuestions) * 100))
@@ -181,6 +234,7 @@ function QuizCatalogInner() {
       await getQuizAttempt(inProgressId);
       pushAttempt(inProgressId);
     } catch (error) {
+      setContinuingExam(false);
       await queryClient.invalidateQueries({
         queryKey: ["quizzes", "exam-state"],
       });
@@ -193,14 +247,12 @@ function QuizCatalogInner() {
         return;
       }
       toast.error(message);
-    } finally {
-      setContinuingExam(false);
     }
   };
 
   const startNewExam = () => {
     startExam.mutate(
-      { license },
+      { license: examLicense },
       {
         onSuccess: (attempt) => pushAttempt(attempt.attemptId),
       },
@@ -208,35 +260,95 @@ function QuizCatalogInner() {
   };
 
   const restartExam = () => {
-    abandonExam.mutate(license, {
+    abandonExam.mutate(examLicense, {
       onSuccess: () => {
         startExam.mutate(
-          { license },
+          { license: examLicense },
           { onSuccess: (attempt) => pushAttempt(attempt.attemptId) },
         );
       },
     });
   };
 
-  const categoryRows =
-    categories.length > 0
-      ? categories
-      : [
-          {
-            id: "B" as const,
-            label: "B, B1",
-            shortLabel: "B",
-            enabled: true,
-            examReady: false,
-            questionCount: 0,
-            ticketCount: 0,
-            exam: {
-              questionCount: 30,
-              maxErrors: 5,
-              timeLimitSeconds: 1800,
-            },
-          },
-        ];
+  const categoryRows = useMemo(() => {
+    if (categories.length > 0) {
+      const byId = new Map(
+        categories
+          .filter(
+            (row) =>
+              row.id !== "AM" &&
+              row.id !== "C1" &&
+              row.id !== "D1" &&
+              row.id !== "S",
+          )
+          .map((row) => {
+            if (row.id === "A") {
+              return {
+                ...row,
+                label: row.label || "AM, A, A1",
+                shortLabel: row.shortLabel || "A",
+                enabled: row.enabled || (row.questionCount ?? 0) > 0,
+              };
+            }
+            if (row.id === "C") {
+              return {
+                ...row,
+                label: row.label || "C, C1",
+                shortLabel: row.shortLabel || "C",
+                enabled: row.enabled || (row.questionCount ?? 0) > 0,
+              };
+            }
+            if (row.id === "D") {
+              return {
+                ...row,
+                label: row.label || "D, D1",
+                shortLabel: row.shortLabel || "D",
+                enabled: row.enabled || (row.questionCount ?? 0) > 0,
+              };
+            }
+            if (row.id === "T") {
+              return {
+                ...row,
+                label: row.label || "T, S",
+                shortLabel: row.shortLabel || "T",
+                enabled: row.enabled || (row.questionCount ?? 0) > 0,
+              };
+            }
+            if (row.id === "TRAM" || row.id === "MIL") {
+              return {
+                ...row,
+                enabled: row.enabled || (row.questionCount ?? 0) > 0,
+              };
+            }
+            return row;
+          })
+          .map((row) => [row.id, row] as const),
+      );
+      return LICENSE_PICKER_CATEGORY_IDS.map((id) => byId.get(id)).filter(
+        (row): row is NonNullable<typeof row> => row != null,
+      );
+    }
+    return [
+      {
+        id: "B" as const,
+        label: "B, B1",
+        shortLabel: "B",
+        enabled: true,
+        examReady: false,
+        questionCount: 0,
+        ticketCount: 0,
+        exam: {
+          questionCount: 30,
+          maxErrors: 5,
+          timeLimitSeconds: 1800,
+        },
+      },
+    ];
+  }, [categories]);
+
+  const examHeroLabel = isGroupedStudyLicense(studyLicense)
+    ? `${activeStudyCategory?.label ?? studyLicense} (${examSubLicense} გამოცდა)`
+    : (activeExamCategory?.label ?? "B, B1");
 
   const quickStudyIconTone: Record<
     (typeof THEORY_QUICK_STUDY_MODES)[number]["tone"],
@@ -247,9 +359,32 @@ function QuizCatalogInner() {
     tertiary: "bg-green-light text-green-driving",
   };
 
+  const examLaunching =
+    continuingExam || startExam.isPending || abandonExam.isPending;
+
   return (
-    <main className="min-h-screen bg-surface">
-      <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-8 px-4 py-8 md:px-6 md:py-10 lg:gap-10">
+    <main className="min-h-screen max-w-full overflow-x-clip bg-surface">
+      {examLaunching ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <LoadingFallback
+            className="py-0"
+            message={
+              continuingExam
+                ? "გამოცდა იტვირთება..."
+                : abandonExam.isPending
+                  ? "ახალი გამოცდა მზადდება..."
+                  : "გამოცდა იწყება..."
+            }
+            size={48}
+          />
+        </div>
+      ) : null}
+      <div className="mx-auto flex w-full min-w-0 max-w-[90rem] flex-col gap-6 overflow-x-clip px-3 py-6 sm:gap-8 sm:px-4 sm:py-8 md:px-6 md:py-10 lg:gap-10">
         {catalogBootstrapping ? (
           <TheoryCatalogPageSkeleton />
         ) : (
@@ -259,11 +394,21 @@ function QuizCatalogInner() {
                 examQuestions={examQuestions}
                 examMaxErrors={examMaxErrors}
                 examMinutes={examMinutes}
-                licenseLabel={activeCategory?.label ?? "B, B1"}
-                questionCount={activeCategory?.questionCount ?? 0}
-                ticketCount={activeCategory?.ticketCount ?? 0}
+                licenseLabel={examHeroLabel}
+                questionCount={activeStudyCategory?.questionCount ?? 0}
+                ticketCount={activeStudyCategory?.ticketCount ?? 0}
                 readinessPercent={readinessPercent}
                 statsPending={licenseStatsPending || !licenseReady}
+                examTypeControl={
+                  groupedExamOptions ? (
+                    <GroupedExamVariantToggle
+                      value={examSubLicense}
+                      options={groupedExamOptions}
+                      groupAriaLabel={groupedExamToggleAriaLabel(studyLicense)}
+                      onChange={selectExamSubLicense}
+                    />
+                  ) : undefined
+                }
                 canStart={Boolean(examState?.canStartExam)}
                 inProgress={Boolean(examState?.inProgressAttemptId)}
                 continuing={continuingExam}
@@ -281,53 +426,19 @@ function QuizCatalogInner() {
                 onRestart={() => void restartExam()}
                 onStart={startNewExam}
               />
-              <p className="-mt-4 text-sm text-muted-foreground">{hint.summary}</p>
+              <p className="-mt-2 text-sm break-words text-muted-foreground sm:-mt-4">
+                {hint.summary}
+              </p>
 
-              <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                <div
-                  aria-label="მართვის მოწმობის კატეგორია"
-                  className="flex items-center gap-2 overflow-x-auto pb-1"
-                  role="tablist"
-                >
-                  {categoryRows.map((category) => {
-                    const selected = category.id === license;
-                    return (
-                      <Tooltip key={category.id}>
-                        <TooltipTrigger
-                          render={
-                            <button
-                              type="button"
-                              role="tab"
-                              aria-selected={selected}
-                              disabled={!category.enabled}
-                              onClick={() => selectLicense(category.id)}
-                              className={cn(
-                                "shrink-0 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition duration-200",
-                                selected &&
-                                  "bg-primary-container text-on-primary-container shadow-sm",
-                                !selected &&
-                                  category.enabled &&
-                                  "border border-border/70 bg-card text-muted-foreground hover:border-border hover:text-foreground",
-                                !category.enabled &&
-                                  "cursor-not-allowed border border-dashed border-border/50 text-muted-foreground/60",
-                              )}
-                            >
-                              {category.shortLabel}
-                              <span className="sr-only">{category.label}</span>
-                            </button>
-                          }
-                        />
-                        <TooltipContent side="bottom" className="max-w-xs text-xs">
-                          {category.enabled
-                            ? `${category.label} — ${category.questionCount} კითხვა`
-                            : "მალე დაემატება სრული ბანკი"}
-                        </TooltipContent>
-                      </Tooltip>
-                    );
-                  })}
-                </div>
+              <section className="flex min-w-0 flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                <LicenseCategoryPicker
+                  categories={categoryRows}
+                  value={studyLicense}
+                  onChange={selectLicense}
+                  className="min-w-0 flex-1"
+                />
 
-                <div className="relative w-full shrink-0 lg:w-72">
+                <div className="relative w-full min-w-0 shrink-0 lg:w-72">
                   <Filter
                     className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground"
                     aria-hidden
@@ -342,9 +453,12 @@ function QuizCatalogInner() {
                 </div>
               </section>
 
-              <section aria-labelledby="theory-tickets-heading">
-                <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-                  <div className="space-y-1">
+              <section
+                aria-labelledby="theory-tickets-heading"
+                className="min-w-0"
+              >
+                <header className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-5">
+                  <div className="min-w-0 space-y-1">
                     <p className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-primary uppercase">
                       <Layers className="size-3.5" aria-hidden />
                       მოდულები
@@ -421,13 +535,13 @@ function QuizCatalogInner() {
                       გადადი შემდეგ გვერდზე.
                     </p>
                   ) : (
-                    <ul className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <ul className="-mx-2.5 grid grid-cols-1 items-stretch gap-0.5 px-0.5 sm:mx-0 sm:gap-4 sm:px-0 md:grid-cols-2 lg:grid-cols-3">
                       {filteredTickets.map((quiz, index) => (
                         <li key={quiz.id} className="flex min-h-0">
                           <TheoryCatalogTicketCard
                             className="w-full"
                             quiz={quiz}
-                            license={license}
+                            license={studyLicense}
                             index={index}
                           />
                         </li>
@@ -504,14 +618,25 @@ function QuizCatalogInner() {
                     სწრაფი რეჟიმები
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    ბანკი, ისტორია და პრაქტიკული ქვიზი ერთ ადგილას.
+                    {canSeeExamHistory
+                      ? "ბანკი, ისტორია და პრაქტიკული ქვიზი ერთ ადგილას."
+                      : "კითხვების ბანკი და პრაქტიკული ქვიზი ერთ ადგილას."}
                   </p>
                 </div>
-                <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  {THEORY_QUICK_STUDY_MODES.map((mode) => {
+                <ul
+                  className={cn(
+                    "grid grid-cols-1 gap-4",
+                    canSeeExamHistory ? "md:grid-cols-3" : "md:grid-cols-2",
+                  )}
+                >
+                  {THEORY_QUICK_STUDY_MODES.filter(
+                    (mode) =>
+                      !("requiresAuth" in mode && mode.requiresAuth) ||
+                      canSeeExamHistory,
+                  ).map((mode) => {
                     const href =
                       mode.id === "bank"
-                        ? mode.href(license)
+                        ? mode.href(studyLicense)
                         : mode.href();
                     const Icon =
                       mode.id === "bank"
@@ -523,7 +648,7 @@ function QuizCatalogInner() {
                       <li key={mode.id}>
                         <Link
                           href={href}
-                          className="group flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm transition duration-200 hover:border-secondary/40 hover:shadow-md"
+                          className="group flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm transition duration-200 hover:border-primary/40 hover:bg-primary/[0.03] hover:shadow-md"
                         >
                           <div className="flex min-w-0 items-center gap-4">
                             <div
@@ -535,7 +660,7 @@ function QuizCatalogInner() {
                               <Icon className="size-6" aria-hidden />
                             </div>
                             <div className="min-w-0">
-                              <h3 className="font-semibold text-foreground transition group-hover:text-secondary">
+                              <h3 className="font-semibold text-foreground transition group-hover:text-primary">
                                 {mode.title}
                               </h3>
                               <p className="text-sm text-muted-foreground">
@@ -544,7 +669,7 @@ function QuizCatalogInner() {
                             </div>
                           </div>
                           <ArrowRight
-                            className="size-5 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-secondary"
+                            className="size-5 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary"
                             aria-hidden
                           />
                         </Link>

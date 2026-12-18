@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { usePublishedQuiz } from "@/features/quizzes/hooks/quizzes";
 import {
   DEFAULT_LICENSE_CATEGORY,
+  normalizeStudyLicense,
   parseLicenseCategoryId,
 } from "@/features/quizzes/license-category";
 import { TheoryQuestionExplanationButton } from "@/features/theory/components/theory-question-explanation-button";
@@ -24,9 +25,11 @@ function QuizTicketTestInner({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
   const license = useMemo(
     () =>
-      parseLicenseCategoryId(
-        searchParams.get("license"),
-        DEFAULT_LICENSE_CATEGORY,
+      normalizeStudyLicense(
+        parseLicenseCategoryId(
+          searchParams.get("license"),
+          DEFAULT_LICENSE_CATEGORY,
+        ),
       ),
     [searchParams],
   );

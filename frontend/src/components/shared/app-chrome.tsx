@@ -43,6 +43,9 @@ function isAlwaysFullBleedPath(pathname: string) {
     pathname === "/terms" ||
     pathname === "/privacy" ||
     pathname === "/refund" ||
+    pathname === "/kvizi" ||
+    pathname === "/theory" ||
+    pathname.startsWith("/theory/") ||
     pathname === "/sarchvevi" ||
     pathname === "/quizzes" ||
     pathname.startsWith("/quizzes/") ||
@@ -156,7 +159,9 @@ export function AppChrome({ children }: { children: ReactNode }) {
       <>
         <BatumiLocaleGuard />
         <Navbar />
-        <main className="mt-16 flex min-h-0 flex-1 flex-col">{children}</main>
+        <main className="mt-16 flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
+          {children}
+        </main>
         {showFooter ? <SiteFooter /> : null}
         {pendingInstructor ? null : <ChatFloatingButton />}
       </>
@@ -167,8 +172,8 @@ export function AppChrome({ children }: { children: ReactNode }) {
     <>
       <BatumiLocaleGuard />
       <Navbar />
-      <main className="mt-16 flex min-h-0 flex-1 flex-col">
-        <Wrapper className="flex flex-1 flex-col">{children}</Wrapper>
+      <main className="mt-16 flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
+        <Wrapper className="flex min-w-0 flex-1 flex-col">{children}</Wrapper>
       </main>
       {showFooter ? <SiteFooter /> : null}
       {pendingInstructor ? null : <ChatFloatingButton />}

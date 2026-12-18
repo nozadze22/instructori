@@ -23,7 +23,7 @@ export const LICENSE_EXAM_RULES: Record<
     questionCount: number;
     maxErrors: number;
     timeLimitSeconds: number;
-    /** პირველ ფაზაში მხოლოდ B ჩართულია. */
+    /** UI picker — B და მოტო ჯგუფი (A) ჩართულია, სხვა კატეგორიები თანდათან. */
     enabledByDefault: boolean;
   }
 > = {
@@ -33,15 +33,15 @@ export const LICENSE_EXAM_RULES: Record<
     questionCount: 20,
     maxErrors: 2,
     timeLimitSeconds: 1200,
-    enabledByDefault: false,
+    enabledByDefault: true,
   },
   [LicenseCategory.A]: {
-    label: 'A, A1',
+    label: 'AM, A, A1',
     shortLabel: 'A',
     questionCount: 30,
     maxErrors: 3,
     timeLimitSeconds: 1800,
-    enabledByDefault: false,
+    enabledByDefault: true,
   },
   [LicenseCategory.B]: {
     label: 'B, B1',
@@ -52,12 +52,12 @@ export const LICENSE_EXAM_RULES: Record<
     enabledByDefault: true,
   },
   [LicenseCategory.C]: {
-    label: 'C',
+    label: 'C, C1',
     shortLabel: 'C',
     questionCount: 40,
     maxErrors: 4,
     timeLimitSeconds: 2400,
-    enabledByDefault: false,
+    enabledByDefault: true,
   },
   [LicenseCategory.C1]: {
     label: 'C1',
@@ -65,15 +65,15 @@ export const LICENSE_EXAM_RULES: Record<
     questionCount: 35,
     maxErrors: 3,
     timeLimitSeconds: 2100,
-    enabledByDefault: false,
+    enabledByDefault: true,
   },
   [LicenseCategory.D]: {
-    label: 'D',
+    label: 'D, D1',
     shortLabel: 'D',
     questionCount: 40,
     maxErrors: 4,
     timeLimitSeconds: 2400,
-    enabledByDefault: false,
+    enabledByDefault: true,
   },
   [LicenseCategory.D1]: {
     label: 'D1',
@@ -81,7 +81,7 @@ export const LICENSE_EXAM_RULES: Record<
     questionCount: 35,
     maxErrors: 3,
     timeLimitSeconds: 2100,
-    enabledByDefault: false,
+    enabledByDefault: true,
   },
   [LicenseCategory.T]: {
     label: 'T, S',
@@ -89,23 +89,31 @@ export const LICENSE_EXAM_RULES: Record<
     questionCount: 30,
     maxErrors: 3,
     timeLimitSeconds: 1800,
-    enabledByDefault: false,
+    enabledByDefault: true,
+  },
+  [LicenseCategory.S]: {
+    label: 'S',
+    shortLabel: 'S',
+    questionCount: 30,
+    maxErrors: 3,
+    timeLimitSeconds: 1800,
+    enabledByDefault: true,
   },
   [LicenseCategory.TRAM]: {
-    label: 'Tram',
-    shortLabel: 'Tram',
+    label: 'ტრამვაი',
+    shortLabel: 'ტრამვაი',
     questionCount: 30,
     maxErrors: 3,
     timeLimitSeconds: 1800,
-    enabledByDefault: false,
+    enabledByDefault: true,
   },
   [LicenseCategory.MIL]: {
-    label: 'Mil',
-    shortLabel: 'Mil',
+    label: 'სამხედრო (B+C1)',
+    shortLabel: 'სამხედრო',
     questionCount: 30,
     maxErrors: 3,
     timeLimitSeconds: 1800,
-    enabledByDefault: false,
+    enabledByDefault: true,
   },
 };
 

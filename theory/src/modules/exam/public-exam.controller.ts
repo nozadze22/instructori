@@ -109,8 +109,24 @@ export class PublicExamController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
     @Param('attemptId') attemptId: string,
+    @Query('page') page?: string,
+    @Query('perPage') perPage?: string,
   ) {
     const ownerUserId = this.resolveOwner(req, res);
-    return this.examService.getResultForOwner(ownerUserId, attemptId);
+    const parsedPage = page != null && page !== '' ? Number(page) : undefined;
+    const parsedPerPage =
+      perPage != null && perPage !== '' ? Number(perPage) : undefined;
+    const hasPagination =
+      Number.isFinite(parsedPage) || Number.isFinite(parsedPerPage);
+    return this.examService.getResultForOwner(
+      ownerUserId,
+      attemptId,
+      hasPagination
+        ? {
+            page: Number.isFinite(parsedPage) ? parsedPage : 1,
+            perPage: Number.isFinite(parsedPerPage) ? parsedPerPage : 10,
+          }
+        : undefined,
+    );
   }
 }

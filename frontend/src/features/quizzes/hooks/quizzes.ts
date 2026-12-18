@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import {
@@ -16,6 +22,8 @@ import {
   saveQuizAnswer,
   startQuizAttempt,
   submitQuizAttempt,
+  type AttemptResult,
+  type AttemptResultItem,
   type PlayerAttempt,
 } from "@/features/quizzes/api/quizzes";
 import {
@@ -81,12 +89,39 @@ export function useQuizAttempt(attemptId: string) {
   });
 }
 
+export const QUIZ_RESULT_PAGE_SIZE = 10;
+
 export function useQuizAttemptResult(attemptId: string) {
   return useQuery({
     queryKey: ["quizzes", "attempts", attemptId, "result"],
     queryFn: () => getQuizAttemptResult(attemptId),
     enabled: Boolean(attemptId),
   });
+}
+
+export function useQuizAttemptResultInfinite(
+  attemptId: string,
+  perPage = QUIZ_RESULT_PAGE_SIZE,
+) {
+  return useInfiniteQuery({
+    queryKey: ["quizzes", "attempts", attemptId, "result", "infinite", perPage],
+    queryFn: ({ pageParam }) =>
+      getQuizAttemptResult(attemptId, { page: pageParam, perPage }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const page = lastPage.page ?? 1;
+      const pageCount = lastPage.pageCount ?? 1;
+      return page < pageCount ? page + 1 : undefined;
+    },
+    enabled: Boolean(attemptId),
+  });
+}
+
+export function flattenQuizResultPages(
+  data: InfiniteData<AttemptResult> | undefined,
+): AttemptResultItem[] {
+  if (!data) return [];
+  return data.pages.flatMap((page) => page.items);
 }
 
 export function useMyQuizAttempts(
@@ -251,6 +286,9 @@ export function useSubmitQuizAttempt(attemptId: string) {
         ["quizzes", "attempts", attemptId, "result"],
         data,
       );
+      void queryClient.invalidateQueries({
+        queryKey: ["quizzes", "attempts", attemptId, "result"],
+      });
       void queryClient.invalidateQueries({
         queryKey: ["quizzes", "my-attempts"],
       });

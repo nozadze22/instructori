@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://instructorebi.local/schemas/sa-bank.schema.json",
   "title": "Service Agency theory bank (normalized import)",
-  "description": "Hand-exported / transformed dump from my.sa.gov.ge (or Service Agency app). One file per license category. B and B1 share the same bank (licenseCategory: B).",
+  "description": "Hand-exported / transformed dump from my.sa.gov.ge (or Service Agency app). One file per license category. B and B1 share the same bank (licenseCategory: B). Study bank for AM/A/A1 uses licenseCategory A; AM exam pool may use a separate file with licenseCategory AM.",
   "type": "object",
   "required": ["licenseCategory", "tickets"],
   "additionalProperties": false,
