@@ -68,12 +68,33 @@ jobs:
       - name: Verify Cloudflare API token
         run: |
           if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then echo "Missing CLOUDFLARE_API_TOKEN secret"; exit 1; fi
+          # Wrong CLOUDFLARE_ACCOUNT_ID (env or GitHub secret) overrides wrangler.jsonc and causes API 7003.
+          unset CLOUDFLARE_ACCOUNT_ID CF_ACCOUNT_ID
+          echo "wrangler.jsonc account_id:"
+          grep '"account_id"' wrangler.jsonc || true
+          if [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "WARNING: CLOUDFLARE_ACCOUNT_ID is still set in the runner environment"; fi
           pnpm exec wrangler whoami
+          ACCOUNT_ID="7a9f7953bd05c43c493c2cb64c5e447"
+          echo "Checking Workers API access for account ${ACCOUNT_ID}..."
+          HTTP_CODE="$(curl -sS -o /tmp/cf-workers-subdomain.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/workers/subdomain")"
+          echo "GET /workers/subdomain HTTP ${HTTP_CODE}"
+          head -c 500 /tmp/cf-workers-subdomain.json; echo
+          if [ "${HTTP_CODE}" = "403" ] || grep -qE '"code":7003|"code":10000' /tmp/cf-workers-subdomain.json 2>/dev/null; then
+            echo "::error::Token cannot access Workers on this account. Create a User API token (My Profile → API Tokens) → Edit Cloudflare Workers; Account Resources → Include → Default account; no IP filter. Delete GitHub secret CLOUDFLARE_ACCOUNT_ID if present."
+            exit 1
+          fi
+          if grep -q '"code":10007' /tmp/cf-workers-subdomain.json 2>/dev/null; then
+            echo "::warning::No workers.dev subdomain yet. Open Workers & Pages in the dashboard, choose a *.workers.dev name, then re-run deploy."
+          fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - name: Build and deploy (OpenNext)
-        run: pnpm deploy:cf
+        run: |
+          unset CLOUDFLARE_ACCOUNT_ID CF_ACCOUNT_ID
+          pnpm deploy:cf
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           # Never pass CLOUDFLARE_ACCOUNT_ID here — wrangler.jsonc account_id is authoritative.
