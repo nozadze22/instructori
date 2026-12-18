@@ -22,6 +22,7 @@ if [ -z "$migrate_url" ]; then
 fi
 
 export DATABASE_URL="$migrate_url"
-export PRISMA_MIGRATE_ADVISORY_LOCK_TIMEOUT="${PRISMA_MIGRATE_ADVISORY_LOCK_TIMEOUT:-120000}"
+# Neon + Fly release_command: 10s advisory lock often times out (P1002). Only one release runs at a time.
+export PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK="${PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK:-1}"
 
 exec ./node_modules/.bin/prisma migrate deploy
