@@ -5,7 +5,17 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  /** Fly Docker only; Cloudflare OpenNext uses default output. */
+  ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
+  /** Serwist SW route; required for OpenNext/Cloudflare bundle (see serwist#335). */
+  serverExternalPackages: ["@serwist/turbopack", "esbuild", "esbuild-wasm"],
+  async redirects() {
+    return [
+      { source: "/quizzes", destination: "/theory", permanent: true },
+      { source: "/quizzes/:path*", destination: "/theory/:path*", permanent: true },
+      { source: "/sarchvevi", destination: "/kvizi", permanent: true },
+    ];
+  },
   /** Dev: allow localhost and 127.0.0.1 so HMR + Maps match production behavior. */
   allowedDevOrigins: ["localhost", "127.0.0.1"],
   images: {
@@ -18,8 +28,17 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "s3-instructor-bucket.s3.eu-north-1.amazonaws.com",
       },
+      {
+        protocol: "https",
+        hostname: "raw.githubusercontent.com",
+      },
     ],
   },
 };
 
-export default withSerwist(withNextIntl(nextConfig));
+const config = withSerwist(withNextIntl(nextConfig));
+
+export default config;
+
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+initOpenNextCloudflareForDev();

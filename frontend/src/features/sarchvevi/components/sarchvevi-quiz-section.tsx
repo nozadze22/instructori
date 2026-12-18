@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpenCheck,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Eye,
   History,
   Lock,
@@ -22,6 +25,11 @@ import {
 import { LoadingFallback } from "@/components/shared/loading";
 import { ProfileEditModal } from "@/components/shared/profile-edit-modal";
 import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import type {
   AttemptResult,
@@ -30,8 +38,8 @@ import type {
   QuizPerQuizState,
 } from "@/features/quizzes/api/quizzes";
 import {
-  usePublishedQuiz,
-  usePublishedQuizzes,
+  usePracticeQuiz,
+  usePracticeQuizzes,
   useQuizAnswerKey,
   useQuizAttempt,
   useQuizStudentState,
@@ -55,13 +63,28 @@ type Mode =
 
 type DeepLinkMode = Exclude<Mode, { kind: "list" }>;
 
-export function SarchveviQuizSection() {
+type SarchveviQuizSectionProps = {
+  /** ვიდეოს ქვევით პირველი ქვიზი იხსნება კითხვების ხედით. */
+  autoOpenFirstQuiz?: boolean;
+  /** სწავლის რეჟიმი — სწორი პასუხები და განმარტება ჩანს (public API). */
+  studyModeBrowse?: boolean;
+};
+
+/** სარჩევიზე per-ticket ცდები ჯერ არ არის theory-ზე — მხოლოდ სწავლა + გამოცდა `/quizzes`-ზე. */
+const TICKET_PRACTICE_ATTEMPTS_ENABLED = false;
+
+export function SarchveviQuizSection({
+  autoOpenFirstQuiz = false,
+  studyModeBrowse = false,
+}: SarchveviQuizSectionProps = {}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { data: me, isPending: meLoading } = useGetMe();
   const { data: quizzes = [], isLoading, isError, error } =
-    usePublishedQuizzes();
+    usePracticeQuizzes();
   const startAttempt = useStartQuizAttempt();
   const [mode, setMode] = useState<Mode>({ kind: "list" });
-  const searchParams = useSearchParams();
 
   const isStudent = me?.role === "USER";
   const { data: studentState } = useQuizStudentState(isStudent);
@@ -73,9 +96,62 @@ export function SarchveviQuizSection() {
     return map;
   }, [studentState?.quizzes]);
 
-  const loginNext = `/login?next=${encodeURIComponent("/sarchvevi#quizzes")}`;
+  const loginNext = `/login?next=${encodeURIComponent(`${pathname}#quizzes`)}`;
   const maxAttempts =
-    studentState?.maxAttemptsPerQuiz ?? QUIZ_MAX_ATTEMPTS_PER_USER;
+    studentState?.maxAttemptsPerQuiz && studentState.maxAttemptsPerQuiz > 0
+      ? studentState.maxAttemptsPerQuiz
+      : QUIZ_MAX_ATTEMPTS_PER_USER;
+
+  const questionFromUrl = Math.max(
+    1,
+    Number(searchParams.get("q")) || 1,
+  );
+
+  const replaceQuizUrl = (patch: {
+    open?: string | null;
+    mode?: string | null;
+    q?: number | null;
+  }) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (patch.open === null) params.delete("open");
+    else if (patch.open != null) params.set("open", patch.open);
+
+    if (patch.mode === null) params.delete("mode");
+    else if (patch.mode != null) params.set("mode", patch.mode);
+
+    if (patch.q === null) params.delete("q");
+    else if (patch.q != null) params.set("q", String(patch.q));
+
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  };
+
+  const goToList = () => {
+    setMode({ kind: "list" });
+    replaceQuizUrl({ open: null, mode: null, q: null });
+  };
+
+  const openBrowse = (quiz: PublicQuiz, question = 1) => {
+    setMode({ kind: "browse", quiz });
+    replaceQuizUrl({
+      open: quiz.slug,
+      mode: "browse",
+      q: Math.max(1, question),
+    });
+  };
+
+  const openAnswerKey = (quiz: PublicQuiz, question = 1) => {
+    setMode({ kind: "answerKey", quiz });
+    replaceQuizUrl({
+      open: quiz.slug,
+      mode: "answer-key",
+      q: Math.max(1, question),
+    });
+  };
+
+  const [autoOpened, setAutoOpened] = useState(false);
 
   const deepLinkTarget = useMemo((): DeepLinkMode | null => {
     const openSlug = searchParams.get("open");
@@ -86,11 +162,11 @@ export function SarchveviQuizSection() {
 
     const state = stateByQuizId.get(quiz.id);
 
-    if (viewMode === "answer-key" && isStudent && state?.attemptsExhausted) {
+    if (viewMode === "answer-key") {
       return { kind: "answerKey", quiz };
     }
 
-    if (viewMode === "browse") {
+    if (viewMode === "browse" || !viewMode) {
       if (isStudent && state?.attemptsExhausted) {
         return { kind: "answerKey", quiz };
       }
@@ -99,6 +175,25 @@ export function SarchveviQuizSection() {
 
     return null;
   }, [searchParams, quizzes, isStudent, stateByQuizId]);
+
+  /* eslint-disable react-hooks/set-state-in-effect */
+  useEffect(() => {
+    if (
+      !autoOpenFirstQuiz ||
+      autoOpened ||
+      quizzes.length === 0 ||
+      deepLinkTarget ||
+      searchParams.get("open")
+    ) {
+      return;
+    }
+    setAutoOpened(true);
+    const first = quizzes[0]!;
+    setMode({ kind: "browse", quiz: first });
+    replaceQuizUrl({ open: first.slug, mode: "browse", q: 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync once on mount
+  }, [autoOpenFirstQuiz, autoOpened, quizzes, deepLinkTarget, searchParams]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const deepLinkKey = deepLinkTarget
     ? `${deepLinkTarget.kind}:${deepLinkTarget.quiz.id}`
@@ -115,7 +210,7 @@ export function SarchveviQuizSection() {
   if (isLoading || meLoading) {
     return (
       <section id="quizzes" className="scroll-mt-24">
-        <LoadingFallback message="ვიქტორინები იტვირთება..." />
+        <LoadingFallback message="კითხვები იტვირთება..." />
       </section>
     );
   }
@@ -124,7 +219,7 @@ export function SarchveviQuizSection() {
     return (
       <section id="quizzes" className="scroll-mt-24">
         <p className="text-sm text-destructive">
-          {error instanceof Error ? error.message : "ვიქტორინები ვერ ჩაიტვირთა"}
+          {error instanceof Error ? error.message : "კითხვები ვერ ჩაიტვირთა"}
         </p>
       </section>
     );
@@ -133,7 +228,7 @@ export function SarchveviQuizSection() {
   const startPlaying = (quiz: PublicQuiz) => {
     const state = stateByQuizId.get(quiz.id);
     if (state?.attemptsExhausted && !state.inProgressAttemptId) {
-      setMode({ kind: "answerKey", quiz });
+      openAnswerKey(quiz);
       return;
     }
     if (state?.inProgressAttemptId) {
@@ -141,6 +236,11 @@ export function SarchveviQuizSection() {
         kind: "playing",
         quiz,
         attemptId: state.inProgressAttemptId,
+      });
+      replaceQuizUrl({
+        open: quiz.slug,
+        mode: "playing",
+        q: null,
       });
       return;
     }
@@ -151,6 +251,11 @@ export function SarchveviQuizSection() {
           quiz,
           attemptId: attempt.attemptId,
         });
+        replaceQuizUrl({
+          open: quiz.slug,
+          mode: "playing",
+          q: null,
+        });
       },
     });
   };
@@ -158,10 +263,14 @@ export function SarchveviQuizSection() {
   const openQuizView = (quiz: PublicQuiz) => {
     const state = stateByQuizId.get(quiz.id);
     if (isStudent && state?.attemptsExhausted) {
-      setMode({ kind: "answerKey", quiz });
+      openAnswerKey(quiz);
       return;
     }
-    setMode({ kind: "browse", quiz });
+    openBrowse(quiz);
+  };
+
+  const onQuestionChange = (questionIndexZeroBased: number) => {
+    replaceQuizUrl({ q: questionIndexZeroBased + 1 });
   };
 
   return (
@@ -170,11 +279,11 @@ export function SarchveviQuizSection() {
         <div className="space-y-2">
           <p className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold tracking-[0.16em] text-primary uppercase">
             <BookOpenCheck className="size-3.5" />
-            ვიქტორინები
+            პრაქტიკული ქვიზი
           </p>
           <h2 className="text-2xl font-extrabold tracking-tight md:text-3xl">
             {mode.kind === "list"
-              ? "ცოდნის შემოწმება"
+              ? "პრაქტიკული გამოცდის კითხვები"
               : mode.kind === "browse"
                 ? mode.quiz.title
                 : mode.kind === "playing"
@@ -206,10 +315,12 @@ export function SarchveviQuizSection() {
         ) : null}
         {mode.kind !== "list" ? (
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
-            onClick={() => setMode({ kind: "list" })}
+            className="gap-1.5 rounded-full border-primary/25 bg-background/95 px-3.5 font-semibold shadow-sm shadow-primary/5 transition-all hover:border-primary/40 hover:bg-primary/5 hover:shadow-primary/10"
+            onClick={goToList}
           >
+            <ArrowLeft className="size-4 shrink-0" aria-hidden />
             სიაში დაბრუნება
           </Button>
         ) : null}
@@ -258,6 +369,9 @@ export function SarchveviQuizSection() {
       {mode.kind === "browse" ? (
         <PublicQuizBrowse
           slug={mode.quiz.slug}
+          studyMode={studyModeBrowse}
+          questionNumber={questionFromUrl}
+          onQuestionNumberChange={onQuestionChange}
           quizState={stateByQuizId.get(mode.quiz.id)}
           maxAttempts={maxAttempts}
           isStudent={isStudent}
@@ -265,11 +379,16 @@ export function SarchveviQuizSection() {
           loginNext={loginNext}
           startPending={startAttempt.isPending}
           onStartAnswering={() => startPlaying(mode.quiz)}
+          practiceAttemptsEnabled={TICKET_PRACTICE_ATTEMPTS_ENABLED}
         />
       ) : null}
 
       {mode.kind === "answerKey" ? (
-        <QuizAnswerKeyBrowse slug={mode.quiz.slug} />
+        <QuizAnswerKeyBrowse
+          slug={mode.quiz.slug}
+          questionNumber={questionFromUrl}
+          onQuestionNumberChange={onQuestionChange}
+        />
       ) : null}
 
       {mode.kind === "playing" ? (
@@ -287,7 +406,7 @@ export function SarchveviQuizSection() {
           canRetake={!stateByQuizId.get(mode.quiz.id)?.attemptsExhausted}
           onRetake={() => startPlaying(mode.quiz)}
           retakePending={startAttempt.isPending}
-          onBack={() => setMode({ kind: "list" })}
+          onBack={goToList}
           onViewAnswerKey={() => setMode({ kind: "answerKey", quiz: mode.quiz })}
           attemptsExhausted={Boolean(
             stateByQuizId.get(mode.quiz.id)?.attemptsExhausted,
@@ -366,7 +485,7 @@ function QuizCatalogCard({
         </div>
 
         <div className="flex w-full shrink-0 flex-col justify-center gap-2.5 sm:w-[13.5rem]">
-          {isStudent && !exhausted ? (
+          {TICKET_PRACTICE_ATTEMPTS_ENABLED && isStudent && !exhausted ? (
             <Button
               size="lg"
               className="h-11 w-full justify-center gap-2 text-sm font-bold shadow-md shadow-primary/25"
@@ -399,7 +518,7 @@ function QuizCatalogCard({
             </>
           ) : null}
 
-          {!isLoggedIn ? (
+          {TICKET_PRACTICE_ATTEMPTS_ENABLED && !isLoggedIn ? (
             <Button
               size="lg"
               className="h-11 w-full justify-center gap-2 text-sm font-bold shadow-md shadow-primary/25"
@@ -530,6 +649,9 @@ function AnswerGateBanner({
 
 function PublicQuizBrowse({
   slug,
+  studyMode,
+  questionNumber,
+  onQuestionNumberChange,
   quizState,
   maxAttempts,
   isStudent,
@@ -537,8 +659,12 @@ function PublicQuizBrowse({
   loginNext,
   startPending,
   onStartAnswering,
+  practiceAttemptsEnabled,
 }: {
   slug: string;
+  studyMode?: boolean;
+  questionNumber: number;
+  onQuestionNumberChange: (zeroBasedIndex: number) => void;
   quizState?: QuizPerQuizState;
   maxAttempts: number;
   isStudent: boolean;
@@ -546,9 +672,9 @@ function PublicQuizBrowse({
   loginNext: string;
   startPending: boolean;
   onStartAnswering: () => void;
+  practiceAttemptsEnabled: boolean;
 }) {
-  const { data, isLoading, isError, error } = usePublishedQuiz(slug);
-  const [index, setIndex] = useState(0);
+  const { data, isLoading, isError, error } = usePracticeQuiz(slug);
 
   if (isLoading) {
     return <LoadingFallback message="კითხვები იტვირთება..." />;
@@ -562,29 +688,53 @@ function PublicQuizBrowse({
     );
   }
 
+  const maxIndex = Math.max(0, data.questions.length - 1);
+  const index = Math.min(Math.max(0, questionNumber - 1), maxIndex);
+
   return (
     <QuizQuestionBrowser
       quiz={data}
       index={index}
-      onIndexChange={setIndex}
+      onIndexChange={onQuestionNumberChange}
+      studyMode={studyMode}
       footer={
-        <AnswerGateBanner
-          isStudent={isStudent}
-          isLoggedIn={isLoggedIn}
-          loginNext={loginNext}
-          startPending={startPending}
-          quizState={quizState}
-          maxAttempts={maxAttempts}
-          onStartAnswering={onStartAnswering}
-        />
+        practiceAttemptsEnabled ? (
+          <AnswerGateBanner
+            isStudent={isStudent}
+            isLoggedIn={isLoggedIn}
+            loginNext={loginNext}
+            startPending={startPending}
+            quizState={quizState}
+            maxAttempts={maxAttempts}
+            onStartAnswering={onStartAnswering}
+          />
+        ) : (
+          <div className="rounded-2xl border border-primary/15 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
+            სრული გამოცდის სიმულაცია და ქულის დათვლა —{" "}
+            <Link
+              href="/theory#exam"
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              თეორიის გვერდზე
+            </Link>
+            .
+          </div>
+        )
       }
     />
   );
 }
 
-function QuizAnswerKeyBrowse({ slug }: { slug: string }) {
-  const { data, isLoading, isError, error } = useQuizAnswerKey(slug, true);
-  const [index, setIndex] = useState(0);
+function QuizAnswerKeyBrowse({
+  slug,
+  questionNumber,
+  onQuestionNumberChange,
+}: {
+  slug: string;
+  questionNumber: number;
+  onQuestionNumberChange: (zeroBasedIndex: number) => void;
+}) {
+  const { data, isLoading, isError, error } = useQuizAnswerKey(slug, true, true);
 
   if (isLoading) {
     return <LoadingFallback message="სწორი პასუხები იტვირთება..." />;
@@ -599,6 +749,8 @@ function QuizAnswerKeyBrowse({ slug }: { slug: string }) {
   }
 
   const questions = data.questions;
+  const maxIndex = Math.max(0, questions.length - 1);
+  const index = Math.min(Math.max(0, questionNumber - 1), maxIndex);
   const current = questions[index];
   if (!current) return null;
 
@@ -610,7 +762,7 @@ function QuizAnswerKeyBrowse({ slug }: { slug: string }) {
       <QuestionIndexBar
         total={questions.length}
         currentIndex={index}
-        onSelect={setIndex}
+        onSelect={onQuestionNumberChange}
       />
       <div className="overflow-hidden rounded-3xl border border-emerald-500/25 bg-card shadow-[0_16px_40px_-28px_rgba(16,185,129,0.45)]">
         <div className="flex items-center justify-between gap-3 border-b border-emerald-500/15 bg-emerald-500/10 px-5 py-3">
@@ -681,7 +833,7 @@ function QuizAnswerKeyBrowse({ slug }: { slug: string }) {
           variant="outline"
           className="min-w-28"
           disabled={index === 0}
-          onClick={() => setIndex(Math.max(0, index - 1))}
+          onClick={() => onQuestionNumberChange(Math.max(0, index - 1))}
         >
           <ChevronLeft className="size-4" />
           წინა
@@ -690,7 +842,7 @@ function QuizAnswerKeyBrowse({ slug }: { slug: string }) {
           className="min-w-28"
           disabled={index >= questions.length - 1}
           onClick={() =>
-            setIndex(Math.min(questions.length - 1, index + 1))
+            onQuestionNumberChange(Math.min(questions.length - 1, index + 1))
           }
         >
           შემდეგი
@@ -712,29 +864,87 @@ function QuestionIndexBar({
   answered?: boolean[];
   onSelect: (index: number) => void;
 }) {
+  const [open, setOpen] = useState(true);
+  const currentNumber = currentIndex + 1;
+  const answeredCount = answered?.filter(Boolean).length;
+
   return (
-    <div className="flex flex-wrap gap-1.5 rounded-2xl border border-primary/10 bg-muted/40 p-2.5">
-      {Array.from({ length: total }, (_, questionIndex) => {
-        const isActive = questionIndex === currentIndex;
-        const isAnswered = answered?.[questionIndex];
-        return (
-          <button
-            key={questionIndex}
-            type="button"
-            onClick={() => onSelect(questionIndex)}
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className="overflow-hidden rounded-2xl border border-primary/10 bg-gradient-to-b from-muted/55 to-muted/25 shadow-sm"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-3.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <span
             className={cn(
-              "flex size-8 items-center justify-center rounded-xl text-xs font-bold transition",
-              isActive &&
-                "bg-primary text-primary-foreground shadow-md shadow-primary/30 ring-2 ring-primary/30",
-              !isActive && isAnswered && "bg-primary/15 text-primary",
-              !isActive && !isAnswered && "bg-background text-muted-foreground hover:bg-primary/10 hover:text-primary",
+              "flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold tabular-nums shadow-sm transition",
+              "bg-primary text-primary-foreground ring-2 ring-primary/25",
             )}
           >
-            {questionIndex + 1}
-          </button>
-        );
-      })}
-    </div>
+            {currentNumber}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-foreground">
+              {open ? "კითხვების სია" : `კითხვა ${currentNumber} / ${total}`}
+            </p>
+            <p className="truncate text-[0.7rem] text-muted-foreground">
+              {answered != null && answeredCount != null
+                ? `${answeredCount} პასუხი · ${total} სულ`
+                : `${total} კითხვა`}
+            </p>
+          </div>
+        </div>
+        <CollapsibleTrigger
+          className={cn(
+            "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all",
+            "border-primary/25 bg-background text-primary shadow-sm",
+            "hover:border-primary/45 hover:bg-primary/5 active:scale-[0.98]",
+            "focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none",
+          )}
+        >
+          {open ? (
+            <>
+              აკეცვა
+              <ChevronUp className="size-3.5 opacity-80" aria-hidden />
+            </>
+          ) : (
+            <>
+              გაშლა
+              <ChevronDown className="size-3.5 opacity-80" aria-hidden />
+            </>
+          )}
+        </CollapsibleTrigger>
+      </div>
+      <CollapsibleContent className="border-t border-primary/10 px-2.5 pt-2 pb-2.5 data-[closed]:animate-out data-[open]:animate-in data-[closed]:fade-out-0 data-[open]:fade-in-0">
+        <div className="flex flex-wrap gap-1.5">
+          {Array.from({ length: total }, (_, questionIndex) => {
+            const isActive = questionIndex === currentIndex;
+            const isAnswered = answered?.[questionIndex];
+            return (
+              <button
+                key={questionIndex}
+                type="button"
+                onClick={() => onSelect(questionIndex)}
+                className={cn(
+                  "flex size-8 items-center justify-center rounded-xl text-xs font-bold transition",
+                  isActive &&
+                    "bg-primary text-primary-foreground shadow-md shadow-primary/30 ring-2 ring-primary/30",
+                  !isActive &&
+                    isAnswered &&
+                    "bg-primary/15 text-primary",
+                  !isActive &&
+                    !isAnswered &&
+                    "bg-background text-muted-foreground hover:bg-primary/10 hover:text-primary",
+                )}
+              >
+                {questionIndex + 1}
+              </button>
+            );
+          })}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -742,11 +952,13 @@ function QuizQuestionBrowser({
   quiz,
   index,
   onIndexChange,
+  studyMode,
   footer,
 }: {
   quiz: PublicQuizDetail;
   index: number;
   onIndexChange: (index: number) => void;
+  studyMode?: boolean;
   footer?: ReactNode;
 }) {
   const questions = quiz.questions;
@@ -774,7 +986,7 @@ function QuizQuestionBrowser({
             კითხვა {current.sortOrder}/{questions.length}
           </span>
           <span className="text-xs font-semibold text-foreground/60">
-            მხოლოდ ნახვა
+            {studyMode ? "სწავლის რეჟიმი" : "მხოლოდ ნახვა"}
           </span>
         </div>
 
@@ -791,20 +1003,49 @@ function QuizQuestionBrowser({
             />
           ) : null}
           <div className="grid gap-2.5">
-            {current.options.map((option, optionIndex) => (
-              <div
-                key={option.id}
-                className="flex items-start gap-3 rounded-2xl border border-border/70 bg-muted/20 px-4 py-3.5 text-left"
-              >
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-extrabold text-primary">
-                  {OPTION_LETTERS[optionIndex] ?? optionIndex + 1}
-                </span>
-                <span className="text-sm leading-relaxed text-foreground/90">
-                  {option.text}
-                </span>
-              </div>
-            ))}
+            {current.options.map((option, optionIndex) => {
+              const isCorrect =
+                studyMode &&
+                current.correctOptionId != null &&
+                option.id === current.correctOptionId;
+              return (
+                <div
+                  key={option.id}
+                  className={cn(
+                    "flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-left",
+                    isCorrect
+                      ? "border-emerald-500/40 bg-emerald-500/10"
+                      : "border-border/70 bg-muted/20",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold",
+                      isCorrect
+                        ? "bg-emerald-500 text-white"
+                        : "bg-primary/10 text-primary",
+                    )}
+                  >
+                    {OPTION_LETTERS[optionIndex] ?? optionIndex + 1}
+                  </span>
+                  <span className="text-sm leading-relaxed text-foreground/90">
+                    {option.text}
+                    {isCorrect ? (
+                      <span className="ml-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                        სწორი
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+              );
+            })}
           </div>
+          {studyMode && current.explanation?.trim() ? (
+            <p className="rounded-2xl bg-muted/40 px-4 py-3 text-sm leading-relaxed text-foreground/85">
+              <span className="font-bold">განმარტება: </span>
+              {current.explanation}
+            </p>
+          ) : null}
         </div>
       </div>
 

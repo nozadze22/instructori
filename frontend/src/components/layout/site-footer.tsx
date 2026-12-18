@@ -17,12 +17,6 @@ const accountLinks = [
   { label: "ჩვენს შესახებ", href: "/about" },
 ];
 
-const legalLinks = [
-  { label: "კონფიდენციალურობა", href: "/privacy" },
-  { label: "მომსახურების პირობები", href: "/terms" },
-  { label: "გაუქმება და დაბრუნება", href: "/refund" },
-];
-
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-white/5 bg-surface-lowest pt-14 pb-8">
@@ -79,16 +73,7 @@ export function SiteFooter() {
               იურიდიული
             </h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              {legalLinks.map((link) => (
-                <li key={link.href}>
-                  <AppLink
-                    href={link.href}
-                    className="transition-colors hover:text-primary"
-                  >
-                    {link.label}
-                  </AppLink>
-                </li>
-              ))}
+
             </ul>
           </div>
         </div>
@@ -101,15 +86,7 @@ export function SiteFooter() {
             დაცულია.
           </p>
           <div className="flex flex-wrap justify-center gap-5 text-xs font-medium text-muted-foreground md:gap-6">
-            {legalLinks.map((link) => (
-              <AppLink
-                key={`bottom-${link.href}`}
-                href={link.href}
-                className="transition-colors hover:text-primary"
-              >
-                {link.label}
-              </AppLink>
-            ))}
+
           </div>
         </div>
       </div>

@@ -6,5 +6,5 @@ export function quizAnswerKeyDeepLink(slug: string) {
     open: slug,
     mode: "answer-key",
   });
-  return `/sarchvevi?${params.toString()}#quizzes`;
+  return `/kvizi?${params.toString()}#quizzes`;
 }

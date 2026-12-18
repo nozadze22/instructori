@@ -235,6 +235,13 @@ function MyPackageContent({
                 >
                   ინვოისების გვერდზე
                 </Link>
+                . პრობლემის შემთხვევაში{" "}
+                <Link
+                  href="/support"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  მხარდაჭერა
+                </Link>
                 .
               </p>
             </TabsContent>

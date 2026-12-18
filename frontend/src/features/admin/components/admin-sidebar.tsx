@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   Home,
   GraduationCap,
+  Headphones,
   LayoutDashboard,
   Map,
   MapPinned,
@@ -33,6 +34,11 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/admin", label: "დაშბორდი", icon: LayoutDashboard, exact: true },
   { href: "/admin/users", label: "ინსტრუქტორები", icon: Users },
+  {
+    href: "/admin/support",
+    label: "მხარდაჭერა",
+    icon: Headphones,
+  },
   { href: "/admin/students", label: "მოსწავლეები", icon: GraduationCap },
   { href: "/admin/routes", label: "მარშრუტები", icon: Map },
   { href: "/admin/regions", label: "რეგიონები", icon: MapPinned },

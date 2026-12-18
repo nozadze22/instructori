@@ -19,7 +19,6 @@ import { NotificationClientModule } from './modules/notification-client/notifica
 import { PaymentsModule } from './modules/payments/payments.module';
 import { PlatformServicesModule } from './modules/platform-services/platform-services.module';
 import { ProfileModule } from './modules/profile/profile.module';
-import { QuizModule } from './modules/quiz/quiz.module';
 import { RoutesModule } from './modules/routes/routes.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
@@ -54,7 +53,6 @@ import { TurnstileModule } from './lib/turnstile/turnstile.module';
     InstructorReviewsModule,
     DrivingSessionsModule,
     MistakeCatalogModule,
-    QuizModule,
   ],
   controllers: [AppController],
   providers: [AppService],

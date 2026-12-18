@@ -47,11 +47,15 @@ const STEPS = [
 export function AdminQuizCreatePage() {
   const router = useRouter();
   const createQuiz = useCreateAdminQuiz();
+  const [number, setNumber] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
 
+  const numberValue = Number(number);
+  const numberOk =
+    Number.isInteger(numberValue) && numberValue >= 1 && numberValue <= 30;
   const titleOk = title.trim().length >= 2;
-  const canSubmit = titleOk && !createQuiz.isPending;
+  const canSubmit = numberOk && titleOk && !createQuiz.isPending;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -59,6 +63,7 @@ export function AdminQuizCreatePage() {
 
     createQuiz.mutate(
       {
+        number: numberValue,
         title: title.trim(),
         description: description.trim() || undefined,
       },
@@ -105,6 +110,20 @@ export function AdminQuizCreatePage() {
           </div>
 
           <form onSubmit={onSubmit} className="space-y-6 px-5 py-6 sm:px-6">
+            <div className="space-y-2">
+              <Label htmlFor="ticket-number" className="text-sm font-semibold">
+                ბილეთის ნომერი (1–30)
+              </Label>
+              <Input
+                id="ticket-number"
+                type="number"
+                min={1}
+                max={30}
+                value={number}
+                onChange={(event) => setNumber(event.target.value)}
+                placeholder="მაგ. 1"
+              />
+            </div>
             <div className="space-y-2">
               <div className="flex items-end justify-between gap-3">
                 <Label htmlFor="quiz-title" className="text-sm font-semibold">

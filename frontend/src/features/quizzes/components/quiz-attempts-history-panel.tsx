@@ -159,7 +159,7 @@ export function QuizAttemptsHistoryPanel({
             size={fullPage ? "default" : "sm"}
             className="cursor-pointer gap-2 rounded-xl"
             nativeButton={false}
-            render={<Link href="/sarchvevi#quizzes" />}
+            render={<Link href="/kvizi#quizzes" />}
           >
             სარჩევი
             <ArrowRight className="size-4" />
@@ -352,7 +352,7 @@ export function QuizAttemptsHistoryPanel({
                           nativeButton={false}
                           render={
                             <Link
-                              href={`/quizzes/${attempt.quizSlug}/attempt/${attempt.attemptId}`}
+                              href={`/theory/${attempt.quizSlug}/attempt/${attempt.attemptId}`}
                             />
                           }
                         >
@@ -366,7 +366,7 @@ export function QuizAttemptsHistoryPanel({
                           nativeButton={false}
                           render={
                             <Link
-                              href={`/quizzes/results/${attempt.attemptId}`}
+                              href={`/theory/results/${attempt.attemptId}`}
                             />
                           }
                         >

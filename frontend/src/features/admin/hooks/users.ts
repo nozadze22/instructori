@@ -9,10 +9,15 @@ import {
 } from "@/features/admin/api/users";
 import type { AccessStatus } from "@/features/auth/login/api/login";
 
-export function useAdminUsers() {
+export function useAdminUsers(options?: {
+  deleted?: boolean;
+  enabled?: boolean;
+}) {
+  const deleted = options?.deleted === true;
   return useQuery({
-    queryKey: ["admin", "users"],
-    queryFn: () => listUsers(),
+    queryKey: ["admin", "users", deleted ? "deleted" : "active"],
+    queryFn: () => listUsers({ deleted }),
+    enabled: options?.enabled !== false,
   });
 }
 

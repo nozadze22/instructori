@@ -6,7 +6,11 @@
 #   .\scripts\sync-fly-chat-secrets.ps1 -IncludeJwt   # only if prod JWT must match local chat/.env
 
 param(
-  [switch] $IncludeJwt
+  [switch] $IncludeJwt,
+  [string] $ChatAppName = "simdrive-pro-chat",
+  [string] $ApiAppName = "simdrive-pro-api",
+  [string] $ChatPublicUrl = "https://simdrive-pro-chat.fly.dev",
+  [string] $ApiPublicUrl = "https://simdrive-pro-api.fly.dev"
 )
 
 $ErrorActionPreference = "Stop"
@@ -37,10 +41,10 @@ $chatSecret = Read-DotEnvValue $backendEnv "CHAT_INTERNAL_SECRET"
 $cors =
   "https://www.instructorebi.com,https://instructorebi.com,https://instructori.vercel.app"
 
-Write-Host "Fly: simdrive-pro-chat — MAIN_API_URL, CHAT_INTERNAL_SECRET, CORS_ORIGIN"
+Write-Host "Fly: $ChatAppName — MAIN_API_URL, CHAT_INTERNAL_SECRET, CORS_ORIGIN"
 $chatArgs = @(
-  "secrets", "set", "-a", "simdrive-pro-chat",
-  "MAIN_API_URL=https://simdrive-pro-api.fly.dev",
+  "secrets", "set", "-a", $ChatAppName,
+  "MAIN_API_URL=$ApiPublicUrl",
   "CHAT_INTERNAL_SECRET=$chatSecret",
   "CORS_ORIGIN=$cors"
 )
@@ -52,10 +56,10 @@ if ($IncludeJwt) {
 }
 & $fly.Source @chatArgs
 
-Write-Host "Fly: simdrive-pro-api — CHAT_INTERNAL_SECRET, CHAT_SERVICE_URL, CORS_ORIGIN"
-& $fly.Source secrets set -a simdrive-pro-api `
+Write-Host "Fly: $ApiAppName — CHAT_INTERNAL_SECRET, CHAT_SERVICE_URL, CORS_ORIGIN"
+& $fly.Source secrets set -a $ApiAppName `
   "CHAT_INTERNAL_SECRET=$chatSecret" `
-  "CHAT_SERVICE_URL=https://simdrive-pro-chat.fly.dev" `
+  "CHAT_SERVICE_URL=$ChatPublicUrl" `
   "CORS_ORIGIN=$cors"
 
 Write-Host "OK. Machines will restart. Test: https://www.instructorebi.com/api/chat/conversations (401 if logged out, not 503)."

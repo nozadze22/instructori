@@ -1,0 +1,17 @@
+# Copy to .dev.vars for `pnpm preview` (Workers runtime locally).
+# Production: set the same keys in Cloudflare Dashboard → Workers → instructorebi-web → Settings → Variables.
+NEXTJS_ENV=development
+
+BACKEND_URL=https://simdrive-pro-api.fly.dev
+CHAT_SERVICE_URL=https://simdrive-pro-chat.fly.dev
+NOTIFICATION_SERVICE_URL=https://simdrive-pro-notification.fly.dev
+THEORY_SERVICE_URL=https://simdrive-pro-theory.fly.dev
+
+NEXT_PUBLIC_APP_URL=https://www.instructorebi.com
+NEXT_PUBLIC_API_URL=/api
+NEXT_PUBLIC_CHAT_SERVICE_URL=https://simdrive-pro-chat.fly.dev
+NEXT_PUBLIC_CHAT_SOCKET_URL=https://simdrive-pro-chat.fly.dev
+NEXT_PUBLIC_NOTIFICATION_SOCKET_URL=https://simdrive-pro-notification.fly.dev
+NEXT_PUBLIC_THEORY_SERVICE_URL=https://simdrive-pro-theory.fly.dev
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=

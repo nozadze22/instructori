@@ -1,6 +1,11 @@
 import { cookies } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
-import { defaultLocale, isAppLocale, type AppLocale } from "./config";
+import {
+  defaultLocale,
+  defaultTimeZone,
+  isAppLocale,
+  type AppLocale,
+} from "./config";
 import { getMessageFallback, onIntlError } from "./get-message-fallback";
 import { mergeI18nMessages } from "./merge-messages";
 import kaMessages from "../../messages/ka.json";
@@ -31,6 +36,7 @@ export default getRequestConfig(async () => {
   return {
     locale,
     messages,
+    timeZone: defaultTimeZone,
     getMessageFallback,
     onError: onIntlError,
   };

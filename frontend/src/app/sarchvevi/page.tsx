@@ -1,16 +1,7 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { SarchveviPage } from "@/features/sarchvevi/components/sarchvevi-page";
-import { buildPageMetadata } from "@/lib/seo";
-
-export const metadata: Metadata = buildPageMetadata({
-  title: "სარჩევი",
-  path: "/sarchvevi",
-  description:
-    "საგამოცდო სარჩევი — ვიდეო და პრაქტიკული გამოცდის ვიქტორინა Instructorebi-ზე.",
-  keywords: ["სარჩევი", "ვიქტორინა", "პრაქტიკული გამოცდა"],
-});
+import { KVIZI_BASE_PATH } from "@/lib/learning-paths";
 
 export default function Page() {
-  return <SarchveviPage />;
+  redirect(KVIZI_BASE_PATH);
 }

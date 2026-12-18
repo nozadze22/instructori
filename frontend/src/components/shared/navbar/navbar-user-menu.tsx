@@ -3,13 +3,14 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen,
+  BookOpenCheck,
   Bookmark,
   ChevronRight,
   ClipboardList,
   History,
   LogOut,
   Map,
+  Headphones,
   MessageSquare,
   Package,
   Receipt,
@@ -234,14 +235,23 @@ function UserMenuPanel({
             onClick={() => go(primaryHref)}
           />
 
-          {!isAdmin && user.accessStatus === "ACTIVE" ? (
-            <UserMenuNavRow
-              mode={mode}
-              label="სარჩევი"
-              icon={BookOpen}
-              iconMuted
-              onClick={() => go("/sarchvevi")}
-            />
+          {!isAdmin ? (
+            <>
+              <UserMenuNavRow
+                mode={mode}
+                label="თეორია"
+                icon={BookOpenCheck}
+                iconMuted
+                onClick={() => go("/theory")}
+              />
+              <UserMenuNavRow
+                mode={mode}
+                label="ქვიზი"
+                icon={ClipboardList}
+                iconMuted
+                onClick={() => go("/kvizi")}
+              />
+            </>
           ) : null}
 
           {appUser && user.accessStatus === "ACTIVE" ? (
@@ -250,7 +260,7 @@ function UserMenuPanel({
               label="გავლილი პროგრამები"
               icon={History}
               iconMuted
-              onClick={() => go("/quizzes/history")}
+              onClick={() => go("/theory/history")}
             />
           ) : null}
 
@@ -319,6 +329,16 @@ function UserMenuPanel({
                   icon={Receipt}
                   iconMuted
                   onClick={() => go("/my-invoices")}
+                />
+              ) : null}
+
+              {!appUser ? (
+                <UserMenuNavRow
+                  mode={mode}
+                  label="მხარდაჭერა"
+                  icon={Headphones}
+                  iconMuted
+                  onClick={() => go("/support")}
                 />
               ) : null}
 

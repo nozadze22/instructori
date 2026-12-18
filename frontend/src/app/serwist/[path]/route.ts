@@ -9,5 +9,6 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
   createSerwistRoute({
     additionalPrecacheEntries: [{ url: "/~offline", revision }],
     swSrc: "src/app/sw.ts",
-    useNativeEsbuild: true,
+    /** WASM on CI/Cloudflare (native esbuild breaks OpenNext worker bundle). */
+    useNativeEsbuild: process.env.CI !== "true",
   });

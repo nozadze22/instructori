@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TicketStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/** THEORY = ოფიციალური თეორიის ბილეთები; PRACTICE_QUIZ = სარჩევის პრაქტიკული ქვიზი. */
+enum TicketCategory {
+  THEORY
+  PRACTICE_QUIZ
+}
+
+/**
+ * მართვის მოწმობის კატეგორია (სააგენტოს ბანკი).
+ * B = B/B1 ერთი ბანკი; A = AM/A/A1; C = C/C1; D = D/D1 სწავლის ბანკი; T = T/S; TRAM / MIL ცალკე.
+ */
+enum LicenseCategory {
+  AM
+  A
+  B
+  C
+  C1
+  D
+  D1
+  T
+  S
+  TRAM
+  MIL
+}
+
+enum ExamAttemptStatus {
+  IN_PROGRESS
+  COMPLETED
+  EXPIRED
+}
+
+model Ticket {
+  id              String          @id @default(uuid())
+  number          Int
+  title           String
+  description     String?
+  category        TicketCategory  @default(THEORY)
+  /** თეორიის ბილეთებისთვის; PRACTICE_QUIZ-ზე ნაგულისხმევი B (არ გამოიყენება ფილტრში). */
+  licenseCategory LicenseCategory @default(B)
+  status          TicketStatus    @default(DRAFT)
+  publishedAt     DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  questions       Question[]
+
+  @@unique([licenseCategory, category, number])
+  @@index([status])
+  @@index([category, status])
+  @@index([licenseCategory, category, status])
+}
+
+model Question {
+  id              String           @id @default(uuid())
+  ticketId        String
+  ticket          Ticket           @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sortOrder       Int
+  prompt          String
+  imageUrl        String?
+  explanation     String?
+  /** Stable SA / export id for upserts (unique within license via ticket). */
+  sourceId        String?
+  correctOptionId String?          @unique
+  correctOption   QuestionOption?  @relation("QuestionCorrectOption", fields: [correctOptionId], references: [id], onDelete: SetNull)
+  options         QuestionOption[] @relation("QuestionOptions")
+  examAnswers     ExamAnswer[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([ticketId, sortOrder])
+  @@index([ticketId])
+  @@index([sourceId])
+}
+
+model QuestionOption {
+  id         String    @id @default(uuid())
+  questionId String
+  question   Question  @relation("QuestionOptions", fields: [questionId], references: [id], onDelete: Cascade)
+  sortOrder  Int
+  text       String
+  correctFor Question? @relation("QuestionCorrectOption")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([questionId, sortOrder])
+  @@index([questionId])
+}
+
+model ExamAttempt {
+  id              String            @id @default(uuid())
+  userId          String
+  licenseCategory LicenseCategory   @default(B)
+  status          ExamAttemptStatus @default(IN_PROGRESS)
+  startedAt       DateTime          @default(now())
+  deadlineAt      DateTime
+  completedAt     DateTime?
+  correctCount    Int?
+  incorrectCount  Int?
+  scorePercent    Float?
+  passed          Boolean?
+  answers         ExamAnswer[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([userId, startedAt(sort: Desc)])
+  @@index([userId, status])
+  @@index([userId, licenseCategory, status])
+}
+
+model ExamAnswer {
+  id                      String      @id @default(uuid())
+  attemptId               String
+  attempt                 ExamAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId              String
+  question                Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  sortOrder               Int
+  promptSnapshot          String
+  imageUrlSnapshot        String?
+  explanationSnapshot     String?
+  optionsSnapshot         Json
+  correctOptionIdSnapshot String
+  selectedOptionId        String?
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
+
+  @@unique([attemptId, questionId])
+  @@unique([attemptId, sortOrder])
+  @@index([attemptId])
+  @@index([questionId])
+}

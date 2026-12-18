@@ -1,6 +1,8 @@
-# Requires GitHub secret: FLY_API_TOKEN — org deploy token (not single-app scoped).
-# Create: fly tokens create deploy -x 999999h
-# Or Fly dashboard → Account → Access tokens (Deploy token for your org).
+# Secrets:
+#   FLY_API_TOKEN — deploy token for API / notification / theory (same Fly org).
+#   FLY_API_TOKEN_CHAT — optional; use when chat lives on another Fly account.
+#     App-scoped: fly tokens create deploy -a YOUR_CHAT_APP -x 999999h
+#   If FLY_API_TOKEN_CHAT is unset, chat job uses FLY_API_TOKEN.
 name: Deploy to Fly.io
 
 run-name: Fly deploy (${{ github.event_name }})
@@ -13,6 +15,7 @@ on:
       - "backend/**"
       - "notification/**"
       - "chat/**"
+      - "theory/**"
       - ".github/workflows/fly-deploy.yml"
   workflow_dispatch:
     inputs:
@@ -28,6 +31,10 @@ on:
         description: Deploy chat (simdrive-pro-chat)
         type: boolean
         default: true
+      deploy_theory:
+        description: Deploy theory (simdrive-pro-theory)
+        type: boolean
+        default: true
 
 jobs:
   changes:
@@ -37,6 +44,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       notification: ${{ steps.filter.outputs.notification }}
       chat: ${{ steps.filter.outputs.chat }}
+      theory: ${{ steps.filter.outputs.theory }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -51,6 +59,9 @@ jobs:
               - '.github/workflows/fly-deploy.yml'
             chat:
               - 'chat/**'
+              - '.github/workflows/fly-deploy.yml'
+            theory:
+              - 'theory/**'
               - '.github/workflows/fly-deploy.yml'
 
   deploy-backend:
@@ -95,6 +106,27 @@ jobs:
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
+  deploy-theory:
+    name: Deploy theory
+    needs: changes
+    if: |
+      (github.event_name == 'workflow_dispatch' && inputs.deploy_theory) ||
+      (github.event_name == 'push' && needs.changes.outputs.theory == 'true')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: theory
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install flyctl
+        uses: ./.github/actions/install-flyctl
+
+      - name: Deploy simdrive-pro-theory
+        run: flyctl deploy --remote-only --config fly.toml
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
   deploy-chat:
     name: Deploy chat
     needs: changes
@@ -114,7 +146,7 @@ jobs:
       - name: Deploy simdrive-pro-chat
         run: flyctl deploy --remote-only --config fly.toml
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_CHAT || secrets.FLY_API_TOKEN }}
 
   summary:
     name: Deploy summary
@@ -122,6 +154,7 @@ jobs:
       - deploy-backend
       - deploy-notification
       - deploy-chat
+      - deploy-theory
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -130,6 +163,7 @@ jobs:
           API: ${{ needs.deploy-backend.result }}
           NOTIFICATION: ${{ needs.deploy-notification.result }}
           CHAT: ${{ needs.deploy-chat.result }}
+          THEORY: ${{ needs.deploy-theory.result }}
         run: |
           {
             echo "## Fly.io deploy"
@@ -139,4 +173,5 @@ jobs:
             echo "| simdrive-pro-api | Deploy API | ${API} |"
             echo "| simdrive-pro-notification | Deploy notification | ${NOTIFICATION} |"
             echo "| simdrive-pro-chat | Deploy chat | ${CHAT} |"
+            echo "| simdrive-pro-theory | Deploy theory | ${THEORY} |"
           } >> "$GITHUB_STEP_SUMMARY"

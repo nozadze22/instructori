@@ -12,6 +12,7 @@ primary_region = "fra"
 
 [env]
   BACKEND_URL = "https://simdrive-pro-api.fly.dev"
+  THEORY_SERVICE_URL = "https://simdrive-pro-theory.fly.dev"
 
 [http_service]
   internal_port = 8080

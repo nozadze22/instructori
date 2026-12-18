@@ -1,9 +1,13 @@
 import { type NextRequest } from "next/server";
 import { appendUpstreamCookies } from "@/lib/proxy-upstream-cookies";
+import { proxyTheoryApiRequest } from "@/lib/theory-api-proxy";
 import {
   LOCAL_BACKEND_URL,
   PRODUCTION_BACKEND_URL,
 } from "@/lib/site-config";
+
+/** Handled by `app/api/{name}/[...path]/route.ts`, not the main backend proxy. */
+const DEDICATED_API_PREFIXES = new Set(["theory", "chat", "notifications"]);
 
 function isBlockedBackendHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
@@ -57,6 +61,12 @@ async function proxy(
 ) {
   try {
     const { path } = await context.params;
+    if (path.length > 0 && DEDICATED_API_PREFIXES.has(path[0])) {
+      if (path[0] === "theory") {
+        return proxyTheoryApiRequest(request, path.slice(1));
+      }
+      return Response.json({ message: "Not Found" }, { status: 404 });
+    }
     const url = `${resolveBackendUrl()}/${path.join("/")}${request.nextUrl.search}`;
 
     const headers = new Headers();

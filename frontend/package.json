@@ -6,12 +6,17 @@
     "dev": "next dev --port 3001",
     "prebuild": "node -e \"try{require('fs').rmSync('.next/dev',{recursive:true,force:true})}catch(e){}\"",
     "build": "next build",
+    "build:cf": "opennextjs-cloudflare build",
+    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "start": "next start --port 3001",
-    "lint": "eslint"
+    "lint": "eslint",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
     "@hookform/resolvers": "^5.5.7",
+    "@opennextjs/cloudflare": "^1.21.1",
     "@shadcn/react": "^0.2.1",
     "@tanstack/react-query": "^5.101.4",
     "@tanstack/react-query-devtools": "^5.101.4",
@@ -21,6 +26,7 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.4.0",
     "embla-carousel-react": "^8.6.0",
+    "esbuild-wasm": "0.28.2",
     "i18n": "^0.15.4",
     "input-otp": "^1.4.2",
     "lucide-react": "^1.27.0",
@@ -53,6 +59,7 @@
     "eslint-config-next": "16.2.12",
     "serwist": "^9.5.12",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.176.0"
   }
 }

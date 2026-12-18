@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
+import { LoadingFallback } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { AuthGate } from "@/features/auth/components/auth-gate";
 import { QuizAttemptsHistoryPanel } from "@/features/quizzes/components/quiz-attempts-history-panel";
+import { THEORY_BASE_PATH } from "@/lib/learning-paths";
+import { FORBIDDEN_PATH } from "@/lib/route-access";
 
 function QuizHistoryInner() {
   return (
@@ -15,10 +18,10 @@ function QuizHistoryInner() {
           variant="ghost"
           className="w-fit cursor-pointer gap-2 rounded-xl"
           nativeButton={false}
-          render={<Link href="/sarchvevi#quizzes" />}
+          render={<Link href={THEORY_BASE_PATH} />}
         >
           <ArrowLeft className="size-4" />
-          სარჩევი
+          თეორია
         </Button>
         <QuizAttemptsHistoryPanel fullPage />
       </div>
@@ -30,8 +33,8 @@ export function QuizHistoryPage() {
   return (
     <AuthGate
       roles={["USER"]}
-      redirectTo={`/login?next=${encodeURIComponent("/quizzes/history")}`}
-      loginRedirect={`/login?next=${encodeURIComponent("/quizzes/history")}`}
+      redirectTo={FORBIDDEN_PATH}
+      loginRedirect="/login?next=/theory/history"
     >
       <QuizHistoryInner />
     </AuthGate>

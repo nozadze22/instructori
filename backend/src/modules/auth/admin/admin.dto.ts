@@ -1,6 +1,8 @@
+import { Transform } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsEmail,
   IsIn,
   IsNotEmpty,
@@ -125,6 +127,16 @@ export type AdminStudentSort = (typeof ADMIN_STUDENT_SORTS)[number];
 export const ADMIN_STUDENT_ORDERS = ['asc', 'desc'] as const;
 
 export type AdminStudentOrder = (typeof ADMIN_STUDENT_ORDERS)[number];
+
+export class ListAdminUsersQueryDto {
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === undefined || value === null || value === '') return false;
+    return value === true || value === 'true' || value === '1';
+  })
+  @IsBoolean()
+  deleted?: boolean;
+}
 
 export class ListAdminStudentsQueryDto {
   @IsOptional()

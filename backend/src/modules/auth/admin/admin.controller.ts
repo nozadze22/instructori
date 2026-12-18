@@ -24,6 +24,7 @@ import {
   AdminCreateDto,
   AdminLoginDto,
   BroadcastSystemMessageDto,
+  ListAdminUsersQueryDto,
   ListAdminStudentsQueryDto,
   UpdateSystemMessageBroadcastDto,
   UpdateUserAccessDto,
@@ -76,8 +77,8 @@ export class AdminController {
   @Get('users')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
-  listUsers() {
-    return this.adminService.listUsers();
+  listUsers(@Query() query: ListAdminUsersQueryDto) {
+    return this.adminService.listUsers(query);
   }
 
   @Get('students')

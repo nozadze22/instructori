@@ -122,6 +122,10 @@ const PARTIAL_API_MESSAGES: Array<{ pattern: RegExp; text: string }> = [
     pattern: /validation failed|must be|should not be empty/i,
     text: "შეამოწმე ველები — ზოგიერთი მონაცემი არასწორია.",
   },
+  {
+    pattern: /theory სერვისი|თეორიის სერვისი/i,
+    text: "თეორიის სერვისი დროებით მიუწვდომელია. სცადე ხელახლა ან დაგვიკავშირდი.",
+  },
 ];
 
 export const API_ERROR_MESSAGES = {
