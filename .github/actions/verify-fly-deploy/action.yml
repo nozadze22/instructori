@@ -1,0 +1,38 @@
+name: Verify Fly deploy token
+description: Fail fast when FLY_API_TOKEN cannot access the target Fly app (wrong account or bad paste).
+inputs:
+  app:
+    description: Fly app name (fly.toml app =)
+    required: true
+  secret_hint:
+    description: Which GitHub secret should hold the deploy token for this app
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Preflight Fly auth
+      shell: bash
+      env:
+        FLY_APP: ${{ inputs.app }}
+        SECRET_HINT: ${{ inputs.secret_hint }}
+      run: |
+        set -euo pipefail
+        if [ -z "${FLY_API_TOKEN:-}" ]; then
+          echo "::error::FLY_API_TOKEN is empty for ${FLY_APP}. Set GitHub Actions secret: ${SECRET_HINT}"
+          exit 1
+        fi
+        if [ "${#FLY_API_TOKEN}" -lt 80 ]; then
+          echo "::warning::FLY_API_TOKEN looks too short. Paste the full line from: flyctl tokens create deploy -x 999999h"
+        fi
+        echo "Fly identity:"
+        flyctl auth whoami || true
+        echo "Apps visible to this token:"
+        if ! flyctl apps list; then
+          echo "::error::flyctl apps list failed — token invalid or expired. Regenerate and update ${SECRET_HINT}."
+          exit 1
+        fi
+        if ! flyctl apps list 2>/dev/null | grep -q "${FLY_APP}"; then
+          echo "::error::This token cannot see app '${FLY_APP}'. Update ${SECRET_HINT} with a deploy token from the Fly account that owns ${FLY_APP}."
+          exit 1
+        fi
+        echo "OK — token can access ${FLY_APP}"
