@@ -32,7 +32,10 @@ runs:
           exit 1
         fi
         if ! flyctl apps list 2>/dev/null | grep -q "${FLY_APP}"; then
-          echo "::error::This token cannot see app '${FLY_APP}'. Update ${SECRET_HINT} with a deploy token from the Fly account that owns ${FLY_APP}."
+          echo "::error::This token cannot see app '${FLY_APP}'."
+          echo "::error::Update ${SECRET_HINT}"
+          echo "::error::For API+chat+notification on one account, use an ORG deploy token (no -a flag): flyctl auth login → flyctl tokens create deploy -x 999999h"
+          echo "::error::App-scoped tokens (flyctl tokens create deploy -a ONE_APP ...) only list that single app — they will fail for chat/notification."
           exit 1
         fi
         echo "OK — token can access ${FLY_APP}"
