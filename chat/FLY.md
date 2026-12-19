@@ -18,8 +18,9 @@ fly deploy
 
 | Secret | რა არის |
 |--------|---------|
-| `FLY_API_TOKEN` | token API / notification / theory ანგარიშისთვის |
+| `FLY_API_TOKEN` | token API / notification ანგარიშისთვის |
 | `FLY_API_TOKEN_CHAT` | **მხოლოდ chat** — deploy token მეორე ანგარიშიდან |
+| `FLY_API_TOKEN_THEORY` | **მხოლოდ theory** — deploy token theory ანგარიშიდან |
 
 Chat token შექმნა (იმ ანგარიშზე, სადაც chat აპია):
 

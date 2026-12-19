@@ -28,6 +28,20 @@ Frontend იყენებს `THEORY_SERVICE_URL` → `https://simdrive-pro-th
 
 4. **Frontend** — `frontend/wrangler.jsonc` → `vars.THEORY_SERVICE_URL` = `https://simdrive-pro-theory.fly.dev` (დეპლოი: `pnpm deploy:cf` ან GitHub `cloudflare-frontend.yml`).
 
+## GitHub Actions
+
+`simdrive-pro-theory` ცალკე Fly ანგარიშზეა. რეპოს **Settings → Secrets and variables → Actions**-ში დაამატე:
+
+| Secret | რა არის |
+|--------|---------|
+| `FLY_API_TOKEN_THEORY` | deploy token theory ანგარიშიდან |
+
+Token შექმნა (იმ ანგარიშზე, სადაც theory აპია):
+
+```bash
+fly tokens create deploy -a simdrive-pro-theory -x 999999h
+```
+
 ## შემოწმება
 
 - `https://simdrive-pro-theory.fly.dev/api/health`

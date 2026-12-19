@@ -1,8 +1,11 @@
 # Secrets:
-#   FLY_API_TOKEN — deploy token for API / notification / theory (same Fly org).
+#   FLY_API_TOKEN — deploy token for API / notification (same Fly org).
 #   FLY_API_TOKEN_CHAT — optional; use when chat lives on another Fly account.
 #     App-scoped: fly tokens create deploy -a YOUR_CHAT_APP -x 999999h
 #   If FLY_API_TOKEN_CHAT is unset, chat job uses FLY_API_TOKEN.
+#   FLY_API_TOKEN_THEORY — optional; use when theory lives on another Fly account.
+#     App-scoped: fly tokens create deploy -a simdrive-pro-theory -x 999999h
+#   If FLY_API_TOKEN_THEORY is unset, theory job uses FLY_API_TOKEN.
 name: Deploy to Fly.io
 
 run-name: Fly deploy (${{ github.event_name }})
@@ -125,7 +128,7 @@ jobs:
       - name: Deploy simdrive-pro-theory
         run: flyctl deploy --remote-only --config fly.toml
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_THEORY || secrets.FLY_API_TOKEN }}
 
   deploy-chat:
     name: Deploy chat
