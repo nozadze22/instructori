@@ -1,8 +1,7 @@
 # Secrets:
 #   FLY_API_TOKEN — deploy token for API / notification (same Fly org).
-#   FLY_API_TOKEN_CHAT — optional; use when chat lives on another Fly account.
-#     App-scoped: fly tokens create deploy -a YOUR_CHAT_APP -x 999999h
-#   If FLY_API_TOKEN_CHAT is unset, chat job uses FLY_API_TOKEN.
+#   FLY_API_TOKEN_CHAT — optional ONLY when chat is on a different Fly account.
+#     If API/chat/notification share one account, do not set this secret (chat uses FLY_API_TOKEN).
 #   FLY_API_TOKEN_THEORY — optional; use when theory lives on another Fly account.
 #     App-scoped: fly tokens create deploy -a simdrive-pro-theory -x 999999h
 #   If FLY_API_TOKEN_THEORY is unset, theory job uses FLY_API_TOKEN.
@@ -83,6 +82,14 @@ jobs:
       - name: Install flyctl
         uses: ./.github/actions/install-flyctl
 
+      - name: Verify Fly access (API)
+        uses: ./.github/actions/verify-fly-deploy
+        with:
+          app: simdrive-pro-api
+          secret_hint: FLY_API_TOKEN (instructorinst@gmail.com — flyctl tokens create deploy -x 999999h)
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
       - name: Deploy simdrive-pro-api
         run: flyctl deploy --remote-only --config fly.toml
         env:
@@ -103,6 +110,14 @@ jobs:
 
       - name: Install flyctl
         uses: ./.github/actions/install-flyctl
+
+      - name: Verify Fly access (notification)
+        uses: ./.github/actions/verify-fly-deploy
+        with:
+          app: simdrive-pro-notification
+          secret_hint: FLY_API_TOKEN (same account as API — delete FLY_API_TOKEN_CHAT if present)
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
       - name: Deploy simdrive-pro-notification
         run: flyctl deploy --remote-only --config fly.toml
@@ -125,6 +140,14 @@ jobs:
       - name: Install flyctl
         uses: ./.github/actions/install-flyctl
 
+      - name: Verify Fly access (theory)
+        uses: ./.github/actions/verify-fly-deploy
+        with:
+          app: simdrive-pro-theory
+          secret_hint: FLY_API_TOKEN_THEORY (instructortheory0 — flyctl tokens create deploy -a simdrive-pro-theory -x 999999h)
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_THEORY || secrets.FLY_API_TOKEN }}
+
       - name: Deploy simdrive-pro-theory
         run: flyctl deploy --remote-only --config fly.toml
         env:
@@ -146,10 +169,18 @@ jobs:
       - name: Install flyctl
         uses: ./.github/actions/install-flyctl
 
+      - name: Verify Fly access (chat)
+        uses: ./.github/actions/verify-fly-deploy
+        with:
+          app: simdrive-pro-chat
+          secret_hint: FLY_API_TOKEN (same account as API — delete FLY_API_TOKEN_CHAT if present)
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
       - name: Deploy simdrive-pro-chat
         run: flyctl deploy --remote-only --config fly.toml
         env:
-          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_CHAT || secrets.FLY_API_TOKEN }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
   summary:
     name: Deploy summary
