@@ -49,12 +49,12 @@ function LicensePillsSkeleton() {
 export function TheoryTicketsGridSkeleton() {
   return (
     <ul
-      className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:grid-cols-3"
+      className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3"
       aria-busy="true"
     >
       {Array.from({ length: 6 }).map((_, i) => (
         <li key={i} className="flex">
-          <Pulse className="min-h-[22.5rem] w-full rounded-xl" />
+          <Pulse className="min-h-[20.5rem] w-full rounded-[1.65rem]" />
         </li>
       ))}
     </ul>

@@ -46,10 +46,20 @@ export function usePublishedQuizzes(
   page = 1,
   enabled = true,
   perPage?: number,
+  q?: string,
 ) {
+  const trimmedQ = q?.trim() ?? "";
   return useQuery({
-    queryKey: ["quizzes", "published", license, page, perPage ?? "default"],
-    queryFn: () => listPublishedQuizzes(license, page, perPage),
+    queryKey: [
+      "quizzes",
+      "published",
+      license,
+      page,
+      perPage ?? "default",
+      trimmedQ,
+    ],
+    queryFn: () =>
+      listPublishedQuizzes(license, page, perPage, trimmedQ || undefined),
     enabled,
   });
 }

@@ -142,7 +142,7 @@ export function formatPackageDuration(durationDays: number | null) {
 
 type DescriptionMode = "list" | "paragraphs" | "paragraph";
 
-function normalizePackageDescription(text: string): {
+export function normalizePackageDescription(text: string): {
   mode: DescriptionMode;
   lines: string[];
 } {
@@ -403,6 +403,19 @@ export function PackageCatalogTrustNote() {
       </p>
     </div>
   );
+}
+
+export function pickFeaturedCatalogSlug(
+  items: { slug: string; priceGel: number; sortOrder: number }[],
+) {
+  const featured = items.find((item) => item.slug.includes("featured"));
+  if (featured) return featured.slug;
+  if (items.length === 0) return null;
+  const sorted = [...items].sort((a, b) => {
+    if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+    return b.priceGel - a.priceGel;
+  });
+  return sorted[0]?.slug ?? null;
 }
 
 export function PackageCatalogSkeleton() {

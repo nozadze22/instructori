@@ -18,7 +18,7 @@ import {
 import Link from "next/link";
 import { useQueryState } from "nuqs";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -165,7 +165,10 @@ export function InstructorSupportPage() {
   const displayEmail = me?.email?.trim() || "—";
   const displayPhone = profile?.phone?.trim() || "პროფილში არ არის მითითებული";
   const loadingIdentity = meLoading || profileLoading;
-  const selectedCategory = form.watch("category");
+  const selectedCategory = useWatch({
+    control: form.control,
+    name: "category",
+  });
   const showPaymentReference =
     instructorSupportNeedsPaymentReference(selectedCategory);
 

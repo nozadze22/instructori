@@ -26,13 +26,7 @@ Frontend იყენებს `THEORY_SERVICE_URL` → `https://simdrive-pro-th
    fly deploy
    ```
 
-4. **Frontend (Fly `simdrive-pro-web`)** — სერვერული proxy:
-
-   ```bash
-   fly secrets set THEORY_SERVICE_URL=https://simdrive-pro-theory.fly.dev -a simdrive-pro-web
-   ```
-
-   Vercel-ზე: `THEORY_SERVICE_URL` იგივე მნიშვნელობა Environment Variables-ში.
+4. **Frontend** — `frontend/wrangler.jsonc` → `vars.THEORY_SERVICE_URL` = `https://simdrive-pro-theory.fly.dev` (დეპლოი: `pnpm deploy:cf` ან GitHub `cloudflare-frontend.yml`).
 
 ## შემოწმება
 
@@ -43,6 +37,13 @@ Frontend იყენებს `THEORY_SERVICE_URL` → `https://simdrive-pro-th
 
 ყოველ `fly deploy`-ზე გაეშვება `prisma migrate deploy` (`release_command`). `DIRECT_DATABASE_URL` ან pooler-ის გარეშე `DATABASE_URL` საჭიროა.
 
-## ბანკის იმპორტი
+## ბანკის იმპორტი / production seed
 
-იმპორტი ლოკალურად Neon-ზე რჩება (`pnpm bootstrap:bank-*`). Production DB უკვე იმავე `DATABASE_URL`-ით იქნება გამოყენებული, თუ სეკრეტები სწორია.
+- **ახალი ბანკი JSON-დან:** `pnpm bootstrap:bank-*` (dev `DATABASE_URL`).
+- **Dev → production (ყველა ბილეთი + საგამოცდო pool):** `theory/.env`-ში `DATABASE_URL` (dev) + `PRODUCTION_DATABASE_URL` / `DIRECT_DATABASE_URL` (prod), შემდეგ repo root:
+
+  ```powershell
+  .\scripts\seed-theory-production-from-dev.ps1
+  ```
+
+  ან `theory`-ში: `node scripts/copy-theory-bank-dev-to-prod.mjs --confirm` (გაწყვეტილი კოპირებისთვის `--resume`).

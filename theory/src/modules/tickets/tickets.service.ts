@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   LicenseCategory,
+  Prisma,
   TicketCategory,
   TicketStatus,
 } from '@prisma/client';
@@ -14,6 +15,44 @@ import {
 @Injectable()
 export class TicketsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private ticketSearchFilter(query?: string): Prisma.TicketWhereInput | null {
+    const trimmed = query?.trim() ?? '';
+    if (!trimmed) return null;
+
+    const text = { contains: trimmed, mode: 'insensitive' as const };
+    const or: Prisma.TicketWhereInput[] = [
+      { title: text },
+      { description: text },
+      {
+        questions: {
+          some: {
+            OR: [
+              { prompt: text },
+              { explanation: text },
+              { options: { some: { text } } },
+            ],
+          },
+        },
+      },
+    ];
+    const asNumber = Number(trimmed);
+    if (Number.isInteger(asNumber) && asNumber > 0) {
+      or.push({ number: asNumber });
+    }
+
+    return { OR: or };
+  }
+
+  private publishedListWhere(
+    category: TicketCategory,
+    licenseCategory: LicenseCategory,
+    search?: string,
+  ): Prisma.TicketWhereInput {
+    const base = this.publishedWhere(category, licenseCategory);
+    const searchClause = this.ticketSearchFilter(search);
+    return searchClause ? { AND: [base, searchClause] } : base;
+  }
 
   private publishedWhere(
     category: TicketCategory,
@@ -55,8 +94,9 @@ export class TicketsService {
     licenseCategory: LicenseCategory = DEFAULT_LICENSE_CATEGORY,
     page = 1,
     perPage = 10,
+    search?: string,
   ) {
-    const where = this.publishedWhere(category, licenseCategory);
+    const where = this.publishedListWhere(category, licenseCategory, search);
     const safePerPage = Math.min(50, Math.max(1, Math.floor(perPage)));
     const safePage = Math.max(1, Math.floor(page));
     const skip = (safePage - 1) * safePerPage;

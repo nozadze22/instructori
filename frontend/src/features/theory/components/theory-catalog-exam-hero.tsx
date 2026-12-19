@@ -83,8 +83,8 @@ export function TheoryCatalogExamHero({
             <span className="font-medium text-foreground">
               რეგისტრაცია არ სჭირდება
             </span>
-            . კატეგორია {licenseLabel}: შემთხვევითი კითხვები ბანკიდან,
-            პასუხის შემდეგ ცვლილება აღარ შეიძლება.
+            . კატეგორია {licenseLabel}: შემთხვევითი კითხვები ოფიციალური
+            გამოცდის ბილეთებიდან, პასუხის შემდეგ ცვლილება აღარ შეიძლება.
           </p>
           <div className="flex flex-wrap gap-1.5 sm:gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-background/80 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-foreground sm:px-3 sm:text-xs">
@@ -105,30 +105,35 @@ export function TheoryCatalogExamHero({
         </div>
 
         <div className="min-w-0 lg:col-span-5">
-          <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-sky-500/15 bg-background/70 p-3 backdrop-blur-sm sm:gap-4 sm:p-4">
+          <div className="flex min-w-0 flex-col gap-4 rounded-[1.35rem] border border-white/60 bg-white/75 p-4 shadow-[0_12px_40px_rgb(2_132_199_/_10%)] backdrop-blur-md sm:gap-5 sm:p-5 dark:border-white/10 dark:bg-card/80">
             {examTypeControl ? (
               <div className="min-w-0">{examTypeControl}</div>
             ) : null}
-            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+            <div className="flex min-w-0 items-center gap-4">
               {statsPending ? (
                 <LoadingRow message="" size={56} />
               ) : (
                 <TheoryCatalogReadinessRing percent={readinessPercent} />
               )}
-              <div className="min-w-0 flex-1">
-                <div className="font-bold text-foreground tabular-nums">
-                  {statsPending ? "—" : `${readinessPercent}%`}
-                </div>
-                <div className="text-sm break-words text-muted-foreground">
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-base font-semibold leading-snug text-foreground">
                   {statsPending
                     ? "იტვირთება…"
                     : readinessPercent >= 100
-                      ? "საკმარისი კითხვა გამოცდისთვის"
-                      : "კიდევ ივსება კითხვების არქივი"}
-                </div>
-                <div className="text-xs text-muted-foreground tabular-nums">
-                  {questionCount} კითხვა · {ticketCount} ბილეთი
-                </div>
+                      ? "გამოცდის ბილეთები მზადაა"
+                      : "კითხვები ივსება"}
+                </p>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {statsPending
+                    ? "ვამოწმებთ კითხვებს"
+                    : readinessPercent >= 100
+                      ? "შეგიძლია დაიწყო სიმულაცია — საკმარისი რაოდენობის კითხვა უკვე ხელმისაწვდომია."
+                      : "სრული გამოცდისთვის კიდევ სჭირდება დამატებითი კითხვები."}
+                </p>
+                <p className="text-xs font-medium text-muted-foreground/90 tabular-nums">
+                  {questionCount.toLocaleString("ka-GE")} კითხვა ·{" "}
+                  {ticketCount} ბილეთი
+                </p>
               </div>
             </div>
 
@@ -144,7 +149,7 @@ export function TheoryCatalogExamHero({
               <Button
                 type="button"
                 size="lg"
-                className="h-11 w-full min-w-0 gap-2 text-sm font-semibold shadow-lg shadow-secondary/25 bg-secondary text-secondary-foreground hover:bg-secondary/90 sm:h-12 sm:text-base"
+                className="h-12 w-full min-w-0 gap-2.5 rounded-2xl bg-primary text-base font-semibold text-primary-foreground shadow-[0_10px_32px_rgb(2_132_199_/_32%)] transition-all hover:bg-primary/95 hover:shadow-[0_14px_36px_rgb(2_132_199_/_38%)] disabled:opacity-50"
                 disabled={!canStart || starting || statsPending}
                 onClick={onStart}
                 aria-busy={starting}
@@ -170,11 +175,11 @@ export function TheoryCatalogExamHero({
         </p>
       ) : canStart ? (
         <p className="relative mt-5 text-sm text-muted-foreground">
-          ბანკი მზადაა — დაიწყე გამოცდა ერთი დაჭერით.
+          დააჭირე „გამოცდის დაწყება“ — კითხვები შემთხვევით აირჩევა.
         </p>
       ) : !statsPending ? (
         <p className="relative mt-5 text-sm text-muted-foreground">
-          გამოცდის დასაწყებად საჭიროა საკმარისი კითხვა ბანკში.
+          გამოცდის დასაწყებად საჭიროა საკმარისი რაოდენობის კითხვა ამ კატეგორიის ბილეთებში.
         </p>
       ) : null}
     </section>
@@ -197,11 +202,11 @@ function ConfigPair({
   const busy = continuing || restarting;
 
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
       <Button
         type="button"
         size="lg"
-        className="h-11 gap-2 bg-secondary font-semibold text-secondary-foreground shadow-md hover:bg-secondary/90"
+        className="h-11 gap-2 rounded-2xl bg-primary font-semibold text-primary-foreground shadow-md hover:bg-primary/95"
         disabled={busy || statsPending}
         onClick={onContinue}
         aria-busy={continuing}
@@ -217,7 +222,7 @@ function ConfigPair({
         type="button"
         size="lg"
         variant="outline"
-        className="h-11 gap-2 border-border/80 bg-card font-medium hover:bg-surface-low"
+        className="h-11 gap-2 rounded-2xl border-border/70 bg-white/80 font-medium backdrop-blur-sm hover:bg-white dark:bg-white/5"
         disabled={busy || statsPending}
         onClick={onRestart}
         aria-busy={restarting}

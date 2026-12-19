@@ -10,7 +10,10 @@ export default tseslint.config(
   eslintConfigPrettier,
   {
     languageOptions: {
-      globals: globals.node,
+      globals: {
+        ...globals.node,
+        ...globals.jest,
+      },
       parserOptions: {
         projectService: true,
         tsconfigRootDir: import.meta.dirname,

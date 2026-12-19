@@ -10,10 +10,10 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Filter,
   History,
   Layers,
   RefreshCw,
+  Search,
   Video,
 } from "lucide-react";
 
@@ -65,6 +65,7 @@ import {
   type LicenseCategoryId,
 } from "@/features/quizzes/license-category";
 import { THEORY_CATALOG_TICKETS_PER_PAGE } from "@/features/quizzes/api/quizzes";
+import { useTheoryCatalogTicketSearch } from "@/features/theory/hooks/use-theory-catalog-ticket-search";
 import { KVIZI_BASE_PATH, THEORY_BASE_PATH } from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
 
@@ -74,17 +75,20 @@ function QuizCatalogInner() {
   const searchParams = useSearchParams();
   const { data: me } = useGetMe();
   const canSeeExamHistory = me?.role === "USER";
-  const ticketPage = Math.max(
-    1,
-    Number(searchParams.get("page")) || 1,
-  );
+  const {
+    searchInput: ticketSearchInput,
+    setSearchInput: setTicketSearchInput,
+    debouncedQ: ticketSearchDebounced,
+    flushSearch: flushTicketSearch,
+    ticketPage,
+    setTicketPage,
+  } = useTheoryCatalogTicketSearch();
 
   const [studyLicense, setStudyLicense] = useState<LicenseCategoryId>(
     DEFAULT_LICENSE_CATEGORY,
   );
   const [examSubLicense, setExamSubLicense] = useState<LicenseCategoryId>("A");
   const [licenseReady, setLicenseReady] = useState(false);
-  const [ticketQuery, setTicketQuery] = useState("");
 
   const examLicense = resolveExamLicense(studyLicense, examSubLicense);
   const groupedExamOptions = getGroupedExamToggleOptions(studyLicense);
@@ -138,15 +142,7 @@ function QuizCatalogInner() {
   };
 
   const goTicketPage = (nextPage: number) => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("license", studyLicense);
-    const examParam = groupedExamSubLicenseForUrl(studyLicense, examSubLicense);
-    if (examParam) params.set("examLicense", examParam);
-    if (nextPage <= 1) params.delete("page");
-    else params.set("page", String(nextPage));
-    router.replace(`${THEORY_BASE_PATH}?${params.toString()}`, {
-      scroll: false,
-    });
+    void setTicketPage(nextPage <= 1 ? null : nextPage);
   };
 
   const {
@@ -161,7 +157,13 @@ function QuizCatalogInner() {
     error,
     refetch,
     isFetching,
-  } = usePublishedQuizzes(studyLicense, ticketPage, licenseReady);
+  } = usePublishedQuizzes(
+    studyLicense,
+    ticketPage,
+    licenseReady,
+    undefined,
+    ticketSearchDebounced,
+  );
   const tickets = ticketsPage?.items ?? [];
   const ticketsTotal = ticketsPage?.total ?? 0;
   const ticketsPageCount = ticketsPage?.pageCount ?? 1;
@@ -204,20 +206,15 @@ function QuizCatalogInner() {
     [router],
   );
 
-  const filteredTickets = useMemo(() => {
-    const q = ticketQuery.trim().toLowerCase();
-    if (!q) return tickets;
-    return tickets.filter((quiz) => {
-      const haystack = [
-        quiz.title,
-        quiz.slug,
-        quiz.description ?? "",
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(q);
-    });
-  }, [tickets, ticketQuery]);
+  const ticketSearchActive = ticketSearchDebounced.length > 0;
+  const ticketSearchPending =
+    ticketSearchInput.trim() !== ticketSearchDebounced;
+
+  useEffect(() => {
+    if (ticketPage > ticketsPageCount) {
+      void setTicketPage(ticketsPageCount > 1 ? ticketsPageCount : 1);
+    }
+  }, [setTicketPage, ticketPage, ticketsPageCount]);
 
   const poolCount =
     examState?.poolQuestionCount ?? activeExamCategory?.questionCount ?? 0;
@@ -438,16 +435,22 @@ function QuizCatalogInner() {
                   className="min-w-0 flex-1"
                 />
 
-                <div className="relative w-full min-w-0 shrink-0 lg:w-72">
-                  <Filter
+                <div className="relative w-full min-w-0 shrink-0 lg:w-80">
+                  <Search
                     className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground"
                     aria-hidden
                   />
                   <input
                     type="search"
-                    value={ticketQuery}
-                    onChange={(e) => setTicketQuery(e.target.value)}
-                    placeholder="ფილტრი ბილეთებზე…"
+                    value={ticketSearchInput}
+                    onChange={(e) => setTicketSearchInput(e.target.value)}
+                    onBlur={flushTicketSearch}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") flushTicketSearch();
+                    }}
+                    placeholder="სათაური, კითხვა ან №…"
+                    aria-label="ბილეთების ძებნა"
+                    autoComplete="off"
                     className="w-full rounded-lg border border-border/70 bg-card py-2 pr-4 pl-9 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-secondary focus:ring-2 focus:ring-secondary/20 focus:outline-none"
                   />
                 </div>
@@ -455,7 +458,7 @@ function QuizCatalogInner() {
 
               <section
                 aria-labelledby="theory-tickets-heading"
-                className="min-w-0"
+                className="min-w-0 rounded-3xl border border-border/30 bg-linear-to-b from-sky-500/[0.04] via-transparent to-transparent p-4 sm:p-5 md:p-6"
               >
                 <header className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-5">
                   <div className="min-w-0 space-y-1">
@@ -472,11 +475,13 @@ function QuizCatalogInner() {
                   </div>
                   {!isError ? (
                     <p className="text-sm text-muted-foreground tabular-nums">
-                      {isFetching && !isLoading ? (
+                      {ticketSearchPending || (isFetching && !isLoading) ? (
                         <span className="inline-flex items-center gap-2">
                           <LoadingRow size={18} />
-                          განახლება…
+                          {ticketSearchPending ? "ძებნა…" : "განახლება…"}
                         </span>
+                      ) : ticketSearchActive ? (
+                        `${ticketsTotal} შედეგი · გვერდი ${ticketPage}/${ticketsPageCount}`
                       ) : (
                         `${ticketsTotal} ბილეთი · გვერდი ${ticketPage}/${ticketsPageCount}`
                       )}
@@ -515,28 +520,30 @@ function QuizCatalogInner() {
                         ხელახლა
                       </Button>
                     </div>
-                  ) : tickets.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      ოფიციალური ბილეთები ჯერ ცარიელია — შეივსება ადმინიდან.
-                      პრაქტიკისთვის გადადი{" "}
-                      <Link
-                        href={KVIZI_BASE_PATH}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        ქვიზზე
-                      </Link>
-                      .
-                    </p>
                   ) : isLoading ? (
                     <TheoryTicketsGridSkeleton />
-                  ) : filteredTickets.length === 0 ? (
-                    <p className="rounded-xl border border-border/60 bg-card px-4 py-8 text-center text-sm text-muted-foreground">
-                      ამ გვერდზე ძებნას არ ემთხვევა ბილეთი. სცადე სხვა სიტყვა ან
-                      გადადი შემდეგ გვერდზე.
-                    </p>
+                  ) : tickets.length === 0 ? (
+                    ticketSearchActive ? (
+                      <p className="rounded-xl border border-border/60 bg-card px-4 py-8 text-center text-sm text-muted-foreground">
+                        „{ticketSearchDebounced}“-ზე ბილეთი ვერ მოიძებნა. სცადე
+                        სხვა სათაური, აღწერა ან ბილეთის ნომერი.
+                      </p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        ოფიციალური ბილეთები ჯერ ცარიელია — შეივსება ადმინიდან.
+                        პრაქტიკისთვის გადადი{" "}
+                        <Link
+                          href={KVIZI_BASE_PATH}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          ქვიზზე
+                        </Link>
+                        .
+                      </p>
+                    )
                   ) : (
-                    <ul className="-mx-2.5 grid grid-cols-1 items-stretch gap-0.5 px-0.5 sm:mx-0 sm:gap-4 sm:px-0 md:grid-cols-2 lg:grid-cols-3">
-                      {filteredTickets.map((quiz, index) => (
+                    <ul className="grid grid-cols-1 items-stretch gap-5 p-1 sm:gap-6 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+                      {tickets.map((quiz, index) => (
                         <li key={quiz.id} className="flex min-h-0">
                           <TheoryCatalogTicketCard
                             className="w-full"
@@ -619,8 +626,8 @@ function QuizCatalogInner() {
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {canSeeExamHistory
-                      ? "ბანკი, ისტორია და პრაქტიკული ქვიზი ერთ ადგილას."
-                      : "კითხვების ბანკი და პრაქტიკული ქვიზი ერთ ადგილას."}
+                      ? "სწავლა, ისტორია და პრაქტიკული ქვიზი ერთ ადგილას."
+                      : "გამოცდის ბილეთები და პრაქტიკული ქვიზი ერთ ადგილას."}
                   </p>
                 </div>
                 <ul

@@ -23,7 +23,6 @@ import {
   countUnanswered,
   firstUnansweredIndex,
   isQuestionAnswered,
-  nextUnansweredIndex,
 } from "@/features/theory/hooks/exam-question-navigation";
 import { useVisitedQuestionIndices } from "@/features/theory/hooks/use-visited-question-indices";
 import type { PlayerQuestion } from "@/features/quizzes/api/quizzes";
@@ -68,7 +67,7 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
     });
   }, [attemptId, confirmOpen, expired, router, submitAttempt]);
 
-  const questions = data?.questions ?? [];
+  const questions = useMemo(() => data?.questions ?? [], [data?.questions]);
 
   useEffect(() => {
     if (!data?.questions.length) return;
@@ -129,11 +128,6 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
   const goToFirstUnanswered = () => setIndex(firstUnanswered);
 
   const goNext = () => {
-    const next = nextUnansweredIndex(questions, index);
-    if (next != null) {
-      setIndex(next);
-      return;
-    }
     if (index < questions.length - 1) {
       setIndex((value) => value + 1);
     }
@@ -153,11 +147,6 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
       },
       {
         onError: () => unlock(current.questionId),
-        onSuccess: (attempt) => {
-          const next = nextUnansweredIndex(attempt.questions, index);
-          if (next == null || next === index) return;
-          window.setTimeout(() => setIndex(next), 450);
-        },
       },
     );
   };

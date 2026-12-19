@@ -6,7 +6,7 @@ import { TheoryStudyPage } from "@/features/theory/components/theory-study-page"
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "თეორიის კითხვების ბანკი",
+  title: "თეორიის სწავლა — ყველა კითხვა",
   path: "/theory/study",
   description: "ყველა თეორიის კითხვა თემებით, გვერდებით და შემთხვევითი რეჟიმით.",
 });
