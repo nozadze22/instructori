@@ -13,5 +13,18 @@
   },
   "observability": {
     "enabled": true
+  },
+  // Runtime (Worker): Next /api proxy and SSR — build-time GitHub env alone is not enough.
+  "vars": {
+    "BACKEND_URL": "https://simdrive-pro-api.fly.dev",
+    "CHAT_SERVICE_URL": "https://simdrive-pro-chat.fly.dev",
+    "NOTIFICATION_SERVICE_URL": "https://simdrive-pro-notification.fly.dev",
+    "THEORY_SERVICE_URL": "https://simdrive-pro-theory.fly.dev",
+    "NEXT_PUBLIC_APP_URL": "https://www.instructorebi.com",
+    "NEXT_PUBLIC_API_URL": "/api",
+    "NEXT_PUBLIC_CHAT_SERVICE_URL": "https://simdrive-pro-chat.fly.dev",
+    "NEXT_PUBLIC_CHAT_SOCKET_URL": "https://simdrive-pro-chat.fly.dev",
+    "NEXT_PUBLIC_NOTIFICATION_SOCKET_URL": "https://simdrive-pro-notification.fly.dev",
+    "NEXT_PUBLIC_THEORY_SERVICE_URL": "https://simdrive-pro-theory.fly.dev"
   }
 }

@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight } from "lucide-react";
+import { Clock } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 const MOBILE_HERO_IMAGE = "/mobile_image.avif";
@@ -79,6 +79,14 @@ export function MobileSection() {
           key={slideIndex}
           className="mx-auto max-w-lg animate-in fade-in space-y-6 duration-500 text-center lg:mx-0 lg:max-w-md lg:text-left"
         >
+          <Badge
+            variant="outline"
+            className="h-auto gap-1.5 rounded-full border-rose-300/80 bg-rose-50 px-3.5 py-1 text-xs font-semibold tracking-wide text-rose-700 uppercase dark:border-rose-500/35 dark:bg-rose-500/10 dark:text-rose-200"
+          >
+            <Clock className="size-3.5" aria-hidden />
+            {t("soonBadge")}
+          </Badge>
+
           <h2 className="text-3xl font-extrabold leading-tight tracking-tight text-zinc-900 md:text-4xl md:leading-[1.15] dark:text-foreground">
             {slide.title}
           </h2>
@@ -87,13 +95,17 @@ export function MobileSection() {
             {slide.lead}
           </p>
 
+          <p className="rounded-xl border border-border/60 bg-white/70 px-4 py-3 text-sm leading-relaxed text-muted-foreground dark:bg-surface-lowest/80">
+            {t("soonNote")}
+          </p>
+
           <Button
+            type="button"
             size="lg"
-            render={<Link href={t("ctaHref")} />}
-            className="h-12 rounded-xl bg-rose-600 px-8 text-sm font-semibold text-white shadow-lg shadow-rose-600/30 hover:bg-rose-700 hover:shadow-rose-600/40 dark:bg-rose-600 dark:hover:bg-rose-500"
+            disabled
+            className="h-12 cursor-not-allowed rounded-xl border border-border/70 bg-muted/50 px-8 text-sm font-semibold text-muted-foreground opacity-90 shadow-none"
           >
-            {t("cta")}
-            <ArrowRight className="size-4" />
+            {t("ctaSoon")}
           </Button>
         </div>
       </div>

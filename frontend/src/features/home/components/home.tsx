@@ -1,23 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  BadgeCheck,
-  CheckCircle2,
-  PlayCircle,
-} from "lucide-react";
+import { BadgeCheck, PlayCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -28,38 +17,21 @@ import {
 } from "@/components/ui/dialog";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { FeaturedInstructorsSection } from "@/features/home/components/featured-instructors-section";
-// import { MobileSection } from "@/features/home/components/mobile-section";
+import { HomeJourneySection } from "@/features/home/components/home-journey-section";
+import { MobileSection } from "@/features/home/components/mobile-section";
 import { NavigationDemoPlayer } from "@/features/home/components/navigation-demo-player";
+import { HomePricingSection } from "@/features/home/components/home-pricing-section";
 import { PrecisionFeatures } from "@/features/home/components/precision-features";
 import { isAppUser } from "@/lib/auth-paths";
 import { appHomeForUser } from "@/lib/auth-paths";
-import { cn } from "@/lib/utils";
 
 const HERO_IMAGE = "/hero-city-exam-nav.jpg";
-
-const PLAN_DEFS = [
-  { id: "full" as const, price: "70 ₾", featured: true, available: true },
-  { id: "standard" as const, price: "100 ₾", featured: false, available: false },
-  { id: "premium" as const, price: "150 ₾", featured: false, available: false },
-];
 
 export function Home() {
   const router = useRouter();
   const { data: me, isSuccess } = useGetMe();
   const [trailerOpen, setTrailerOpen] = useState(false);
   const t = useTranslations("home");
-
-  const plans = useMemo(
-    () =>
-      PLAN_DEFS.map((def) => ({
-        ...def,
-        tier: t(`plans.${def.id}.tier`),
-        name: t(`plans.${def.id}.name`),
-        features: t.raw(`plans.${def.id}.features`) as string[],
-        cta: def.available ? t("ctaStart") : t("soon"),
-      })),
-    [t],
-  );
 
   useEffect(() => {
     if (isSuccess && me && !isAppUser(me)) {
@@ -162,7 +134,9 @@ export function Home() {
 
       <FeaturedInstructorsSection />
 
-      {/* <MobileSection /> */}
+      <HomeJourneySection />
+
+      <MobileSection />
 
       {false && (
       <section className="border-y border-white/5 bg-surface-low/30 py-8 backdrop-blur-sm">
@@ -185,143 +159,7 @@ export function Home() {
 
       <PrecisionFeatures />
 
-      <section
-        id="support"
-        className="relative overflow-hidden bg-surface-lowest px-4 py-16"
-      >
-        <div className="absolute top-0 right-0 size-96 rounded-full bg-primary/5 blur-[120px]" />
-        <div className="absolute bottom-0 left-0 size-72 rounded-full bg-primary/5 blur-[100px]" />
-        <div className="relative z-10 mx-auto max-w-container">
-          <div className="mb-12 space-y-4 text-center">
-            <h2 className="text-2xl font-bold tracking-tight md:text-[30px] md:leading-[38px]">
-              {t("pricingTitle")}
-            </h2>
-            <p className="mx-auto max-w-lg text-base text-muted-foreground">
-              {t("pricingLead")}
-            </p>
-          </div>
-
-          <div className="mx-auto grid max-w-5xl grid-cols-1 items-stretch gap-5 pt-2 md:grid-cols-3 md:gap-6">
-            {plans.map((plan) => (
-              <Card
-                key={plan.tier}
-                className={cn(
-                  "glass group relative flex h-full flex-col gap-0 overflow-hidden rounded-[1.75rem] border-0 py-0 shadow-[0_24px_70px_rgb(0_0_0_/_40%)] ring-1 transition-all duration-300",
-                  plan.available && "hover:-translate-y-1.5",
-                  plan.featured
-                    ? "bg-gradient-to-b from-primary/[0.14] via-white/[0.05] to-transparent ring-primary/50 shadow-[0_0_50px_rgb(173_198_255_/_18%)]"
-                    : "bg-gradient-to-b from-white/[0.06] via-transparent to-transparent ring-white/10",
-                  !plan.available && "opacity-[0.72]",
-                )}
-              >
-                {plan.featured ? (
-                  <>
-                    <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-primary to-transparent" />
-                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,rgb(173_198_255_/_28%),transparent)]" />
-                  </>
-                ) : (
-                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgb(255_255_255_/_5%),transparent_55%)]" />
-                )}
-
-                <CardHeader className="relative space-y-4 px-7 pt-7 pb-1">
-                  <div className="flex min-h-7 items-center justify-between gap-2">
-                    {plan.featured ? (
-                      <Badge className="rounded-full bg-primary px-3.5 py-1 text-xs font-semibold tracking-wide text-primary-foreground shadow-md shadow-primary/35">
-                        {t("recommended")}
-                      </Badge>
-                    ) : (
-                      <span className="text-sm font-medium tracking-wide text-muted-foreground">
-                        {plan.tier}
-                      </span>
-                    )}
-                    {!plan.available ? (
-                      <Badge
-                        variant="outline"
-                        className="rounded-full border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground"
-                      >
-                        {t("soon")}
-                      </Badge>
-                    ) : null}
-                  </div>
-
-                  {plan.featured ? (
-                    <span className="text-sm font-medium tracking-wide text-primary">
-                      {plan.tier}
-                    </span>
-                  ) : null}
-
-                  <CardTitle className="text-[1.35rem] leading-tight font-semibold tracking-tight">
-                    {plan.name}
-                  </CardTitle>
-                </CardHeader>
-
-                <CardContent className="relative flex flex-1 flex-col gap-6 px-7 pt-3 pb-2">
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-[2.15rem] leading-none font-extrabold tracking-tight">
-                        {plan.price}
-                      </span>
-                      <span className="text-sm font-medium text-muted-foreground">
-                        {t("perMonth")}
-                      </span>
-                    </div>
-                  </div>
-
-                  <ul className="flex-1 space-y-3">
-                    {plan.features.map((feature) => (
-                      <li
-                        key={feature}
-                        className="flex items-start gap-2.5 text-sm leading-snug text-muted-foreground"
-                      >
-                        <span
-                          className={cn(
-                            "mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full",
-                            plan.featured
-                              ? "bg-primary/20 text-primary ring-1 ring-primary/30"
-                              : "bg-white/10 text-primary/80 ring-1 ring-white/10",
-                          )}
-                        >
-                          <CheckCircle2 className="size-3" />
-                        </span>
-                        <span
-                          className={cn(
-                            plan.featured && "text-foreground/85",
-                          )}
-                        >
-                          {feature}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-
-                <CardFooter className="relative mt-auto border-t border-white/10 bg-gradient-to-t from-black/20 to-transparent px-7 py-5">
-                  <Button
-                    disabled={!plan.available}
-                    className={cn(
-                      "h-11 w-full shrink-0 rounded-xl text-sm font-semibold transition-all duration-300",
-                      plan.available && plan.featured
-                        ? "bg-primary text-primary-foreground shadow-lg shadow-primary/35 hover:scale-[1.02] hover:bg-primary-container hover:shadow-primary/50"
-                        : plan.available
-                          ? "border border-white/10 bg-white/5 text-foreground hover:bg-white/10"
-                          : "pointer-events-none cursor-not-allowed border border-white/10 bg-white/[0.03] text-muted-foreground opacity-55",
-                    )}
-                    variant={
-                      plan.available && plan.featured ? "default" : "outline"
-                    }
-                    onClick={() => {
-                      if (!plan.available) return;
-                      router.push("/register");
-                    }}
-                  >
-                    {plan.cta}
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HomePricingSection />
 
       <section className="px-4 py-12 md:py-16">
         <div className="mx-auto max-w-2xl text-center">

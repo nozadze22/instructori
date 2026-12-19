@@ -1,10 +1,17 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+if (process.env.NODE_ENV === "development") {
+  initOpenNextCloudflareForDev();
+}
+
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  /** Avoid RSC + Base UI hook mismatches until UI primitives are all client-scoped. */
+  reactCompiler: false,
   /** Fly Docker only; Cloudflare OpenNext uses default output. */
   ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   /** Serwist SW route; required for OpenNext/Cloudflare bundle (see serwist#335). */
@@ -39,6 +46,3 @@ const nextConfig: NextConfig = {
 const config = withSerwist(withNextIntl(nextConfig));
 
 export default config;
-
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-initOpenNextCloudflareForDev();

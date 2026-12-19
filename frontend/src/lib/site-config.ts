@@ -1,4 +1,4 @@
-/** Canonical production site (Vercel + custom domain). */
+/** Canonical production site (Cloudflare Worker + custom domain). */
 export const PRODUCTION_APP_URL = "https://www.instructorebi.com";
 
 /** Browser tab, PWA, and metadata brand (not legacy SimDrive). */

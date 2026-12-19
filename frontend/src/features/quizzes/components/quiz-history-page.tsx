@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
-import { LoadingFallback } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
 import { AuthGate } from "@/features/auth/components/auth-gate";
 import { QuizAttemptsHistoryPanel } from "@/features/quizzes/components/quiz-attempts-history-panel";

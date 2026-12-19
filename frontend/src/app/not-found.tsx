@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, HardHat, Home } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { APP_BRAND_NAME_LATIN } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 

@@ -65,7 +65,7 @@ export function AdminSupportInboxPage() {
 
   const { data, isLoading, refetch, isFetching } = useAdminContacts(channel);
 
-  const items = data?.items ?? [];
+  const items = useMemo(() => data?.items ?? [], [data?.items]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

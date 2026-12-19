@@ -175,12 +175,15 @@ export function listPublishedQuizzes(
   license: LicenseCategoryId = DEFAULT_LICENSE_CATEGORY,
   page = 1,
   perPage = THEORY_CATALOG_TICKETS_PER_PAGE,
+  q?: string,
 ) {
   const params = new URLSearchParams({
     license,
     page: String(page),
     perPage: String(perPage),
   });
+  const trimmedQ = q?.trim();
+  if (trimmedQ) params.set("q", trimmedQ);
   return theoryApiRequest<{
     page: number;
     perPage: number;

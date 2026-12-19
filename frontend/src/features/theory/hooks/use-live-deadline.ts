@@ -2,19 +2,29 @@
 
 import { useSyncExternalStore } from "react";
 
+/** Updated only on interval ticks — getSnapshot must stay stable between notifications. */
+let clockSnapshotMs = 0;
+
 function subscribeToClock(onStoreChange: () => void) {
-  const timer = window.setInterval(onStoreChange, 1000);
+  clockSnapshotMs = Date.now();
+  const timer = window.setInterval(() => {
+    clockSnapshotMs = Date.now();
+    onStoreChange();
+  }, 1000);
   return () => window.clearInterval(timer);
 }
 
-function readClock() {
-  return Date.now();
+function readClockSnapshot() {
+  if (clockSnapshotMs === 0) clockSnapshotMs = Date.now();
+  return clockSnapshotMs;
 }
+
+const noopSubscribe = () => () => {};
 
 export function useLiveDeadline(deadlineIso: string | undefined) {
   const nowMs = useSyncExternalStore(
-    deadlineIso ? subscribeToClock : () => () => {},
-    readClock,
+    deadlineIso ? subscribeToClock : noopSubscribe,
+    readClockSnapshot,
     () => 0,
   );
 

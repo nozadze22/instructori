@@ -19,22 +19,10 @@ import {
   PackagePlanCard,
   PackageSelectionSteps,
   PackagesCatalogShell,
+  pickFeaturedCatalogSlug,
 } from "@/features/payments/components/package-plan-catalog-ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-function pickFeaturedSlug(
-  items: { slug: string; priceGel: number; sortOrder: number }[],
-) {
-  const featured = items.find((item) => item.slug.includes("featured"));
-  if (featured) return featured.slug;
-  if (items.length === 0) return null;
-  const sorted = [...items].sort((a, b) => {
-    if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
-    return b.priceGel - a.priceGel;
-  });
-  return sorted[0]?.slug ?? null;
-}
 
 function PackagesPageHeader({ itemsCount }: { itemsCount: number }) {
   return (
@@ -84,7 +72,7 @@ export function InstructorPackagesPage() {
   });
 
   const items = useMemo(() => catalog.data ?? [], [catalog.data]);
-  const featuredSlug = useMemo(() => pickFeaturedSlug(items), [items]);
+  const featuredSlug = useMemo(() => pickFeaturedCatalogSlug(items), [items]);
   const displayItems = useMemo(() => {
     if (!featuredSlug) {
       return [...items].sort((a, b) => a.sortOrder - b.sortOrder);

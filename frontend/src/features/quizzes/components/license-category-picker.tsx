@@ -39,10 +39,18 @@ export function LicenseCategoryPicker({
   return (
     <div
       aria-label="მართვის მოწმობის კატეგორია"
-      className={cn("w-full min-w-0 max-w-full", className)}
+      className={cn("relative w-full min-w-0 max-w-full", className)}
       role="tablist"
     >
-      <div className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-1 [-webkit-overflow-scrolling:touch] sm:flex-wrap sm:overflow-visible sm:pb-0">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-5 bg-linear-to-r from-background via-background/80 to-transparent sm:hidden"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-5 bg-linear-to-l from-background via-background/80 to-transparent sm:hidden"
+      />
+      <div className="chip-row-scroll flex w-full min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain scroll-px-0.5 pb-2 [-webkit-overflow-scrolling:touch] sm:flex-wrap sm:overflow-visible sm:snap-none sm:scroll-px-0 sm:pb-0">
         {categories.map((category) => {
           const studyId = normalizeStudyLicense(category.id);
           const selected = studyId === normalizeStudyLicense(value);
@@ -60,7 +68,7 @@ export function LicenseCategoryPicker({
                     disabled={!selectable}
                     onClick={() => onChange(studyId)}
                     className={cn(
-                      "flex h-[4.5rem] w-[5.75rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-2 text-center transition duration-200 sm:h-auto sm:w-auto sm:min-w-[5rem] sm:max-w-none sm:px-3 sm:py-2.5",
+                      "flex h-[4.5rem] w-[5.75rem] shrink-0 snap-start flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-2 text-center transition duration-200 sm:h-auto sm:w-auto sm:min-w-[5rem] sm:max-w-none sm:snap-normal sm:px-3 sm:py-2.5",
                       selected &&
                         "bg-primary-container text-on-primary-container shadow-sm ring-1 ring-primary/25",
                       !selected &&
@@ -104,7 +112,7 @@ export function LicenseCategoryPicker({
                         ? ` — ${category.questionCount} კითხვა`
                         : ""
                     }`
-                  : "მალე დაემატება სრული ბანკი"}
+                  : "მალე დაემატება სრული კატალოგი"}
               </TooltipContent>
             </Tooltip>
           );

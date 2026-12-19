@@ -41,7 +41,8 @@
     "build:sa-bank-tram": "node scripts/build-sa-bank-from-prava.mjs --license=TRAM",
     "build:sa-bank-mil": "node scripts/build-sa-bank-from-prava.mjs --license=MIL --tickets=43",
     "bootstrap:bank-tram-mil": "pnpm fetch:prava-bank && pnpm build:sa-bank-tram && pnpm build:sa-bank-mil && pnpm import:sa-bank -- --file=scripts/fixtures/sa-bank-tram.generated.json --publish --skip-images && pnpm import:sa-bank -- --file=scripts/fixtures/sa-bank-mil.generated.json --publish --skip-images",
-    "sync:ticket-titles": "node scripts/sync-ticket-titles-from-topics.mjs"
+    "sync:ticket-titles": "node scripts/sync-ticket-titles-from-topics.mjs",
+    "copy-bank-to-prod": "node scripts/copy-theory-bank-dev-to-prod.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

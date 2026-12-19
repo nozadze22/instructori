@@ -77,15 +77,17 @@ export class PublicTicketsController {
     @Query('license') license?: string,
     @Query('page') page?: string,
     @Query('perPage') perPage?: string,
+    @Query('q') q?: string,
   ) {
     const parsedPage = page ? Number(page) : undefined;
     const parsedPerPage = perPage ? Number(perPage) : undefined;
-    if (parsedPage != null || parsedPerPage != null) {
+    if (parsedPage != null || parsedPerPage != null || q?.trim()) {
       return this.ticketsService.listPublishedPage(
         TicketCategory.THEORY,
         parseLicenseCategory(license),
         Number.isFinite(parsedPage) ? parsedPage : 1,
         Number.isFinite(parsedPerPage) ? parsedPerPage : 10,
+        q,
       );
     }
     return this.ticketsService.listPublished(
