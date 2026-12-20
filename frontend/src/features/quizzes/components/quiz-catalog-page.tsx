@@ -210,11 +210,14 @@ function QuizCatalogInner() {
   const ticketSearchPending =
     ticketSearchInput.trim() !== ticketSearchDebounced;
 
+  // Clamp only when the current page query has settled — while fetching a new page,
+  // `data` is briefly undefined and pageCount defaults to 1, which used to reset URL to page 1.
   useEffect(() => {
+    if (ticketsPage == null) return;
     if (ticketPage > ticketsPageCount) {
-      void setTicketPage(ticketsPageCount > 1 ? ticketsPageCount : 1);
+      void setTicketPage(ticketsPageCount > 1 ? ticketsPageCount : null);
     }
-  }, [setTicketPage, ticketPage, ticketsPageCount]);
+  }, [setTicketPage, ticketPage, ticketsPageCount, ticketsPage]);
 
   const poolCount =
     examState?.poolQuestionCount ?? activeExamCategory?.questionCount ?? 0;

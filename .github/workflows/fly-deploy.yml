@@ -1,7 +1,8 @@
 # Secrets:
 #   FLY_API_TOKEN — ORG deploy token for API + notification + chat (same Fly account).
-#     Create while logged into that account: flyctl tokens create deploy -x 999999h
-#     Do NOT use -a simdrive-pro-api — app-scoped tokens cannot deploy chat/notification.
+#     Create while logged into that account (repo root, not backend/):
+#       flyctl tokens create org -o personal -x 999999h
+#     Do NOT use tokens create deploy from backend/ — fly.toml scopes token to simdrive-pro-api only.
 #   FLY_API_TOKEN_CHAT — optional ONLY when chat is on a different Fly account.
 #     If API/chat/notification share one account, do not set this secret (chat uses FLY_API_TOKEN).
 #   FLY_API_TOKEN_THEORY — optional; use when theory lives on another Fly account.
@@ -88,7 +89,7 @@ jobs:
         uses: ./.github/actions/verify-fly-deploy
         with:
           app: simdrive-pro-api
-          secret_hint: FLY_API_TOKEN (org token — flyctl tokens create deploy -x 999999h, no -a)
+          secret_hint: FLY_API_TOKEN (flyctl tokens create org -o personal -x 999999h, from repo root)
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 

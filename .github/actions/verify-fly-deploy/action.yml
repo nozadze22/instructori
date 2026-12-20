@@ -22,7 +22,7 @@ runs:
           exit 1
         fi
         if [ "${#FLY_API_TOKEN}" -lt 80 ]; then
-          echo "::warning::FLY_API_TOKEN looks too short. Paste the full line from: flyctl tokens create deploy -x 999999h"
+          echo "::warning::FLY_API_TOKEN looks too short. Paste the full line from: flyctl tokens create org -o personal -x 999999h"
         fi
         echo "Fly identity:"
         flyctl auth whoami || true
@@ -34,8 +34,8 @@ runs:
         if ! flyctl apps list 2>/dev/null | grep -q "${FLY_APP}"; then
           echo "::error::This token cannot see app '${FLY_APP}'."
           echo "::error::Update ${SECRET_HINT}"
-          echo "::error::For API+chat+notification on one account, use an ORG deploy token (no -a flag): flyctl auth login → flyctl tokens create deploy -x 999999h"
-          echo "::error::App-scoped tokens (flyctl tokens create deploy -a ONE_APP ...) only list that single app — they will fail for chat/notification."
+          echo "::error::For API+chat+notification use an org token (not from backend/): flyctl auth login → cd repo root → flyctl tokens create org -o personal -x 999999h"
+          echo "::error::flyctl tokens create deploy inside backend/ or chat/ scopes to one app (fly.toml) — CI will only list simdrive-pro-api."
           exit 1
         fi
         echo "OK — token can access ${FLY_APP}"
