@@ -18,6 +18,7 @@ import { TheoryQuestionImage } from "@/features/theory/components/theory-questio
 import { TheoryQuestionNavBar } from "@/features/theory/components/theory-question-nav-bar";
 import { useHorizontalSwipeNav } from "@/features/theory/hooks/use-horizontal-swipe-nav";
 import { usePrefetchTheoryImages } from "@/features/theory/hooks/use-prefetch-theory-images";
+import { useScrollToTopOnQuestionChange } from "@/features/theory/hooks/use-scroll-to-top-on-question-change";
 import { useVisitedQuestionIndices } from "@/features/theory/hooks/use-visited-question-indices";
 import { THEORY_BASE_PATH } from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ function QuizDetailInner({ slug }: { slug: string }) {
     license,
   );
   const [index, setIndex] = useState(0);
+  useScrollToTopOnQuestionChange(index);
   const visitKey = `theory-ticket-visited:${license}:${slug}`;
   const { isVisited } = useVisitedQuestionIndices(visitKey, index);
   const prefetchImageUrls = useMemo(
@@ -174,7 +176,6 @@ function QuizDetailInner({ slug }: { slug: string }) {
                   src={current.imageUrl}
                   priority
                   variant="hero"
-                  className="min-h-[8.5rem] max-h-48 sm:min-h-[12.5rem] sm:max-h-80"
                 />
               ) : null}
               <div

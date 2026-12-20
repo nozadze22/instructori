@@ -24,6 +24,7 @@ import {
   firstUnansweredIndex,
   isQuestionAnswered,
 } from "@/features/theory/hooks/exam-question-navigation";
+import { useScrollToTopOnQuestionChange } from "@/features/theory/hooks/use-scroll-to-top-on-question-change";
 import { useVisitedQuestionIndices } from "@/features/theory/hooks/use-visited-question-indices";
 import type { PlayerQuestion } from "@/features/quizzes/api/quizzes";
 import { THEORY_BASE_PATH } from "@/lib/learning-paths";
@@ -48,6 +49,7 @@ function QuizPlayerInner({ attemptId }: { attemptId: string }) {
   const saveAnswer = useSaveQuizAnswer(attemptId);
   const submitAttempt = useSubmitQuizAttempt(attemptId);
   const [index, setIndex] = useState(0);
+  useScrollToTopOnQuestionChange(index);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const visitKey = `theory-exam-visited:${attemptId}`;
   const { isVisited } = useVisitedQuestionIndices(visitKey, index);
