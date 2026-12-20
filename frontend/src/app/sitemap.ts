@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { resolvePublicSiteUrl } from "@/lib/site-config";
+import { fetchTheoryPathsForSitemap } from "@/lib/seo-theory";
 import { fetchPublicRouteIdsForSitemap } from "@/lib/seo";
 
 /** Regenerate sitemap periodically; build must stay under Vercel's route timeout. */
@@ -16,8 +17,9 @@ const STATIC_PUBLIC: {
   { path: "/instructors", changeFrequency: "daily", priority: 0.9 },
   { path: "/register", changeFrequency: "monthly", priority: 0.85 },
   { path: "/about", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/theory", changeFrequency: "weekly", priority: 0.8 },
-  { path: "/kvizi", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/theory", changeFrequency: "weekly", priority: 0.92 },
+  { path: "/kvizi", changeFrequency: "weekly", priority: 0.88 },
+  { path: "/quizzes", changeFrequency: "weekly", priority: 0.5 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.7 },
   { path: "/login", changeFrequency: "monthly", priority: 0.35 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
@@ -38,7 +40,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   );
 
-  const routeIds = await fetchPublicRouteIdsForSitemap();
+  const [routeIds, theoryPaths] = await Promise.all([
+    fetchPublicRouteIdsForSitemap(),
+    fetchTheoryPathsForSitemap(),
+  ]);
+
   const routeEntries: MetadataRoute.Sitemap = routeIds.map((id) => ({
     url: `${base}/marshrutebi/${id}`,
     lastModified,
@@ -46,5 +52,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticEntries, ...routeEntries];
+  const theoryEntries: MetadataRoute.Sitemap = theoryPaths.map(
+    ({ path, priority }) => ({
+      url: `${base}${path}`,
+      lastModified,
+      changeFrequency: "weekly" as const,
+      priority,
+    }),
+  );
+
+  return [...staticEntries, ...routeEntries, ...theoryEntries];
 }

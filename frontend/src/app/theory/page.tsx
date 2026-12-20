@@ -4,14 +4,15 @@ import { Suspense } from "react";
 import { QuizCatalogPage } from "@/features/quizzes/components/quiz-catalog-page";
 import { TheoryCatalogPageSkeleton } from "@/features/theory/components/theory-catalog-skeleton";
 import { THEORY_BASE_PATH } from "@/lib/learning-paths";
+import { THEORY_QUIZ_SEO_KEYWORDS } from "@/lib/seo-theory";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "თეორიის ბილეთები",
+  title: "თეორიის ბილეთები ონლაინ — გამოცდის მომზადება",
   path: THEORY_BASE_PATH,
   description:
-    "თეორიის ბილეთები და ოფიციალური გამოცდის სიმულაცია — B, AM და A კატეგორია.",
-  keywords: ["თეორია", "ბილეთები", "გამოცდა", "საგზაო წესები"],
+    "უფასო თეორიის ბილეთები B, AM, A და სხვა კატეგორიებზე. სწავლა, თავის შემოწმება და ოფიციალური გამოცდის სიმულაცია (30 კითხვა) — instructorebi.com.",
+  keywords: [...THEORY_QUIZ_SEO_KEYWORDS],
 });
 
 export default function TheoryPage() {

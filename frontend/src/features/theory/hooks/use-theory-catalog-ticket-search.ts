@@ -51,14 +51,8 @@ export function useTheoryCatalogTicketSearch() {
     const next = debouncedQ;
     if (next === ticketSearchQ.trim()) return;
     void setTicketSearchQ(next || null);
-    if (ticketPage !== 1) void setTicketPage(1);
-  }, [
-    debouncedQ,
-    setTicketPage,
-    setTicketSearchQ,
-    ticketPage,
-    ticketSearchQ,
-  ]);
+    void setTicketPage(null);
+  }, [debouncedQ, setTicketPage, setTicketSearchQ, ticketSearchQ]);
 
   const flushSearch = useCallback(() => {
     commitSearch(searchInput);

@@ -21,14 +21,18 @@ Do **not** set `FLY_API_TOKEN_CHAT` when chat is on the main account.
 ```powershell
 flyctl auth logout
 flyctl auth login   # main account email
-flyctl apps list    # must show api, chat, notification
-flyctl tokens create deploy -x 999999h
+flyctl apps list    # must show api, chat, notification (OWNER column = org slug, usually personal)
+
+# Run from repo root — NOT from backend/ (fly.toml there would scope a deploy token to simdrive-pro-api only).
+cd C:\Users\giorg\Desktop\instructor
+flyctl tokens create org -o personal -x 999999h
 ```
 
 Important:
 
-- Use **org** deploy token: `flyctl tokens create deploy -x 999999h`
-- **Do not** pass `-a simdrive-pro-api` — that token only sees one app and chat/notification deploy will fail with `unauthorized` or preflight errors.
+- Use **`flyctl tokens create org -o personal`**, not `tokens create deploy` from `backend/` or `chat/`.
+- `tokens create deploy` (with or without `-a`) is **per-app**; from a folder with `fly.toml` it binds to that app only → CI sees only `simdrive-pro-api`.
+- **Do not** pass `-a simdrive-pro-api` on deploy tokens for GitHub `FLY_API_TOKEN`.
 
 Paste the **full** `FlyV1_...` line into GitHub secret `FLY_API_TOKEN`.
 

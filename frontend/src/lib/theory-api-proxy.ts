@@ -16,6 +16,11 @@ function isBlockedHost(hostname: string): boolean {
   return false;
 }
 
+/** Server-side fetches (sitemap, generateMetadata) — same host resolution as the API proxy. */
+export function resolveServerTheoryBaseUrl(): string {
+  return resolveTheoryUrl();
+}
+
 function resolveTheoryUrl(): string {
   const onVercel = process.env.VERCEL === "1";
   const candidates = onVercel

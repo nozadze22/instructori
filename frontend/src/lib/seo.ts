@@ -30,6 +30,13 @@ export const GLOBAL_SEO_KEYWORDS = [
   "პრაქტიკის გაკვეთილები",
   "ავედგილის ჩაბარება",
   "თეორია და პრაქტიკა",
+  "თეორიის ბილეთები",
+  "თეორიის ბილეთი",
+  "მართვის თეორია",
+  "თეორიის კითხვები",
+  "თეორიის გამოცდა",
+  "ქვიზი მართვის თეორია",
+  "20 კითხვა ქვიზი",
   "ბათუმი ავტოსკოლა",
   "თბილისი ავტო ინსტრუქტორი",
 ] as const;
@@ -154,6 +161,14 @@ export const SITE_JSON_LD_GRAPH = {
       inLanguage: "ka",
       description: DEFAULT_SITE_DESCRIPTION,
       publisher: { "@id": `${PRODUCTION_APP_URL}/#organization` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: `${PRODUCTION_APP_URL}/theory?q={search_term_string}`,
+        },
+        "query-input": "required name=search_term_string",
+      },
     },
     {
       "@type": "Organization",
