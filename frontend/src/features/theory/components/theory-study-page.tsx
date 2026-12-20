@@ -450,6 +450,7 @@ function QuestionCard({
       {question.imageUrl ? (
         <TheoryQuestionImage
           src={question.imageUrl}
+          sourceId={question.sourceId}
           priority
           variant="hero"
           className="rounded-none border-0"

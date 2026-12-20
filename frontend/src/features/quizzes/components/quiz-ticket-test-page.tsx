@@ -17,6 +17,7 @@ import { TheoryQuestionExplanationButton } from "@/features/theory/components/th
 import { TheoryQuestionImage } from "@/features/theory/components/theory-question-image";
 import { TheoryQuestionNavBar } from "@/features/theory/components/theory-question-nav-bar";
 import { usePrefetchTheoryImages } from "@/features/theory/hooks/use-prefetch-theory-images";
+import { useScrollToTopOnQuestionChange } from "@/features/theory/hooks/use-scroll-to-top-on-question-change";
 import { useVisitedQuestionIndices } from "@/features/theory/hooks/use-visited-question-indices";
 import { THEORY_BASE_PATH } from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ function QuizTicketTestInner({ slug }: { slug: string }) {
     license,
   );
   const [index, setIndex] = useState(0);
+  useScrollToTopOnQuestionChange(index);
   const [selections, setSelections] = useState<Record<string, string>>({});
   const visitKey = `theory-ticket-test:${license}:${slug}`;
   const { isVisited } = useVisitedQuestionIndices(visitKey, index);
