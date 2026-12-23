@@ -45,6 +45,17 @@ export type StudentLinkedPayload = {
   studentFullName: string;
 };
 
+export type ExamSlotOpenedPayload = {
+  userId: string;
+  city: string;
+  cityId: string;
+  categoryName: string;
+  categoryCode: number;
+  slotCount: number;
+  examDate: string;
+  timeLabel: string;
+};
+
 export type ChatRequestAcceptedPayload = {
   studentId: string;
   instructorId: string;
@@ -101,6 +112,10 @@ export class NotificationClientService implements NotificationRouteEvents {
 
   publishSystemRoute(payload: SystemRoutePayload): void {
     void this.publishSystemRouteAsync(payload);
+  }
+
+  publishExamSlotOpened(payload: ExamSlotOpenedPayload): void {
+    void this.post('exam-slot-opened', payload);
   }
 
   publishSystemMessage(payload: {

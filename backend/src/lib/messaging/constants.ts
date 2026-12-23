@@ -19,7 +19,8 @@ export type NotificationEventPath =
   | 'chat-request-accepted'
   | 'student-registration'
   | 'system-route'
-  | 'system-message';
+  | 'system-message'
+  | 'exam-slot-opened';
 
 export type ChatEventPath = 'system-broadcast' | 'seed-direct-message';
 

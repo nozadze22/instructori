@@ -7,7 +7,7 @@ import {
 } from "@/lib/site-config";
 
 /** Handled by `app/api/{name}/[...path]/route.ts`, not the main backend proxy. */
-const DEDICATED_API_PREFIXES = new Set(["theory", "chat", "notifications"]);
+const DEDICATED_API_PREFIXES = new Set(["theory", "chat", "notifications", "license"]);
 
 function isBlockedBackendHost(hostname: string): boolean {
   const host = hostname.toLowerCase();

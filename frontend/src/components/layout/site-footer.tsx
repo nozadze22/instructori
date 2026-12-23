@@ -8,6 +8,7 @@ const platformLinks = [
   { label: "ინსტრუქტორები", href: "/instructors" },
   { label: "ვიქტორინები", href: "/quizzes" },
   { label: "სარჩევი", href: "/sarchvevi" },
+  { label: "თავისუფალი ადგილები", href: "/gamocdis-adgilebi" },
   { label: "კონტაქტი", href: "/contact" },
 ];
 

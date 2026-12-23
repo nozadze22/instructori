@@ -24,6 +24,7 @@ const PATHS: NotificationEventPath[] = [
   'student-registration',
   'system-route',
   'system-message',
+  'exam-slot-opened',
 ];
 
 @Injectable()
@@ -158,6 +159,18 @@ export class NotificationAmqpConsumer
           body: String(payload.body),
           adminUserId: String(payload.adminUserId),
           recipientUserIds: (payload.recipientUserIds as string[]) ?? [],
+        });
+        return;
+      case 'exam-slot-opened':
+        await this.notifications.createFromExamSlotOpened({
+          userId: String(payload.userId),
+          city: String(payload.city),
+          cityId: String(payload.cityId),
+          categoryName: String(payload.categoryName),
+          categoryCode: Number(payload.categoryCode),
+          slotCount: Number(payload.slotCount),
+          examDate: String(payload.examDate),
+          timeLabel: String(payload.timeLabel),
         });
         return;
       default:

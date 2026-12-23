@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { EXAM_SLUG, EXAM_TITLE } from './theory.constants';
+import { normalizeTheoryImageUrl } from './theory-image-url';
 
 export type OptionSnapshot = {
   id: string;
@@ -59,6 +60,7 @@ export function toTicketStudyDetail(ticket: {
   licenseCategory?: string;
   questions: {
     id: string;
+    sourceId: string | null;
     sortOrder: number;
     prompt: string;
     imageUrl: string | null;
@@ -82,7 +84,10 @@ export function toTicketStudyDetail(ticket: {
         questionId: question.id,
         sortOrder: question.sortOrder,
         prompt: question.prompt,
-        imageUrl: question.imageUrl,
+        imageUrl: normalizeTheoryImageUrl(
+          question.imageUrl,
+          question.sourceId,
+        ),
         correctOptionId: question.correctOptionId,
         explanation: question.explanation,
         options: question.options
@@ -110,6 +115,7 @@ export function toAdminTicketDetail(ticket: {
   updatedAt: Date;
   questions: {
     id: string;
+    sourceId: string | null;
     sortOrder: number;
     prompt: string;
     imageUrl: string | null;
@@ -136,7 +142,10 @@ export function toAdminTicketDetail(ticket: {
         id: question.id,
         sortOrder: question.sortOrder,
         prompt: question.prompt,
-        imageUrl: question.imageUrl,
+        imageUrl: normalizeTheoryImageUrl(
+          question.imageUrl,
+          question.sourceId,
+        ),
         explanation: question.explanation,
         correctOptionId: question.correctOptionId,
         options: question.options

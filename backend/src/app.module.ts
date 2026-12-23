@@ -8,6 +8,8 @@ import { ChatInternalModule } from './modules/chat-internal/chat-internal.module
 import { ContactModule } from './modules/conatct/contanct.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { DrivingSessionsModule } from './modules/driving-sessions/driving-sessions.module';
+import { ExamSlotsModule } from './modules/exam-slots/exam-slots.module';
+import { LicenseClientModule } from './modules/license-client/license-client.module';
 import { InstructorsModule } from './modules/instructors/instructors.module';
 import { MistakeCatalogModule } from './modules/mistake-catalog/mistake-catalog.module';
 import { InstructorNotesModule } from './modules/instructor-notes/instructor-notes.module';
@@ -36,6 +38,7 @@ import { TurnstileModule } from './lib/turnstile/turnstile.module';
     EmailClientModule,
     NotificationClientModule,
     ChatClientModule,
+    LicenseClientModule,
     PrismaModule,
     RedisModule,
     StorageModule,
@@ -52,6 +55,7 @@ import { TurnstileModule } from './lib/turnstile/turnstile.module';
     InstructorNotesModule,
     InstructorReviewsModule,
     DrivingSessionsModule,
+    ExamSlotsModule,
     MistakeCatalogModule,
   ],
   controllers: [AppController],

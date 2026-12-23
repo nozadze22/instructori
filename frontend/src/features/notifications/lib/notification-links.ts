@@ -50,6 +50,18 @@ export function notificationHref(item: NotificationItem): string | null {
     return null;
   }
 
+  if (item.type === "EXAM_SLOT_OPENED") {
+    const cityId = data.cityId;
+    const categoryCode = data.categoryCode;
+    const params = new URLSearchParams();
+    if (typeof cityId === "string") params.set("city", cityId);
+    if (typeof categoryCode === "number") {
+      params.set("category", String(categoryCode));
+    }
+    const qs = params.toString();
+    return qs ? `/gamocdis-adgilebi?${qs}` : "/gamocdis-adgilebi";
+  }
+
   return null;
 }
 

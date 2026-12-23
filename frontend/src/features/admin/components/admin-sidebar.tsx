@@ -9,6 +9,7 @@ import {
   Headphones,
   LayoutDashboard,
   Map,
+  CalendarClock,
   MapPinned,
   Mail,
   Megaphone,
@@ -42,6 +43,7 @@ const navItems = [
   { href: "/admin/students", label: "მოსწავლეები", icon: GraduationCap },
   { href: "/admin/routes", label: "მარშრუტები", icon: Map },
   { href: "/admin/regions", label: "რეგიონები", icon: MapPinned },
+  { href: "/admin/exam-slots", label: "თავისუფალი ადგილები", icon: CalendarClock },
   {
     href: "/admin/mistake-catalog",
     label: "შეცდომები",

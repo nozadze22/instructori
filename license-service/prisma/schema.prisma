@@ -1,0 +1,49 @@
+// Dedicated exam-slot Postgres (Neon). User watches stay on the main API.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// SA practical-exam booking center. Seeded locally; slots sync from exam-booking.sa.gov.ge.
+model ExamBookingCenter {
+  id           String   @id
+  saCenterId   Int      @unique
+  nameKa       String
+  examRegionId String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  snapshots    ExamSlotSnapshot[]
+}
+
+/// Last successful free-slot snapshot for one center/category/attempt/time frame.
+model ExamSlotSnapshot {
+  id             String   @id @default(uuid())
+  centerId       String
+  center         ExamBookingCenter @relation(fields: [centerId], references: [id], onDelete: Cascade)
+  categoryCode   Int
+  isFirstAttempt Boolean
+  examDate       DateTime @db.Date
+  timeFrameId    Int
+  timeLabel      String
+  priceGel       Int?
+  fetchedAt      DateTime @default(now())
+
+  @@unique([centerId, categoryCode, isFirstAttempt, timeFrameId])
+  @@index([centerId, categoryCode, examDate])
+  @@index([fetchedAt])
+}
+
+model ExamSlotSyncState {
+  id              String    @id @default("default")
+  lastStartedAt   DateTime?
+  lastFinishedAt  DateTime?
+  lastSuccessAt   DateTime?
+  lastError       String?
+  baselineReady   Boolean   @default(false)
+  updatedAt       DateTime  @updatedAt
+}

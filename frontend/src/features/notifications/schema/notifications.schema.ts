@@ -11,6 +11,7 @@ export const notificationTypeSchema = z.enum([
   "STUDENT_REGISTRATION",
   "SYSTEM_ROUTE",
   "SYSTEM_MESSAGE",
+  "EXAM_SLOT_OPENED",
 ]);
 
 export type NotificationType = z.infer<typeof notificationTypeSchema>;

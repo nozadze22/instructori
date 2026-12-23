@@ -5,9 +5,11 @@
 #     Do NOT use tokens create deploy from backend/ — fly.toml scopes token to simdrive-pro-api only.
 #   FLY_API_TOKEN_CHAT — optional ONLY when chat is on a different Fly account.
 #     If API/chat/notification share one account, do not set this secret (chat uses FLY_API_TOKEN).
-#   FLY_API_TOKEN_THEORY — optional; use when theory lives on another Fly account.
-#     App-scoped: fly tokens create deploy -a simdrive-pro-theory -x 999999h
-#   If FLY_API_TOKEN_THEORY is unset, theory job uses FLY_API_TOKEN.
+#   FLY_API_TOKEN_THEORY — optional; use when theory + license live on another Fly account.
+#     Org token (covers simdrive-pro-theory and simdrive-pro-license):
+#       flyctl tokens create org -o personal -x 999999h
+#     Do NOT use an app-scoped token for simdrive-pro-theory only — license deploy cannot see that app.
+#   If FLY_API_TOKEN_THEORY is unset, theory/license jobs use FLY_API_TOKEN.
 name: Deploy to Fly.io
 
 run-name: Fly deploy (${{ github.event_name }})
@@ -21,6 +23,7 @@ on:
       - "notification/**"
       - "chat/**"
       - "theory/**"
+      - "license-service/**"
       - ".github/workflows/fly-deploy.yml"
   workflow_dispatch:
     inputs:
@@ -40,6 +43,10 @@ on:
         description: Deploy theory (simdrive-pro-theory)
         type: boolean
         default: true
+      deploy_license:
+        description: Deploy license (simdrive-pro-license)
+        type: boolean
+        default: true
 
 jobs:
   changes:
@@ -50,6 +57,7 @@ jobs:
       notification: ${{ steps.filter.outputs.notification }}
       chat: ${{ steps.filter.outputs.chat }}
       theory: ${{ steps.filter.outputs.theory }}
+      license: ${{ steps.filter.outputs.license }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -67,6 +75,9 @@ jobs:
               - '.github/workflows/fly-deploy.yml'
             theory:
               - 'theory/**'
+              - '.github/workflows/fly-deploy.yml'
+            license:
+              - 'license-service/**'
               - '.github/workflows/fly-deploy.yml'
 
   deploy-backend:
@@ -147,7 +158,7 @@ jobs:
         uses: ./.github/actions/verify-fly-deploy
         with:
           app: simdrive-pro-theory
-          secret_hint: FLY_API_TOKEN_THEORY (instructortheory0 — flyctl tokens create deploy -a simdrive-pro-theory -x 999999h)
+          secret_hint: FLY_API_TOKEN_THEORY (instructortheory0 — flyctl tokens create org -o personal -x 999999h)
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_THEORY || secrets.FLY_API_TOKEN }}
 
@@ -185,6 +196,35 @@ jobs:
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
+  deploy-license:
+    name: Deploy license
+    needs: changes
+    if: |
+      (github.event_name == 'workflow_dispatch' && inputs.deploy_license) ||
+      (github.event_name == 'push' && needs.changes.outputs.license == 'true')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: license-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install flyctl
+        uses: ./.github/actions/install-flyctl
+
+      - name: Verify Fly access (license)
+        uses: ./.github/actions/verify-fly-deploy
+        with:
+          app: simdrive-pro-license
+          secret_hint: FLY_API_TOKEN_THEORY (instructortheory0 org token — flyctl tokens create org -o personal -x 999999h)
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_THEORY || secrets.FLY_API_TOKEN }}
+
+      - name: Deploy simdrive-pro-license
+        run: flyctl deploy --remote-only --config fly.toml
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_THEORY || secrets.FLY_API_TOKEN }}
+
   summary:
     name: Deploy summary
     needs:
@@ -192,6 +232,7 @@ jobs:
       - deploy-notification
       - deploy-chat
       - deploy-theory
+      - deploy-license
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -201,6 +242,7 @@ jobs:
           NOTIFICATION: ${{ needs.deploy-notification.result }}
           CHAT: ${{ needs.deploy-chat.result }}
           THEORY: ${{ needs.deploy-theory.result }}
+          LICENSE: ${{ needs.deploy-license.result }}
         run: |
           {
             echo "## Fly.io deploy"
@@ -211,4 +253,5 @@ jobs:
             echo "| simdrive-pro-notification | Deploy notification | ${NOTIFICATION} |"
             echo "| simdrive-pro-chat | Deploy chat | ${CHAT} |"
             echo "| simdrive-pro-theory | Deploy theory | ${THEORY} |"
+            echo "| simdrive-pro-license | Deploy license | ${LICENSE} |"
           } >> "$GITHUB_STEP_SUMMARY"
