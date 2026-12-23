@@ -6,7 +6,7 @@
 #   Account ID is in frontend/wrangler.jsonc (do NOT set CLOUDFLARE_ACCOUNT_ID secret — wrong value causes API 7003).
 #
 # Optional secrets for `next build` / runtime (set what you use in production):
-#   BACKEND_URL, CHAT_SERVICE_URL, NOTIFICATION_SERVICE_URL, THEORY_SERVICE_URL
+#   BACKEND_URL, CHAT_SERVICE_URL, NOTIFICATION_SERVICE_URL, THEORY_SERVICE_URL, LICENSE_SERVICE_URL
 #   NEXT_PUBLIC_APP_URL, NEXT_PUBLIC_GOOGLE_MAPS_API_KEY, NEXT_PUBLIC_TURNSTILE_SITE_KEY, ...
 name: Deploy frontend to Cloudflare
 
@@ -38,12 +38,14 @@ jobs:
       CHAT_SERVICE_URL: ${{ secrets.CHAT_SERVICE_URL || 'https://simdrive-pro-chat.fly.dev' }}
       NOTIFICATION_SERVICE_URL: ${{ secrets.NOTIFICATION_SERVICE_URL || 'https://simdrive-pro-notification.fly.dev' }}
       THEORY_SERVICE_URL: ${{ secrets.THEORY_SERVICE_URL || 'https://simdrive-pro-theory.fly.dev' }}
+      LICENSE_SERVICE_URL: ${{ secrets.LICENSE_SERVICE_URL || 'https://simdrive-pro-license.fly.dev' }}
       NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL || 'https://www.instructorebi.com' }}
       NEXT_PUBLIC_API_URL: /api
       NEXT_PUBLIC_CHAT_SERVICE_URL: ${{ secrets.NEXT_PUBLIC_CHAT_SERVICE_URL || 'https://simdrive-pro-chat.fly.dev' }}
       NEXT_PUBLIC_CHAT_SOCKET_URL: ${{ secrets.NEXT_PUBLIC_CHAT_SOCKET_URL || 'https://simdrive-pro-chat.fly.dev' }}
       NEXT_PUBLIC_NOTIFICATION_SOCKET_URL: ${{ secrets.NEXT_PUBLIC_NOTIFICATION_SOCKET_URL || 'https://simdrive-pro-notification.fly.dev' }}
       NEXT_PUBLIC_THEORY_SERVICE_URL: ${{ secrets.NEXT_PUBLIC_THEORY_SERVICE_URL || 'https://simdrive-pro-theory.fly.dev' }}
+      NEXT_PUBLIC_LICENSE_SERVICE_URL: ${{ secrets.NEXT_PUBLIC_LICENSE_SERVICE_URL || 'https://simdrive-pro-license.fly.dev' }}
       NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
       WRANGLER_BUILD_PLATFORM: node

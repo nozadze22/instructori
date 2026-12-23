@@ -18,6 +18,12 @@ export const searchParams = {
   studentModal: parseAsBoolean.withDefault(false),
   studentQ: parseAsString.withDefault(""),
   city: parseAsString.withDefault(""),
+  examSlotCity: parseAsString,
+  examSlotCategory: parseAsInteger.withDefault(3),
+  examSlotFirst: parseAsBoolean.withDefault(false),
+  examSlotKind: parseAsStringEnum(["all", "scheduled", "unscheduled"] as const).withDefault(
+    "all",
+  ),
   mode: parseAsStringEnum(["waypoints", "command"] as const).withDefault(
     "waypoints",
   ),

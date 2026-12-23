@@ -7,6 +7,7 @@ import {
 } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DEFAULT_LICENSE_CATEGORY } from '../shared/theory.constants';
+import { normalizeTheoryImageUrl } from '../shared/theory-image-url';
 
 const DEFAULT_PER_PAGE = 20;
 const MAX_PER_PAGE = 50;
@@ -217,7 +218,10 @@ export class TheoryBankService {
       sourceId: question.sourceId,
       sortOrder: question.sortOrder,
       prompt: question.prompt,
-      imageUrl: question.imageUrl,
+      imageUrl: normalizeTheoryImageUrl(
+        question.imageUrl,
+        question.sourceId,
+      ),
       explanation: question.explanation,
       correctOptionId: question.correctOptionId,
       ticketNumber: question.ticket.number,

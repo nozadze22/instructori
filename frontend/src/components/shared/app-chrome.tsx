@@ -44,6 +44,7 @@ function isAlwaysFullBleedPath(pathname: string) {
     pathname === "/privacy" ||
     pathname === "/refund" ||
     pathname === "/kvizi" ||
+    pathname === "/gamocdis-adgilebi" ||
     pathname === "/theory" ||
     pathname.startsWith("/theory/") ||
     pathname === "/sarchvevi" ||

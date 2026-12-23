@@ -19,6 +19,7 @@ enum NotificationType {
   STUDENT_REGISTRATION
   SYSTEM_ROUTE
   SYSTEM_MESSAGE
+  EXAM_SLOT_OPENED
 }
 
 model Notification {

@@ -223,6 +223,43 @@ export class NotificationsService {
     return { ok: true };
   }
 
+  async createFromExamSlotOpened(event: {
+    userId: string;
+    city: string;
+    cityId: string;
+    categoryName: string;
+    categoryCode: number;
+    slotCount: number;
+    examDate: string;
+    timeLabel: string;
+  }) {
+    const title = 'ვაკანსია გაიხსნა';
+    const body = `${event.city} · ${event.categoryName} · ${event.examDate} ${event.timeLabel}${
+      event.slotCount > 1 ? ` (+${event.slotCount - 1})` : ''
+    }`;
+
+    const row = await this.prisma.notification.create({
+      data: {
+        userId: event.userId,
+        type: 'EXAM_SLOT_OPENED',
+        title,
+        body,
+        data: {
+          cityId: event.cityId,
+          categoryCode: event.categoryCode,
+          examDate: event.examDate,
+          timeLabel: event.timeLabel,
+          slotCount: event.slotCount,
+        },
+      },
+      select: notificationSelect,
+    });
+
+    const dto = this.toDto(row);
+    await this.publishNew(event.userId, dto);
+    return dto;
+  }
+
   async createFromSystemMessage(event: {
     broadcastId: string;
     title: string;

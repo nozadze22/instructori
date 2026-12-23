@@ -18,6 +18,8 @@ export default function robots(): MetadataRoute.Robots {
           "/theory/",
           "/kvizi",
           "/kvizi/",
+          "/gamocdis-adgilebi",
+          "/gamocdis-adgilebi/",
           "/quizzes",
           "/quizzes/",
         ],

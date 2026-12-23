@@ -185,3 +185,35 @@ export class DeleteSystemMessageDto {
   @IsUUID()
   broadcastId!: string;
 }
+
+export class ExamSlotOpenedDto {
+  @IsUUID()
+  userId!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  city!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  cityId!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  categoryName!: string;
+
+  @IsInt()
+  categoryCode!: number;
+
+  @IsInt()
+  @Min(1)
+  slotCount!: number;
+
+  @IsString()
+  @IsNotEmpty()
+  examDate!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  timeLabel!: string;
+}

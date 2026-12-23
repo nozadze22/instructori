@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpenCheck,
+  CalendarClock,
   ClipboardList,
   Contact,
   Home,
@@ -19,6 +20,7 @@ export type NavbarLinkKey =
   | "instructors"
   | "theory"
   | "kvizi"
+  | "examSlots"
   | "about"
   | "contact"
   | "packages";
@@ -49,6 +51,12 @@ export const navbarLinks: NavbarLink[] = [
     labelKey: "kvizi",
     href: "/kvizi",
     icon: ClipboardList,
+    visibility: "always",
+  },
+  {
+    labelKey: "examSlots",
+    href: "/gamocdis-adgilebi",
+    icon: CalendarClock,
     visibility: "always",
   },
   { labelKey: "about", href: "/about", icon: Info, visibility: "guest" },

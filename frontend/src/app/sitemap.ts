@@ -19,6 +19,7 @@ const STATIC_PUBLIC: {
   { path: "/about", changeFrequency: "monthly", priority: 0.7 },
   { path: "/theory", changeFrequency: "weekly", priority: 0.92 },
   { path: "/kvizi", changeFrequency: "weekly", priority: 0.88 },
+  { path: "/gamocdis-adgilebi", changeFrequency: "hourly", priority: 0.9 },
   { path: "/quizzes", changeFrequency: "weekly", priority: 0.5 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.7 },
   { path: "/login", changeFrequency: "monthly", priority: 0.35 },

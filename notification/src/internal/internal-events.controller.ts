@@ -10,6 +10,7 @@ import {
   AccessPendingDto,
   ChatRequestAcceptedDto,
   DeleteSystemMessageDto,
+  ExamSlotOpenedDto,
   InstructorMessageCreatedDto,
   InstructorRegistrationDto,
   InstructorReviewCreatedDto,
@@ -116,5 +117,10 @@ export class InternalEventsController {
   @Delete('system-message')
   deleteSystemMessage(@Body() dto: DeleteSystemMessageDto) {
     return this.notifications.deleteSystemMessage(dto.broadcastId);
+  }
+
+  @Post('exam-slot-opened')
+  examSlotOpened(@Body() dto: ExamSlotOpenedDto) {
+    return this.notifications.createFromExamSlotOpened(dto);
   }
 }

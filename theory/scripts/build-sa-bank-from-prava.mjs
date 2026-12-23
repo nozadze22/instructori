@@ -97,12 +97,17 @@ function mapRow(row, answers) {
       `Question id=${row.id}: expected 2–4 options, got ${options.length}`,
     );
   }
-  const imageName =
-    row.image_custom && String(row.image_custom).trim()
-      ? String(row.image_custom).trim()
-      : row.image && String(row.image).trim()
-        ? String(row.image).trim()
-        : null;
+  const imageField =
+    row.image != null ? String(row.image).trim() : "";
+  const imageCustom =
+    row.image_custom != null ? String(row.image_custom).trim() : "";
+  let imageName = imageField || null;
+  if (!imageName && imageCustom) {
+    imageName =
+      /^[a-f0-9]{32}\.webp$/i.test(imageCustom)
+        ? `${row.id}.webp`
+        : imageCustom;
+  }
   const imageUrl = imageName
     ? new URL(imageName, imageBase.endsWith("/") ? imageBase : `${imageBase}/`)
         .href

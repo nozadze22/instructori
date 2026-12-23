@@ -4,6 +4,7 @@ const APP_USER_PUBLIC_PATHS = [
   /^\/contact$/,
   /^\/about$/,
   /^\/kvizi$/,
+  /^\/gamocdis-adgilebi\/?$/,
   /^\/theory(\/.*)?$/,
   /^\/sarchvevi$/,
   /^\/quizzes(\/.*)?$/,
@@ -68,6 +69,7 @@ const PENDING_INSTRUCTOR_ALLOWED_PATHS = [
   /** თეორია — უფასო, რეგისტრაციის გარეშე */
   /^\/theory(\/.*)?$/,
   /^\/kvizi(\/.*)?$/,
+  /^\/gamocdis-adgilebi\/?$/,
 ] as const;
 
 /** ACTIVE instructor whose paid entitlement period ended — renew via packages. */
