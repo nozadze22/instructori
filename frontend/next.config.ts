@@ -12,10 +12,30 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   /** Avoid RSC + Base UI hook mismatches until UI primitives are all client-scoped. */
   reactCompiler: false,
+  transpilePackages: [
+    "agents",
+    "@cloudflare/ai-chat",
+    "ai",
+    "@ai-sdk/react",
+    "partysocket",
+  ],
   /** Fly Docker only; Cloudflare OpenNext uses default output. */
   ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   /** Serwist SW route; required for OpenNext/Cloudflare bundle (see serwist#335). */
   serverExternalPackages: ["@serwist/turbopack", "esbuild", "esbuild-wasm"],
+  async rewrites() {
+    const aiUpstream =
+      process.env.AI_SERVICE_URL?.trim().replace(/\/$/, "") ||
+      "http://127.0.0.1:8787";
+    return {
+      beforeFiles: [
+        {
+          source: "/api/ai/agents/:path*",
+          destination: `${aiUpstream}/agents/:path*`,
+        },
+      ],
+    };
+  },
   async redirects() {
     return [
       { source: "/quizzes", destination: "/theory", permanent: true },

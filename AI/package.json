@@ -1,0 +1,50 @@
+{
+  "name": "instructori-ai-service",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@10.33.0",
+  "description": "Independent AI microservice for Instructori (Cloudflare Workers)",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "cf-typegen": "wrangler types",
+    "build": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@ai-sdk/groq": "^4.0.102",
+    "@ai-sdk/openai": "^4.0.144",
+    "@ai-sdk/provider": "^4.0.43",
+    "@cloudflare/ai-chat": "^0.13.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "agents": "^0.38.1",
+    "ai": "^7.1.20",
+    "pg": "^8.16.3",
+    "zod": "^4.6.7"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "prisma",
+      "esbuild",
+      "workerd"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.3",
+    "@types/pg": "^8.16.0",
+    "dotenv": "^17.2.3",
+    "prisma": "^7.10.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.56.0"
+  }
+}

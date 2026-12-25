@@ -1,0 +1,167 @@
+// Instructori AI database — separate from the main Instructori backend.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Service metadata and feature flags for the AI microservice.
+model AiServiceMeta {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("ai_service_meta")
+}
+
+/// Chat transcript lives in the Durable Object (AIChatAgent SQLite). This row is metadata only.
+model Conversation {
+  id                String            @id @default(cuid())
+  agentId           String
+  /// Opaque user id from verified auth (not copied from Instructori business tables).
+  userId            String
+  sessionId         String
+  locale            String?
+  durableObjectId   String?
+  lastMessageAt     DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  messageMetadata   MessageMetadata[]
+  toolExecutions    ToolExecution[]
+  agentUsages       AgentUsage[]
+
+  @@unique([sessionId, agentId])
+  @@index([userId, agentId])
+  @@map("ai_conversations")
+}
+
+/// Message bodies stay in the DO; store ids/hashes for analytics and dedup checks only.
+model MessageMetadata {
+  id                String       @id @default(cuid())
+  conversationId    String
+  externalMessageId String
+  role              String
+  contentHash       String?
+  createdAt         DateTime     @default(now())
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, externalMessageId])
+  @@index([conversationId])
+  @@map("ai_message_metadata")
+}
+
+enum KnowledgeSourceCategory {
+  PLATFORM
+  DRIVING_EXAM
+  FAQ
+  RULES
+  INSTRUCTOR_DOCS
+  HELP
+}
+
+enum KnowledgeDocumentStatus {
+  DRAFT
+  PROCESSING
+  READY
+  FAILED
+  ARCHIVED
+}
+
+enum KnowledgeFormat {
+  TEXT
+  MARKDOWN
+  JSON
+  FAQ
+}
+
+model KnowledgeDocument {
+  id          String                  @id @default(cuid())
+  slug        String
+  version     Int
+  title       String
+  category    KnowledgeSourceCategory
+  format      KnowledgeFormat
+  status      KnowledgeDocumentStatus @default(DRAFT)
+  locale      String                  @default("ka-GE")
+  metadata    Json?
+  contentHash String
+  sourceUri   String?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+  chunks      DocumentChunk[]
+
+  @@unique([slug, version])
+  @@index([category, locale, status])
+  @@map("knowledge_documents")
+}
+
+model DocumentChunk {
+  id            String           @id @default(cuid())
+  documentId    String
+  chunkIndex    Int
+  content       String
+  contentHash   String
+  tokenEstimate Int?
+  metadata      Json?
+  document      KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  embedding     ChunkEmbedding?
+
+  @@unique([documentId, chunkIndex])
+  @@index([contentHash])
+  @@map("document_chunks")
+}
+
+/// pgvector column is managed via SQL migration (`embedding vector(384)`).
+model ChunkEmbedding {
+  id          String        @id @default(cuid())
+  chunkId     String        @unique
+  modelId     String
+  dimensions  Int
+  contentHash String
+  createdAt   DateTime      @default(now())
+  chunk       DocumentChunk @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@index([modelId, contentHash])
+  @@map("chunk_embeddings")
+}
+
+model ToolExecution {
+  id             String        @id @default(cuid())
+  conversationId String?
+  requestId      String
+  agentId        String
+  userId         String
+  toolId         String
+  effect         String
+  status         String
+  durationMs     Int?
+  errorCode      String?
+  createdAt      DateTime      @default(now())
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([requestId])
+  @@index([userId, toolId])
+  @@map("ai_tool_executions")
+}
+
+model AgentUsage {
+  id             String        @id @default(cuid())
+  conversationId String?
+  requestId      String
+  agentId        String
+  userId         String
+  modelId        String
+  inputTokens    Int?
+  outputTokens   Int?
+  latencyMs      Int?
+  createdAt      DateTime      @default(now())
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([agentId, createdAt])
+  @@map("ai_agent_usage")
+}

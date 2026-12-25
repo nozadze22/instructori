@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "instructori-ai",
+  "main": "src/index.ts",
+  "upload_source_maps": true,
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "INSTRUCTORI_CHAT_AGENT",
+        "class_name": "InstructoriChatAgent"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["InstructoriChatAgent"]
+    }
+  ],
+  // Replace HYPERDRIVE_ID after creating a Hyperdrive config in the Cloudflare dashboard.
+  // For local dev, localConnectionString is used when the binding is present.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000-0000-0000-0000-000000000000",
+      "localConnectionString": "postgresql://ai:ai@localhost:5433/instructori_ai"
+    }
+  ],
+  "vars": {
+    "ENVIRONMENT": "development",
+    "INSTRUCTORI_API_BASE_URL": "http://127.0.0.1:3001/api",
+    "LICENSE_API_BASE_URL": "http://127.0.0.1:4005",
+    "AI_GATEWAY_DEV_HEADER_AUTH": "true",
+    "CORS_ALLOWED_ORIGINS": "http://localhost:3001,https://www.instructorebi.com,https://instructorebi.com",
+    "AI_RATE_LIMIT_PER_MINUTE": "120"
+  }
+}

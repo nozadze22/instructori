@@ -48,6 +48,7 @@ export const LOCAL_NOTIFICATION_URL = "http://127.0.0.1:4002";
 export const LOCAL_CHAT_URL = "http://127.0.0.1:4003";
 export const LOCAL_THEORY_URL = "http://127.0.0.1:4004";
 export const LOCAL_LICENSE_URL = "http://127.0.0.1:4005";
+export const LOCAL_AI_SERVICE_URL = "http://127.0.0.1:8787";
 
 export const PRODUCTION_THEORY_URL = "https://simdrive-pro-theory.fly.dev";
 export const PRODUCTION_LICENSE_URL = "https://simdrive-pro-license.fly.dev";

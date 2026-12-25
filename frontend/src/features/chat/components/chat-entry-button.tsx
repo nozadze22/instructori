@@ -23,7 +23,7 @@ function useChatUnreadTotal(canChat: boolean) {
   return (data?.items ?? []).reduce((sum, item) => sum + item.unreadCount, 0);
 }
 
-function useCanChat() {
+export function useCanChat() {
   const { data: me } = useGetMe();
   return (
     Boolean(me) &&

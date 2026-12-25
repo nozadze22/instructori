@@ -10,6 +10,7 @@ import Wrapper from "@/components/shared/wrapper/wrapper";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { MobileBottomNav } from "@/components/shared/mobile-bottom-nav";
 import { ChatFloatingButton } from "@/features/chat/components/chat-entry-button";
+import { AiAssistantFloatingButton } from "@/features/ai-assistant/components/ai-assistant-fab";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   MOBILE_BOTTOM_NAV_MAIN_PB,
@@ -174,7 +175,12 @@ export function AppChrome({ children }: { children: ReactNode }) {
         <main className={mainClassName}>{children}</main>
         {showFooter ? <SiteFooter /> : null}
         <MobileBottomNav />
-        {pendingInstructor ? null : <ChatFloatingButton />}
+        {pendingInstructor ? null : (
+          <>
+            <AiAssistantFloatingButton />
+            <ChatFloatingButton />
+          </>
+        )}
       </>
     );
   }
@@ -188,7 +194,12 @@ export function AppChrome({ children }: { children: ReactNode }) {
       </main>
       {showFooter ? <SiteFooter /> : null}
       <MobileBottomNav />
-      {pendingInstructor ? null : <ChatFloatingButton />}
+      {pendingInstructor ? null : (
+        <>
+          <AiAssistantFloatingButton />
+          <ChatFloatingButton />
+        </>
+      )}
     </>
   );
 }

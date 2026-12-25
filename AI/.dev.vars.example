@@ -1,0 +1,35 @@
+# Copy to .dev.vars (gitignored). Used by `wrangler dev` only.
+# Prisma CLI also reads DATABASE_URL from `.env` — keep them the same.
+
+# ── Required (local) ──
+# Neon / Docker AI database (NOT the main Instructori backend DB).
+DATABASE_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require"
+ENVIRONMENT="development"
+
+# ── Chat LLM (the “brain”) — pick one ──
+# Recommended cheap OpenAI chat model: gpt-4o-mini (not Cloudflare @cf/... models).
+AI_LLM_PROVIDER="openai"
+OPENAI_API_KEY="sk-..."
+# OPENAI_CHAT_MODEL="gpt-4o-mini"
+
+# Free-tier alternative (console.groq.com — no credit card for dev tiers):
+# AI_LLM_PROVIDER="groq"
+# GROQ_API_KEY="gsk_..."
+
+# Fallback only if no OpenAI/Groq keys:
+# AI_LLM_PROVIDER="workers-ai"
+
+# ── Optional ──
+# Log tool calls in the wrangler terminal (also on when ENVIRONMENT=development)
+# AI_TOOL_LOG="true"
+
+# Knowledge ingest API (only if you POST to /api/knowledge/ingest)
+# Generate: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+# AI_KNOWLEDGE_INGEST_SECRET="your-random-hex"
+
+# Rate limiting (production-style); skip locally if unset
+# UPSTASH_REDIS_REST_URL=""
+# UPSTASH_REDIS_REST_TOKEN=""
+
+# Block /api/ai/test in non-dev without wrangler vars (rare for local)
+# AI_INTERNAL_API_SECRET="local-only-secret"
