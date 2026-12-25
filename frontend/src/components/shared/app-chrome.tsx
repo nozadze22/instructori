@@ -8,8 +8,13 @@ import { BatumiLocaleGuard } from "@/components/shared/locale-switcher";
 import Navbar from "@/components/shared/navbar/navaber";
 import Wrapper from "@/components/shared/wrapper/wrapper";
 import { useGetMe } from "@/features/auth/login/hooks/login";
+import { MobileBottomNav } from "@/components/shared/mobile-bottom-nav";
 import { ChatFloatingButton } from "@/features/chat/components/chat-entry-button";
 import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  MOBILE_BOTTOM_NAV_MAIN_PB,
+  shouldShowMobileBottomNav,
+} from "@/lib/mobile-bottom-nav";
 import { isAppUser, isPendingInstructor } from "@/lib/auth-paths";
 import { canTrustMeForRouteGuards } from "@/lib/auth-session";
 import {
@@ -23,6 +28,7 @@ import {
   isExpiredPackageInstructor,
   PACKAGES_RENEWAL_PATH,
 } from "@/lib/instructor-package-access";
+import { cn } from "@/lib/utils";
 
 function isAdminPanelPath(pathname: string) {
   if (!pathname.startsWith("/admin")) return false;
@@ -154,16 +160,20 @@ export function AppChrome({ children }: { children: ReactNode }) {
   }
 
   const showFooter = shouldShowSiteFooter(pathname);
+  const showMobileBottomNav = shouldShowMobileBottomNav(pathname);
+  const mainClassName = cn(
+    "mt-16 flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-x-clip",
+    showMobileBottomNav && MOBILE_BOTTOM_NAV_MAIN_PB,
+  );
 
   if (skipWrapper) {
     return (
       <>
         <BatumiLocaleGuard />
         <Navbar />
-        <main className="mt-16 flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
-          {children}
-        </main>
+        <main className={mainClassName}>{children}</main>
         {showFooter ? <SiteFooter /> : null}
+        <MobileBottomNav />
         {pendingInstructor ? null : <ChatFloatingButton />}
       </>
     );
@@ -173,10 +183,11 @@ export function AppChrome({ children }: { children: ReactNode }) {
     <>
       <BatumiLocaleGuard />
       <Navbar />
-      <main className="mt-16 flex min-h-0 min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
+      <main className={mainClassName}>
         <Wrapper className="flex min-w-0 flex-1 flex-col">{children}</Wrapper>
       </main>
       {showFooter ? <SiteFooter /> : null}
+      <MobileBottomNav />
       {pendingInstructor ? null : <ChatFloatingButton />}
     </>
   );
