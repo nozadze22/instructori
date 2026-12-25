@@ -1,4 +1,5 @@
 import type { LegalSection } from "@/features/legal/types";
+import { EXAM_SLOTS_PUBLIC_DATA_PRIVACY_SECTION } from "@/features/legal/content/exam-slots-public-data-section";
 import {
   APP_BRAND_NAME_LATIN,
   APP_CONTACT_EMAIL,
@@ -47,6 +48,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       },
     ],
   },
+  EXAM_SLOTS_PUBLIC_DATA_PRIVACY_SECTION,
   {
     title: "3. როგორ ვიყენებთ მონაცემებს",
     blocks: [

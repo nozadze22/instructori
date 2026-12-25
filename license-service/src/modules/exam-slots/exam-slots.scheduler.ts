@@ -1,9 +1,8 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
+import { EXAM_SLOT_SYNC_INTERVAL_MS } from './exam-slots.defaults';
 import { ExamSlotsSyncService } from './exam-slots-sync.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class ExamSlotsScheduler implements OnModuleInit {
@@ -21,13 +20,13 @@ export class ExamSlotsScheduler implements OnModuleInit {
     }, 5_000);
   }
 
-  @Cron('0 0 4 * * *', { timeZone: 'Asia/Tbilisi' })
+  @Cron('0 */20 * * * *')
   async run(): Promise<void> {
     if (this.disabled()) {
       this.logger.log('Exam slot sync disabled');
       return;
     }
-    await this.start('daily');
+    await this.start('scheduled');
   }
 
   private async runStartup(): Promise<void> {
@@ -35,8 +34,8 @@ export class ExamSlotsScheduler implements OnModuleInit {
       this.logger.log('Exam slot sync disabled');
       return;
     }
-    if (await this.sync.syncedWithin(DAY_MS)) {
-      this.logger.log('Exam slot sync skipped, last sync is within 24 hours');
+    if (await this.sync.syncedWithin(EXAM_SLOT_SYNC_INTERVAL_MS)) {
+      this.logger.log('Exam slot sync skipped, last sync is within 20 minutes');
       return;
     }
     await this.start('startup');
@@ -46,7 +45,7 @@ export class ExamSlotsScheduler implements OnModuleInit {
     return this.config.get<string>('EXAM_SLOTS_SYNC_ENABLED')?.trim() === '0';
   }
 
-  private async start(reason: 'daily' | 'startup') {
+  private async start(reason: 'scheduled' | 'startup') {
     this.logger.log(`Exam slot sync started (${reason})`);
     try {
       const result = await this.sync.syncAll();
