@@ -11,6 +11,10 @@ import { useGetMe } from "@/features/auth/login/hooks/login";
 import { useChatDrawer } from "@/features/chat/components/chat-drawer-context";
 import { useChatConversations } from "@/features/chat/hooks/chat";
 import { useChatRealtimeActive } from "@/features/realtime/use-app-realtime-scope";
+import {
+  mobileChatFabBottomClass,
+  shouldShowMobileBottomNav,
+} from "@/lib/mobile-bottom-nav";
 import { cn } from "@/lib/utils";
 
 function useChatUnreadTotal(canChat: boolean) {
@@ -68,6 +72,7 @@ export function ChatFloatingButton() {
   const unread = useChatUnreadTotal(canChat);
   const { openChat } = useChatDrawer();
   const { promoBannerVisible } = usePwaInstall();
+  const showMobileTabBar = shouldShowMobileBottomNav(pathname);
 
   if (!canChat) return null;
   if (pathname === "/messages" || pathname.startsWith("/messages/")) {
@@ -93,9 +98,8 @@ export function ChatFloatingButton() {
         "fixed z-40 inline-flex size-14 cursor-pointer items-center justify-center rounded-full",
         "bg-primary text-primary-foreground shadow-[0_16px_40px_-12px_color-mix(in_oklch,var(--primary)_70%,transparent)]",
         "transition-[transform,bottom] duration-300 hover:scale-105 active:scale-95",
-        promoBannerVisible
-          ? "right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] sm:right-6 sm:bottom-6"
-          : "right-4 bottom-[max(1.25rem,env(safe-area-inset-bottom))] sm:right-6 sm:bottom-6",
+        mobileChatFabBottomClass(showMobileTabBar, promoBannerVisible),
+        "right-4 sm:right-6 sm:bottom-6",
       )}
     >
       <MessageSquare className="size-6" />

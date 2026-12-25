@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sheet,
   SheetContent,
@@ -93,8 +94,8 @@ function AdminSidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       .toUpperCase() ?? "AD";
 
   return (
-    <>
-      <div className="mb-6 px-2">
+  <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 px-2 pb-4">
         <Link
           href="/admin"
           onClick={onNavigate}
@@ -107,48 +108,50 @@ function AdminSidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         </p>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1.5">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active =
-            "exact" in item && item.exact
-              ? pathname === item.href
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+      <ScrollArea className="min-h-0 flex-1">
+        <nav className="flex flex-col gap-1.5 pr-2">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active =
+              "exact" in item && item.exact
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.98]",
-                active
-                  ? "bg-primary-container text-on-primary-container"
-                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
-              )}
-            >
-              <Icon className="size-5" />
-              {item.label}
-            </Link>
-          );
-        })}
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.98]",
+                  active
+                    ? "bg-primary-container text-on-primary-container"
+                    : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
+                )}
+              >
+                <Icon className="size-5 shrink-0" />
+                {item.label}
+              </Link>
+            );
+          })}
 
-        <Link
-          href="/marshrutebi"
-          onClick={onNavigate}
-          className={cn(
-            "mt-auto flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.98]",
-            pathname === "/marshrutebi" || pathname.startsWith("/marshrutebi/")
-              ? "bg-primary-container text-on-primary-container"
-              : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
-          )}
-        >
-          <Home className="size-5" />
-          Homepage
-        </Link>
-      </nav>
+          <Link
+            href="/marshrutebi"
+            onClick={onNavigate}
+            className={cn(
+              "mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.98]",
+              pathname === "/marshrutebi" || pathname.startsWith("/marshrutebi/")
+                ? "bg-primary-container text-on-primary-container"
+                : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
+            )}
+          >
+            <Home className="size-5 shrink-0" />
+            Homepage
+          </Link>
+        </nav>
+      </ScrollArea>
 
-      <div className="mt-2 flex items-center gap-3 border-t border-white/5 px-2 pt-4">
+      <div className="mt-2 flex shrink-0 items-center gap-3 border-t border-white/5 px-2 pt-4">
         <Avatar className="size-10">
           {profile?.avatarUrl ? (
             <AvatarImage src={profile.avatarUrl} alt={me?.fullName ?? "Admin"} />
@@ -164,7 +167,7 @@ function AdminSidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           <p className="text-[10px] text-muted-foreground">სტატუსი: ონლაინ</p>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -174,7 +177,7 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   return (
     <>
-      <aside className="fixed top-0 left-0 z-40 hidden h-screen w-64 flex-col gap-2 border-r border-white/10 bg-surface-low/80 p-4 shadow-xl backdrop-blur-xl lg:flex">
+      <aside className="fixed top-0 left-0 z-40 hidden h-dvh w-64 flex-col overflow-hidden border-r border-white/10 bg-surface-low/80 p-4 shadow-xl backdrop-blur-xl lg:flex">
         <AdminSidebarBody />
       </aside>
 
@@ -188,7 +191,7 @@ export function AdminSidebar({
             <SheetTitle>ადმინ მენიუ</SheetTitle>
             <SheetDescription>ნავიგაცია ადმინ პანელში</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full min-h-0 flex-col gap-2">
+          <div className="flex h-full min-h-0 flex-col">
             <AdminSidebarBody onNavigate={() => onMobileOpenChange(false)} />
           </div>
         </SheetContent>
