@@ -1,4 +1,5 @@
 import type { LegalSection } from "@/features/legal/types";
+import { EXAM_SLOTS_PUBLIC_DATA_TERMS_SECTION } from "@/features/legal/content/exam-slots-public-data-section";
 import {
   APP_BRAND_NAME_LATIN,
   APP_LEGAL_BUSINESS_ID,
@@ -43,7 +44,8 @@ export const TERMS_SECTIONS: LegalSection[] = [
           "მომხმარებლებს დაეხმაროს სასურველი ინსტრუქტორის მოძიებაში;",
           "ინსტრუქტორებს მისცეს შესაძლებლობა განათავსონ საკუთარი პროფილი და მომსახურების შესახებ ინფორმაცია;",
           "უზრუნველყოს ინსტრუქტორებისა და მოსწავლეების ერთმანეთთან დაკავშირება;",
-          "ინსტრუქტორებს შესთავაზოს დამატებითი ციფრული ფუნქციები და ფასიანი მომსახურების პაკეტები.",
+          "ინსტრუქტორებს შესთავაზოს დამატებითი ციფრული ფუნქციები და ფასიანი მომსახურების პაკეტები;",
+          "მოსწავლეებს მიაწოდოს სააგენტოს საჯარო მონაცემებზე დაფუძნებული ინფორმაცია გამოცდის თავისუფალი ადგილების შესახებ (იხ. შემდეგი განყოფილება).",
         ],
       },
       {
@@ -52,6 +54,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       },
     ],
   },
+  EXAM_SLOTS_PUBLIC_DATA_TERMS_SECTION,
   {
     title: "3. რეგისტრაცია და ანგარიშის გამოყენება",
     blocks: [

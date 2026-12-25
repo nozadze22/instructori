@@ -14,18 +14,12 @@ import {
   MapPin,
   RotateCcw,
   Sparkles,
+  TriangleAlert,
 } from "lucide-react";
 import { useQueryStates } from "nuqs";
 
 import { LoadingCenter } from "@/components/shared/loading";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   Empty,
   EmptyDescription,
@@ -36,6 +30,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import type { ExamSlotKind } from "@/features/exam-slots/api/exam-slots";
+import {
+  EXAM_SLOT_SYNC_INTERVAL_MINUTES,
+  OFFICIAL_AGENCY_BOOKING_URL,
+} from "@/features/exam-slots/constants";
 import {
   flattenExamSlotPages,
   useDeleteExamSlotWatch,
@@ -180,7 +178,6 @@ export function ExamSlotsPage() {
   const fetchNextSlotsPage = slots.fetchNextPage;
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const [noticeOpen, setNoticeOpen] = useState(true);
   const watches = useExamSlotWatches(Boolean(me?.userId));
   const saveWatch = useSaveExamSlotWatch();
   const deleteWatch = useDeleteExamSlotWatch();
@@ -264,47 +261,6 @@ export function ExamSlotsPage() {
 
   return (
     <main className="min-h-screen bg-surface-lowest px-4 py-8 md:px-6">
-      <Dialog open={noticeOpen} onOpenChange={setNoticeOpen}>
-        <DialogContent
-          showCloseButton={false}
-          overlayClassName="bg-slate-900/35 supports-backdrop-filter:backdrop-blur-sm"
-          className="gap-0 overflow-hidden rounded-[1.75rem] border-0 bg-card p-0 shadow-[0_24px_60px_rgba(15,23,42,0.18)] ring-1 ring-black/5 sm:max-w-lg"
-        >
-          <div className="bg-primary px-6 pt-7 pb-6 text-primary-foreground">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15">
-              <CalendarClock className="size-6" />
-            </span>
-            <DialogHeader className="mt-4 gap-2 text-left">
-              <DialogTitle className="text-[1.35rem] leading-7 font-extrabold tracking-tight text-primary-foreground">
-                {t("noticeTitle")}
-              </DialogTitle>
-              <DialogDescription className="text-sm leading-6 text-primary-foreground/85">
-                {t("noticeLead")}
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-          <div className="grid gap-3 px-6 py-5">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-surface-low px-4 py-3">
-                <p className="text-lg font-extrabold tracking-tight">{t("noticeInterval")}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{t("noticeIntervalHint")}</p>
-              </div>
-              <div className="rounded-2xl bg-surface-low px-4 py-3">
-                <p className="text-lg font-extrabold tracking-tight">{t("noticeTime")}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{t("noticeTimeHint")}</p>
-              </div>
-            </div>
-            <p className="text-sm leading-6 text-muted-foreground">{t("noticeCheck")}</p>
-            <Button
-              type="button"
-              className="mt-1 h-12 w-full cursor-pointer rounded-2xl text-sm font-semibold"
-              onClick={() => setNoticeOpen(false)}
-            >
-              {t("noticeConfirm")}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
       <div className="mx-auto flex max-w-6xl flex-col gap-6">
         <header className="rounded-3xl border border-border bg-card px-5 py-6 shadow-sm md:px-7">
           <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
@@ -323,7 +279,37 @@ export function ExamSlotsPage() {
                 })
               : t("waitingSync")}
           </p>
-          <p className="mt-2 text-xs text-muted-foreground">{t("dailyRefresh")}</p>
+          <aside
+            className="mt-4 flex gap-3 rounded-2xl border border-amber-400/40 bg-linear-to-r from-amber-500/14 via-amber-500/8 to-amber-400/5 px-4 py-4 shadow-sm md:px-5"
+            aria-label={t("dataSourceNoticeTitle")}
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/20 text-amber-700">
+              <TriangleAlert className="size-5" aria-hidden />
+            </span>
+            <div className="min-w-0 space-y-1.5">
+              <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">
+                {t("dataSourceNoticeTitle")}
+              </p>
+              <p className="text-sm leading-6 text-amber-950/88 dark:text-amber-50/90">
+                {t.rich("dataSourceNoticeBody", {
+                  minutes: EXAM_SLOT_SYNC_INTERVAL_MINUTES,
+                  agency: (chunks) => (
+                    <a
+                      href={OFFICIAL_AGENCY_BOOKING_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-amber-950 underline underline-offset-2 hover:text-amber-800 dark:text-amber-50"
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
+              </p>
+              <p className="text-sm leading-6 text-amber-900/80 dark:text-amber-100/85">
+                {t("dataSourceNoticeLive")}
+              </p>
+            </div>
+          </aside>
         </header>
 
         <section className="rounded-3xl border border-border bg-card p-4 shadow-sm md:p-5">

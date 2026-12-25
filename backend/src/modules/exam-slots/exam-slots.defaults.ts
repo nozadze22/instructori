@@ -75,16 +75,13 @@ export const PRACTICAL_EXAM_CATEGORY_CODES = PRACTICAL_EXAM_CATEGORIES.map(
   (item) => item.code,
 );
 
-export const EXAM_SLOT_SYNC_HOUR_TBILISI = 4;
+export const EXAM_SLOT_SYNC_INTERVAL_MS = 20 * 60 * 1000;
 
 export function nextExamSlotSyncAt(now = new Date()): Date {
-  const next = new Date(now);
-  // Asia/Tbilisi is UTC+4 all year, so 04:00 local is 00:00 UTC.
-  next.setUTCHours(EXAM_SLOT_SYNC_HOUR_TBILISI - 4, 0, 0, 0);
-  if (next.getTime() <= now.getTime()) {
-    next.setUTCDate(next.getUTCDate() + 1);
-  }
-  return next;
+  return new Date(
+    Math.ceil(now.getTime() / EXAM_SLOT_SYNC_INTERVAL_MS) *
+      EXAM_SLOT_SYNC_INTERVAL_MS,
+  );
 }
 
 export const OFFICIAL_PRACTICAL_BOOKING_URL =
