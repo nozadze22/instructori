@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  Ban,
   CalendarDays,
   Gift,
   Infinity,
@@ -11,6 +12,16 @@ import {
   UserRound,
 } from "lucide-react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +37,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import type { AdminInstructorEntitlement } from "@/features/admin/api/platform-services";
 import type { AdminUser } from "@/features/admin/api/users";
 import {
   useAdminPlatformServices,
@@ -148,6 +160,9 @@ function GrantPackageForm({
   const [unlimited, setUnlimited] = useState(false);
   const [durationDays, setDurationDays] = useState("30");
   const [reason, setReason] = useState("");
+  const [pendingRevoke, setPendingRevoke] =
+    useState<AdminInstructorEntitlement | null>(null);
+  const [revokeOpen, setRevokeOpen] = useState(false);
   // Snapshot once on mount (form remounts per user) — avoid Date.now() in render.
   const [nowMs] = useState(() => Date.now());
 
@@ -390,49 +405,55 @@ function GrantPackageForm({
                 return (
                   <li
                     key={row.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/70 px-4 py-3 shadow-sm"
+                    className="flex flex-wrap items-center gap-3 rounded-2xl border border-border/70 bg-card/70 px-4 py-3.5 shadow-sm"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">
-                        {row.service.name}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
+                    <div
+                      className={cn(
+                        "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                        expired
+                          ? "bg-amber-500/12 text-amber-700 dark:text-amber-300"
+                          : "bg-primary/12 text-primary",
+                      )}
+                    >
+                      <Package className="size-4.5" aria-hidden />
+                    </div>
+                    <div className="min-w-0 flex-1 basis-40">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold">
+                          {row.service.name}
+                        </p>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "rounded-lg px-2 py-0.5 text-[10px] font-bold",
+                            expired
+                              ? "border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+                              : "border-emerald-500/35 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200",
+                          )}
+                        >
+                          {expired ? "ვადაგასული" : "აქტიური"}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
                         {formatDate(row.startsAt)} → {formatDate(row.expiresAt)}
                         {row.isFree ? " · უფასო" : ""}
                         {row.source === "PAYMENT" ? " · გადახდა" : ""}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className={cn(
-                          "rounded-lg px-2 py-0.5 text-[10px] font-bold",
-                          expired
-                            ? "border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-200"
-                            : "border-emerald-500/35 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200",
-                        )}
-                      >
-                        {expired ? "ვადაგასული" : "აქტიური"}
-                      </Badge>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-8 rounded-xl text-xs"
-                        disabled={revoke.isPending}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              "გაუქმდეს ამ პაკეტის წვდომა ინსტრუქტორისთვის?",
-                            )
-                          ) {
-                            void revoke.mutateAsync(row.id);
-                          }
-                        }}
-                      >
-                        გაუქმება
-                      </Button>
-                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="ml-auto h-9 shrink-0 rounded-xl border-destructive/25 text-xs text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                      disabled={revoke.isPending}
+                      onClick={() => {
+                        setPendingRevoke(row);
+                        setRevokeOpen(true);
+                      }}
+                    >
+                      <Ban className="size-3.5" aria-hidden />
+                      გაუქმება
+                    </Button>
                   </li>
                 );
               })}
@@ -485,6 +506,119 @@ function GrantPackageForm({
           </Button>
         </div>
       </DialogFooter>
+
+      <RevokeEntitlementDialog
+        open={revokeOpen}
+        onOpenChange={(next) => {
+          if (!revoke.isPending) setRevokeOpen(next);
+        }}
+        entitlement={pendingRevoke}
+        user={user}
+        isPending={revoke.isPending}
+        onConfirm={() => {
+          if (!pendingRevoke || revoke.isPending) return;
+          revoke.mutate(pendingRevoke.id, {
+            onSuccess: () => setRevokeOpen(false),
+          });
+        }}
+      />
     </>
+  );
+}
+
+function RevokeEntitlementDialog({
+  open,
+  onOpenChange,
+  entitlement,
+  user,
+  isPending,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  entitlement: AdminInstructorEntitlement | null;
+  user: AdminUser;
+  isPending: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent
+        forceBackdrop
+        className="!max-w-none flex max-h-[calc(100dvh-1.5rem)] w-[min(26rem,calc(100vw-1.5rem))] flex-col gap-0 overflow-x-hidden overflow-y-auto *:shrink-0 rounded-2xl border border-white/15 bg-surface-low p-0 shadow-2xl ring-1 ring-white/10 sm:!max-w-none"
+      >
+        <div className="border-b border-border/60 bg-linear-to-b from-destructive/10 to-transparent px-6 pt-8 pb-6 text-center">
+          <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl border border-destructive/25 bg-destructive/10 text-destructive">
+            <Ban className="size-6" aria-hidden />
+          </div>
+          <AlertDialogHeader className="place-items-center gap-2 text-center sm:group-data-[size=default]/alert-dialog-content:place-items-center sm:group-data-[size=default]/alert-dialog-content:text-center">
+            <AlertDialogTitle className="text-xl font-semibold tracking-tight">
+              წვდომის გაუქმება
+            </AlertDialogTitle>
+            <AlertDialogDescription className="max-w-xs text-sm leading-relaxed text-pretty">
+              ნამდვილად გინდა ამ პაკეტის წვდომის გაუქმება ინსტრუქტორისთვის?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+        </div>
+
+        <div className="space-y-4 px-6 py-5">
+          {entitlement ? (
+            <div className="space-y-3 rounded-2xl border border-border/70 bg-card/70 p-4 text-left">
+              <div className="space-y-1">
+                <p className="text-[11px] font-semibold tracking-wide text-muted-foreground">
+                  პაკეტი
+                </p>
+                <p className="text-base leading-snug font-semibold tracking-tight wrap-break-word">
+                  {entitlement.service.name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {formatDate(entitlement.startsAt)} →{" "}
+                  {formatDate(entitlement.expiresAt)}
+                  {entitlement.isFree ? " · უფასო" : ""}
+                  {entitlement.source === "PAYMENT" ? " · გადახდა" : ""}
+                </p>
+              </div>
+              <div className="space-y-0.5 border-t border-border/60 pt-3">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {user.fullName}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          <p className="text-center text-sm leading-relaxed text-muted-foreground">
+            დადასტურების შემდეგ წვდომა მაშინვე მოიხსნება.
+          </p>
+        </div>
+
+        <AlertDialogFooter className="mx-0 mb-0 grid shrink-0 grid-cols-1 gap-2 rounded-none rounded-b-2xl border-t border-border/60 bg-background/50 px-6 py-4 sm:grid-cols-2">
+          <AlertDialogCancel
+            disabled={isPending}
+            className="h-11 w-full rounded-xl"
+          >
+            უკან
+          </AlertDialogCancel>
+          <AlertDialogAction
+            type="button"
+            variant="destructive"
+            className="h-11 w-full rounded-xl shadow-md shadow-destructive/20"
+            disabled={isPending || !entitlement}
+            onClick={onConfirm}
+          >
+            {isPending ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                უქმდება…
+              </>
+            ) : (
+              "დიახ, გაუქმება"
+            )}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
