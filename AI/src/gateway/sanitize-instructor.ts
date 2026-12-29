@@ -1,7 +1,6 @@
 export type PublicInstructorCard = {
   id: string;
   fullName: string;
-  avatarUrl: string | null;
   city: string | null;
   instructorCategories: string[];
   bio: string | null;
@@ -52,7 +51,6 @@ export function toPublicInstructorCard(
   return {
     id: asString(raw.id) ?? "",
     fullName: asString(raw.fullName) ?? "ინსტრუქტორი",
-    avatarUrl: asString(raw.avatarUrl),
     city: asString(raw.city),
     instructorCategories: asStringArray(raw.instructorCategories),
     bio: bio && bio.length > 180 ? `${bio.slice(0, 177)}…` : bio,

@@ -53,12 +53,19 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (
-    (pathname === "/asistenti" || pathname.startsWith("/asistenti/")) &&
-    !isAuthenticated
-  ) {
+  const isAssistantPath =
+    pathname === "/asistenti" ||
+    pathname.startsWith("/asistenti/") ||
+    pathname === "/ai" ||
+    pathname.startsWith("/ai/");
+
+  if (isAssistantPath && !isAuthenticated) {
     const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("next", pathname);
+    const nextPath =
+      pathname === "/ai" || pathname.startsWith("/ai/")
+        ? `/asistenti${pathname.slice(3)}`
+        : pathname;
+    loginUrl.searchParams.set("next", nextPath);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -103,5 +110,9 @@ export const config = {
     "/my-practices/:path*",
     "/admin",
     "/admin/:path*",
+    "/asistenti",
+    "/asistenti/:path*",
+    "/ai",
+    "/ai/:path*",
   ],
 };

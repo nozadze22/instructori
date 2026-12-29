@@ -1,7 +1,6 @@
 export type AssistantInstructorCard = {
   id: string;
   fullName: string;
-  avatarUrl: string | null;
   city: string | null;
   instructorCategories: string[];
   bio: string | null;
@@ -10,22 +9,14 @@ export type AssistantInstructorCard = {
   rating: { average: number; count: number } | null;
 };
 
+import { getAssistantToolPartId } from "@/features/ai-assistant/lib/assistant-tool-labels";
+
 type ToolLikePart = {
   type: string;
   toolName?: string;
   state?: string;
   output?: unknown;
 };
-
-function toolId(part: ToolLikePart): string | null {
-  if (part.type === "dynamic-tool" && part.toolName) {
-    return part.toolName;
-  }
-  if (part.type.startsWith("tool-")) {
-    return part.type.slice("tool-".length);
-  }
-  return null;
-}
 
 function asCard(value: unknown): AssistantInstructorCard | null {
   if (!value || typeof value !== "object") {
@@ -45,7 +36,6 @@ function asCard(value: unknown): AssistantInstructorCard | null {
       typeof raw.fullName === "string" && raw.fullName.trim()
         ? raw.fullName
         : "ინსტრუქტორი",
-    avatarUrl: typeof raw.avatarUrl === "string" ? raw.avatarUrl : null,
     city: typeof raw.city === "string" ? raw.city : null,
     instructorCategories: Array.isArray(raw.instructorCategories)
       ? raw.instructorCategories.filter(
@@ -100,7 +90,7 @@ export function instructorCardsFromToolPart(
   if (part.state && part.state !== "output-available") {
     return [];
   }
-  const id = toolId(part);
+  const id = getAssistantToolPartId(part);
   if (id !== "instructor.search" && id !== "instructor.get") {
     return [];
   }
@@ -124,7 +114,7 @@ export function instructorCardsFromToolPart(
 }
 
 export function isInstructorLookupPart(part: ToolLikePart): boolean {
-  const id = toolId(part);
+  const id = getAssistantToolPartId(part);
   return id === "instructor.search" || id === "instructor.get";
 }
 

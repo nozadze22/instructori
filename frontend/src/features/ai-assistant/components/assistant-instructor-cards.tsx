@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Star, UserRound } from "lucide-react";
 
@@ -35,8 +33,6 @@ function AssistantInstructorCardView({
 }: {
   instructor: AssistantInstructorCard;
 }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const hasPhoto = Boolean(instructor.avatarUrl) && !imageFailed;
   const initials = userInitials({ fullName: instructor.fullName });
   const rating = instructor.rating?.average;
 
@@ -49,21 +45,8 @@ function AssistantInstructorCardView({
         "ring-1 ring-border/50 transition-colors hover:border-primary/30 hover:bg-surface-high/60",
       )}
     >
-      <div className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-surface-high ring-1 ring-border/60">
-        {hasPhoto ? (
-          <Image
-            src={instructor.avatarUrl!}
-            alt=""
-            width={56}
-            height={56}
-            className="size-14 object-cover"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center bg-primary/10 text-sm font-semibold text-primary">
-            {initials || <UserRound className="size-5" />}
-          </div>
-        )}
+      <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary/10 text-sm font-semibold text-primary ring-1 ring-border/60">
+        {initials || <UserRound className="size-5" />}
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">
         <p className="truncate text-sm font-semibold text-foreground">

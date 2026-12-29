@@ -8,6 +8,18 @@ import type { EmbeddingService } from "../embedding/embedding-service.js";
 import { PgVectorStore } from "../search/vector-store.js";
 import type { RagConfig } from "../config.js";
 
+/** DB documents use `ka-GE`; models often send `ka` or `ka-ge`. */
+function normalizeKnowledgeLocale(locale: string | undefined): string | undefined {
+  if (!locale?.trim()) {
+    return undefined;
+  }
+  const normalized = locale.trim().toLowerCase();
+  if (normalized === "ka" || normalized.startsWith("ka-")) {
+    return "ka-GE";
+  }
+  return locale.trim();
+}
+
 function buildSources(
   hits: KnowledgeSearchResult["hits"],
 ): KnowledgeSearchResult["sources"] {
@@ -46,13 +58,25 @@ export class RetrievalService implements KnowledgeRetrievalService {
     const queryVector = await this.embeddings.embedQuery(query);
     const limit = input.topK ?? this.config.defaultTopK;
 
-    const rows = await this.vectors.similaritySearch(queryVector, {
+    const locale = normalizeKnowledgeLocale(input.locale);
+
+    let rows = await this.vectors.similaritySearch(queryVector, {
       limit,
       category: input.category,
-      locale: input.locale,
+      locale,
       documentSlug: input.documentSlug,
       minSimilarity: this.config.minSimilarity,
     });
+
+    if (rows.length === 0 && input.category) {
+      rows = await this.vectors.similaritySearch(queryVector, {
+        limit,
+        category: undefined,
+        locale,
+        documentSlug: input.documentSlug,
+        minSimilarity: this.config.minSimilarity,
+      });
+    }
 
     const hits = rows.map((row) => ({
       chunkId: row.chunkId,

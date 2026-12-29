@@ -8,7 +8,7 @@ import {
   getToolPartState,
   useAgentChat,
 } from "@cloudflare/ai-chat/react";
-import { isToolUIPart } from "ai";
+import { isToolUIPart, type UIMessage } from "ai";
 import {
   Bot,
   Loader2,
@@ -45,6 +45,15 @@ import {
   isInstructorLookupPart,
 } from "@/features/ai-assistant/lib/instructor-tool-results";
 import { AssistantInstructorCards } from "@/features/ai-assistant/components/assistant-instructor-cards";
+import {
+  activeAssistantToolParts,
+  AssistantChatStatusRow,
+} from "@/features/ai-assistant/components/assistant-chat-status";
+import { useStreamReveal } from "@/features/ai-assistant/hooks/use-stream-reveal";
+import {
+  assistantToolRunningLabel,
+  getAssistantToolPartId,
+} from "@/features/ai-assistant/lib/assistant-tool-labels";
 
 type WsCredentials = {
   accessToken: string;
@@ -131,6 +140,7 @@ function AiAssistantChatLive({
     agent,
     credentials: "include",
     headers: prepareHeaders(),
+    throttle: 16,
     getInitialMessages: null,
     prepareSendMessagesRequest: () => ({
       headers: prepareHeaders(),
@@ -145,10 +155,9 @@ function AiAssistantChatLive({
   const [draft, setDraft] = useState("");
   const [socketReady, setSocketReady] = useState(false);
   const busy = status === "submitted" || status === "streaming";
-  const waitingForReply =
+  const showFooterThinking =
     busy &&
-    (messages.length === 0 ||
-      messages[messages.length - 1]?.role === "user");
+    (messages.length === 0 || messages[messages.length - 1]?.role === "user");
 
   useEffect(() => {
     let cancelled = false;
@@ -167,9 +176,30 @@ function AiAssistantChatLive({
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const scrollTailKey = useMemo(() => {
+    if (messages.length === 0) return "0";
+    const last = messages[messages.length - 1]!;
+    const rawLen = messageText(last).length;
+    const streamLen =
+      last.role === "assistant" && status === "streaming"
+        ? sanitizeAssistantText(messageText(last), { streaming: true }).length
+        : rawLen;
+    return `${messages.length}:${last.id}:${rawLen}:${streamLen}:${status}`;
+  }, [messages, status]);
+
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages.length, waitingForReply]);
+    bottomRef.current?.scrollIntoView({
+      behavior: status === "streaming" || status === "submitted" ? "auto" : "smooth",
+      block: "end",
+    });
+  }, [scrollTailKey, showFooterThinking, status]);
+
+  const scrollChatToBottom = useCallback(() => {
+    bottomRef.current?.scrollIntoView({
+      behavior: status === "streaming" || status === "submitted" ? "auto" : "smooth",
+      block: "end",
+    });
+  }, [status]);
 
   const submitText = (text: string) => {
     const trimmed = text.trim();
@@ -230,7 +260,7 @@ function AiAssistantChatLive({
           </span>
         </header>
 
-        <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-4 sm:px-5">
+        <div className="assistant-chat-scroll min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 [scrollbar-gutter:stable]">
           <div
             className={cn(
               "mx-auto flex min-h-full w-full min-w-0 max-w-2xl flex-col",
@@ -244,84 +274,20 @@ function AiAssistantChatLive({
               />
             ) : null}
 
-            {messages.map((message, index) => {
-              const isUser = message.role === "user";
-              const prev = messages[index - 1];
-              const next = messages[index + 1];
-              const prevSame = prev?.role === message.role;
-              const nextSame = next?.role === message.role;
-              const rawText = messageText(message);
-              const text = isUser ? rawText : sanitizeAssistantText(rawText);
-              const toolParts = message.parts.filter(isToolUIPart);
-              const instructors = toolParts.flatMap((part) =>
-                instructorCardsFromToolPart({
-                  ...part,
-                  output: getToolOutput(part) ?? part.output,
-                }),
-              );
-              const lookupPending = toolParts.some(
-                (part) =>
-                  isInstructorLookupPart(part) &&
-                  part.state !== "output-available" &&
-                  part.state !== "output-error",
-              );
-              const lookupFailed = toolParts.some(instructorLookupFailed);
+            {messages.map((message, index) => (
+              <ChatMessageRow
+                key={message.id}
+                message={message}
+                index={index}
+                messages={messages}
+                status={status}
+                busy={busy}
+                addToolApprovalResponse={addToolApprovalResponse}
+                onStreamTick={scrollChatToBottom}
+              />
+            ))}
 
-              return (
-                <div key={message.id} className="w-full min-w-0 max-w-full">
-                  {text ? (
-                    <MessageBubble
-                      isUser={isUser}
-                      prevSame={prevSame}
-                      nextSame={nextSame}
-                    >
-                      <AssistantMessageBody text={text} isUser={isUser} />
-                    </MessageBubble>
-                  ) : null}
-                  {lookupPending ? (
-                    <p className="text-muted-foreground mt-2 pl-0 text-xs sm:pl-9">
-                      ვეძებ ინსტრუქტორებს…
-                    </p>
-                  ) : null}
-                  {lookupFailed ? (
-                    <p className="text-muted-foreground mt-2 pl-0 text-xs sm:pl-9">
-                      ინსტრუქტორების სია ახლა ვერ ჩაიტვირთა. სცადე ხელახლა.
-                    </p>
-                  ) : null}
-                  <AssistantInstructorCards instructors={instructors} />
-                  {toolParts
-                    .filter((part) => {
-                      if (isInstructorLookupPart(part)) {
-                        return false;
-                      }
-                      const state = getToolPartState(part);
-                      return (
-                        state === "waiting-approval" ||
-                        state === "error" ||
-                        Boolean(getToolApproval(part))
-                      );
-                    })
-                    .map((part, partIndex) => (
-                      <ToolPartCard
-                        key={`${message.id}-tool-${partIndex}`}
-                        part={part}
-                        onApprove={(id) =>
-                          addToolApprovalResponse({ id, approved: true })
-                        }
-                        onDeny={(id) =>
-                          addToolApprovalResponse({
-                            id,
-                            approved: false,
-                            reason: "user_denied",
-                          })
-                        }
-                      />
-                    ))}
-                </div>
-              );
-            })}
-
-            {waitingForReply ? <ThinkingRow /> : null}
+            {showFooterThinking ? <AssistantChatStatusRow /> : null}
             <div ref={bottomRef} className="h-1" aria-hidden />
           </div>
         </div>
@@ -434,12 +400,152 @@ function ChatEmptyState({
   );
 }
 
+function ChatMessageRow({
+  message,
+  index,
+  messages,
+  status,
+  busy,
+  addToolApprovalResponse,
+  onStreamTick,
+}: {
+  message: UIMessage;
+  index: number;
+  messages: UIMessage[];
+  status: string;
+  busy: boolean;
+  addToolApprovalResponse: (args: {
+    id: string;
+    approved: boolean;
+    reason?: string;
+  }) => void;
+  onStreamTick: () => void;
+}) {
+  const isUser = message.role === "user";
+  const prev = messages[index - 1];
+  const next = messages[index + 1];
+  const prevSame = prev?.role === message.role;
+  const nextSame = next?.role === message.role;
+  const isLast = index === messages.length - 1;
+  const isStreaming =
+    !isUser &&
+    isLast &&
+    (status === "streaming" || status === "submitted");
+  const rawText = messageText(message);
+  const sanitized = useMemo(
+    () =>
+      isUser
+        ? rawText
+        : sanitizeAssistantText(rawText, { streaming: isStreaming }),
+    [isUser, rawText, isStreaming],
+  );
+  const displayText = useStreamReveal(sanitized, isStreaming, message.id);
+  const toolParts = message.parts.filter(isToolUIPart);
+  const hasVisibleText = Boolean(displayText.trim());
+  const showBubble = hasVisibleText;
+  const inlineStatus =
+    !isUser && isLast && busy && !hasVisibleText;
+
+  useEffect(() => {
+    if (isStreaming && hasVisibleText) {
+      onStreamTick();
+    }
+  }, [displayText.length, hasVisibleText, isStreaming, onStreamTick]);
+  const instructors = toolParts.flatMap((part) =>
+    instructorCardsFromToolPart({
+      ...part,
+      output: getToolOutput(part) ?? part.output,
+    }),
+  );
+  const lookupFailed = toolParts.some(instructorLookupFailed);
+
+  const statusPreparingText =
+    inlineStatus && activeAssistantToolParts(message.parts).length === 0;
+
+  return (
+    <div className="w-full min-w-0 max-w-full">
+      {inlineStatus ? (
+        <div
+          className={cn(
+            "flex w-full min-w-0 items-start gap-1.5 sm:gap-2",
+            prevSame ? "mt-1" : "mt-3",
+          )}
+        >
+          <div className="hidden w-7 shrink-0 sm:block">
+            <Avatar className="size-7">
+              <AvatarFallback className="bg-surface-container-high text-primary">
+                <Bot className="size-3.5" />
+              </AvatarFallback>
+            </Avatar>
+          </div>
+          <AssistantChatStatusRow
+            parts={message.parts}
+            preparingText={statusPreparingText}
+            alignWithAvatar
+            className="min-w-0 flex-1"
+          />
+        </div>
+      ) : null}
+      {showBubble ? (
+        <MessageBubble
+          isUser={isUser}
+          prevSame={prevSame}
+          nextSame={nextSame}
+          isStreaming={isStreaming && hasVisibleText}
+        >
+          <AssistantMessageBody
+            text={displayText}
+            isUser={isUser}
+            showCursor={isStreaming && hasVisibleText}
+          />
+        </MessageBubble>
+      ) : null}
+      {lookupFailed ? (
+        <p className="text-muted-foreground mt-2 pl-0 text-xs sm:pl-9">
+          ინსტრუქტორების სია ახლა ვერ ჩაიტვირთა. სცადე ხელახლა.
+        </p>
+      ) : null}
+      <AssistantInstructorCards instructors={instructors} />
+      {toolParts
+        .filter((part) => {
+          if (isInstructorLookupPart(part)) {
+            return false;
+          }
+          const state = getToolPartState(part);
+          return (
+            state === "waiting-approval" ||
+            state === "error" ||
+            Boolean(getToolApproval(part))
+          );
+        })
+        .map((part, partIndex) => (
+          <ToolPartCard
+            key={`${message.id}-tool-${partIndex}`}
+            part={part}
+            onApprove={(id) =>
+              addToolApprovalResponse({ id, approved: true })
+            }
+            onDeny={(id) =>
+              addToolApprovalResponse({
+                id,
+                approved: false,
+                reason: "user_denied",
+              })
+            }
+          />
+        ))}
+    </div>
+  );
+}
+
 function AssistantMessageBody({
   text,
   isUser,
+  showCursor = false,
 }: {
   text: string;
   isUser: boolean;
+  showCursor?: boolean;
 }) {
   if (isUser) {
     return <p className="whitespace-pre-wrap break-words">{text}</p>;
@@ -455,20 +561,38 @@ function AssistantMessageBody({
         }
         const bullet = trimmed.match(/^([•\-*]|\d+[.)])\s+(.*)$/);
         if (bullet) {
+          const isLastLine = index === blocks.length - 1;
           return (
             <p key={index} className="flex min-w-0 gap-2">
               <span className="mt-0.5 shrink-0 text-primary">•</span>
-              <span className="min-w-0 break-words">{bullet[2]}</span>
+              <span className="min-w-0 break-words">
+                {bullet[2]}
+                {showCursor && isLastLine ? <StreamCursor /> : null}
+              </span>
             </p>
           );
         }
+        const isLastLine = index === blocks.length - 1;
         return (
           <p key={index} className="whitespace-pre-wrap break-words">
             {trimmed}
+            {showCursor && isLastLine ? <StreamCursor /> : null}
           </p>
         );
       })}
+      {showCursor && blocks.every((line) => !line.trim()) ? (
+        <StreamCursor />
+      ) : null}
     </div>
+  );
+}
+
+function StreamCursor() {
+  return (
+    <span
+      className="bg-primary ml-0.5 inline-block h-[1em] w-0.5 shrink-0 animate-[stream-cursor_1s_ease-in-out_infinite] align-text-bottom opacity-90"
+      aria-hidden
+    />
   );
 }
 
@@ -477,11 +601,13 @@ function MessageBubble({
   isUser,
   prevSame,
   nextSame,
+  isStreaming = false,
 }: {
   children: React.ReactNode;
   isUser: boolean;
   prevSame: boolean;
   nextSame: boolean;
+  isStreaming?: boolean;
 }) {
   return (
     <div
@@ -522,6 +648,8 @@ function MessageBubble({
                 )
               : cn(
                   "bg-surface-container-high text-foreground ring-1 ring-border/80",
+                  isStreaming &&
+                    "ring-primary/25 shadow-[0_0_0_1px_color-mix(in_oklch,var(--primary)_12%,transparent)]",
                   prevSame && nextSame
                     ? "rounded-2xl"
                     : prevSame
@@ -532,21 +660,6 @@ function MessageBubble({
         >
           {children}
         </div>
-      </div>
-    </div>
-  );
-}
-
-function ThinkingRow() {
-  return (
-    <div className="mt-3 flex w-full justify-start">
-      <div className="flex items-center gap-2 rounded-2xl bg-surface-container-high px-3.5 py-2.5 text-[13px] text-muted-foreground ring-1 ring-border/80">
-        <span className="flex gap-1" aria-hidden>
-          <span className="size-1.5 animate-bounce rounded-full bg-primary/80 [animation-delay:0ms]" />
-          <span className="size-1.5 animate-bounce rounded-full bg-primary/80 [animation-delay:150ms]" />
-          <span className="size-1.5 animate-bounce rounded-full bg-primary/80 [animation-delay:300ms]" />
-        </span>
-        ასისტენტი ფიქრობს…
       </div>
     </div>
   );
@@ -563,20 +676,16 @@ function ToolPartCard({
 }) {
   const state = getToolPartState(part);
   const approval = getToolApproval(part);
+  const toolId = getAssistantToolPartId(part);
+  const toolLabel = toolId ? assistantToolRunningLabel(toolId) : "მოქმედება";
   return (
     <div className="mt-2 flex w-full justify-start pl-0 sm:pl-9">
       <div className="max-w-[85%] rounded-xl border border-border/60 bg-surface-container-low px-3 py-2 text-xs text-muted-foreground">
         <span className="text-foreground font-medium">
           {approval && state === "waiting-approval"
-            ? "საჭიროა დადასტურება"
-            : "მოქმედება"}
+            ? `საჭიროა დადასტურება · ${toolLabel}`
+            : toolLabel}
         </span>
-        {!(approval && state === "waiting-approval") ? (
-          <>
-            <span className="mx-1">·</span>
-            <span>{state}</span>
-          </>
-        ) : null}
         {approval && state === "waiting-approval" ? (
           <div className="mt-2 flex gap-2">
             <Button size="sm" type="button" onClick={() => onApprove(approval.id)}>

@@ -23,7 +23,6 @@ describe("sanitize instructor cards", () => {
     expect(card).toEqual({
       id: "4fca53bd-a925-4652-bc0d-903e38b8bef7",
       fullName: "George Nozadze",
-      avatarUrl: "https://example.com/a.jpg",
       city: "რუსთავი",
       instructorCategories: ["B", "C"],
       bio: null,
@@ -33,6 +32,7 @@ describe("sanitize instructor cards", () => {
     });
     expect(JSON.stringify(card)).not.toContain("hidden@example.com");
     expect(JSON.stringify(card)).not.toContain("+995");
+    expect(JSON.stringify(card)).not.toContain("example.com");
   });
 
   it("drops items without ids", () => {

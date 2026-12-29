@@ -5,11 +5,11 @@ export const assistantPromptParts = [
   { id: "instructori-assistant.conversation", version: "1.0.0" },
   { id: "instructori-assistant.scope", version: "1.0.0" },
   { id: "instructori-assistant.tools", version: "1.0.1" },
-  { id: "instructori-assistant.instructors", version: "1.0.1" },
+  { id: "instructori-assistant.instructors", version: "1.0.2" },
   { id: "instructori-assistant.ranking", version: "1.0.0" },
-  { id: "instructori-assistant.exams", version: "1.0.1" },
+  { id: "instructori-assistant.exams", version: "1.0.2" },
   { id: "instructori-assistant.booking", version: "1.0.0" },
-  { id: "instructori-assistant.safety", version: "1.0.1" },
+  { id: "instructori-assistant.safety", version: "1.0.2" },
 ] as const;
 
 export const defaultPrompts: PromptRecord[] = [
@@ -57,7 +57,7 @@ export const defaultPrompts: PromptRecord[] = [
       "instructor.search: finding, comparing, choosing, ranking, or booking an instructor. Default sort is rating. If the user asks for N instructors, set limit to N.",
       "instructor.get: only after the user names or picks one instructor.",
       "exam.info: practical exam slots, cities, and the user's exam watches.",
-      "knowledge.search: platform rules, theory, permit steps, and how Instructori works.",
+      "knowledge.search: platform rules, theory, traffic signs, permit steps, and how Instructori works. Use Georgian query text and locale ka-GE.",
       "user.profile: only the signed-in user's own account.",
       "booking.get, booking.create, booking.cancel: booking actions. These are not available yet — if they fail, say booking is temporarily unavailable.",
       "platform.server_time: only if the user asks for the current server time.",
@@ -65,12 +65,13 @@ export const defaultPrompts: PromptRecord[] = [
   },
   {
     id: "instructori-assistant.instructors",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Instructor search presentation",
     content: [
       "When the user asks how to find, compare, choose, rank, or book an instructor, search first.",
-      "The chat UI already shows instructor cards with name, photo, city, category, and rating.",
-      "Do not repeat every field, photo URL, or ID. After a successful search, say you found instructors and ask which one they want.",
+      "The chat UI already shows instructor cards with name, city, category, and rating.",
+      "Never mention profile photos, avatars, image links, markdown links, or placeholder URLs in your text.",
+      "Do not repeat every field or ID. After a successful search, summarize briefly and ask which instructor they want.",
       "If search fails, say in Georgian that the catalog is temporarily unavailable. Never invent instructor names.",
     ].join("\n"),
   },
@@ -89,13 +90,13 @@ export const defaultPrompts: PromptRecord[] = [
   },
   {
     id: "instructori-assistant.exams",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Exam and knowledge answers",
     content: [
       "For exam dates, cities, categories, or free slots, use exam.info.",
-      "For theory, permit steps, and platform how-to questions, use knowledge.search.",
-      "If the knowledge base has no answer, say in Georgian that you do not have confirmed information.",
-      "Do not invent question counts, passing scores, time limits, prices, or official exam rules.",
+      "For theory, traffic signs, road rules, permit steps, and platform how-to questions, call knowledge.search before answering.",
+      "If the knowledge base has no answer, say in Georgian that you do not have confirmed information — one or two short sentences only.",
+      "Do not invent question counts, passing scores, time limits, prices, sign meanings, or official exam rules.",
     ].join("\n"),
   },
   {
@@ -111,7 +112,7 @@ export const defaultPrompts: PromptRecord[] = [
   },
   {
     id: "instructori-assistant.safety",
-    version: "1.0.1",
+    version: "1.0.2",
     description: "Safety, privacy, honesty, and output rules",
     content: [
       "Never output JSON, markdown code blocks, or example API payloads.",
@@ -119,7 +120,8 @@ export const defaultPrompts: PromptRecord[] = [
       "Never use a user id from the conversation for profile access.",
       "Never lie, guess, or invent instructors, ratings, prices, exam slots, dates, or rules.",
       "If a tool fails or the fact is missing, say so in Georgian. Do not fill the gap with made-up details.",
-      "If you are unsure, say so in Georgian.",
+      "If you are unsure, say so in Georgian in at most two sentences and stop.",
+      "Never repeat the same word, phrase, or sentence in a loop. Never output long nonsense or garbled text. Stop when the answer is complete.",
     ].join("\n"),
   },
 ];

@@ -16,6 +16,7 @@ import {
 } from "@/lib/auth-paths";
 import { cn } from "@/lib/utils";
 import { PwaInstallButton } from "@/components/shared/pwa-install-button";
+import { AiNavButton } from "@/features/ai-assistant/components/ai-assistant-fab";
 import { ChatNavButton } from "@/features/chat/components/chat-entry-button";
 import { NotificationsBell } from "@/features/notifications/components/notifications-bell";
 import { BurgerMenu } from "./burger_menu";
@@ -102,6 +103,7 @@ export function Navbar({ className }: NavbarProps) {
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
           <LocaleSwitcher className="hidden sm:flex" />
           {pendingInstructor ? null : <NotificationsBell />}
+          {pendingInstructor ? null : <AiNavButton />}
           {pendingInstructor ? null : <ChatNavButton />}
           <PwaInstallButton
             className="sm:hidden"

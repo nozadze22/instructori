@@ -22,6 +22,8 @@ export type WorkerEnv = Env & {
   OPENAI_CHAT_MODEL?: string;
   GROQ_API_KEY?: string;
   GROQ_CHAT_MODEL?: string;
+  /** Optional cap for assistant reply length (default 1024). */
+  AI_CHAT_MAX_OUTPUT_TOKENS?: string;
 };
 
 /** Resolve Postgres URL: Hyperdrive in production, direct URL for local CLI/tests. */

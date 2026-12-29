@@ -12,6 +12,7 @@ const APP_USER_PUBLIC_PATHS = [
   /^\/instructors(\/.*)?$/,
   /^\/messages(\/.*)?$/,
   /^\/asistenti(\/.*)?$/,
+  /^\/ai(\/.*)?$/,
   /^\/login$/,
   /^\/forgot-password$/,
   /^\/reset-password$/,

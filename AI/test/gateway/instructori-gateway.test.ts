@@ -134,9 +134,9 @@ describe("InstructoriGatewayImpl", () => {
     expect(result.items[0]).toMatchObject({
       id: "i1",
       fullName: "Nino",
-      avatarUrl: "https://example.com/nino.jpg",
       city: "თბილისი",
     });
+    expect(JSON.stringify(result.items[0])).not.toContain("example.com");
     expect(JSON.stringify(result)).not.toContain("nino@example.com");
     expect(JSON.stringify(result)).not.toContain("555");
   });

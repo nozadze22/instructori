@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bot } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { usePwaInstall } from "@/components/shared/pwa-install-provider";
 import { useGetMe } from "@/features/auth/login/hooks/login";
 import { useCanChat } from "@/features/chat/components/chat-entry-button";
@@ -13,7 +14,7 @@ import {
 } from "@/lib/mobile-bottom-nav";
 import { cn } from "@/lib/utils";
 
-function useCanOpenAiAssistant() {
+export function useCanOpenAiAssistant() {
   const { data: me } = useGetMe();
   return (
     Boolean(me) &&
@@ -21,6 +22,48 @@ function useCanOpenAiAssistant() {
     (me?.role === "USER" ||
       me?.role === "INSTRUCTOR" ||
       me?.role === "ADMIN")
+  );
+}
+
+function isAssistantPath(pathname: string) {
+  return (
+    pathname === "/asistenti" ||
+    pathname.startsWith("/asistenti/") ||
+    pathname === "/ai" ||
+    pathname.startsWith("/ai/")
+  );
+}
+
+function isAuthMarketingPath(pathname: string) {
+  return (
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/forgot-password") ||
+    pathname.startsWith("/reset-password") ||
+    pathname.startsWith("/register") ||
+    pathname.startsWith("/verify-email")
+  );
+}
+
+/** Compact icon for navbar / header bars. */
+export function AiNavButton({ className }: { className?: string }) {
+  const pathname = usePathname();
+  const canOpen = useCanOpenAiAssistant();
+
+  if (!canOpen) return null;
+  if (isAssistantPath(pathname) || isAuthMarketingPath(pathname)) return null;
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      className={className}
+      aria-label="AI ასისტენტი"
+      render={<Link href="/asistenti" />}
+    >
+      <Bot className="size-4" />
+    </Button>
   );
 }
 
@@ -33,19 +76,7 @@ export function AiAssistantFloatingButton() {
   const showMobileTabBar = shouldShowMobileBottomNav(pathname);
 
   if (!canOpen) return null;
-  if (pathname === "/asistenti" || pathname.startsWith("/asistenti/")) {
-    return null;
-  }
-  if (
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/forgot-password") ||
-    pathname.startsWith("/reset-password") ||
-    pathname.startsWith("/register") ||
-    pathname.startsWith("/verify-email")
-  ) {
-    return null;
-  }
+  if (isAssistantPath(pathname) || isAuthMarketingPath(pathname)) return null;
 
   return (
     <Link
@@ -57,7 +88,9 @@ export function AiAssistantFloatingButton() {
         "transition-[transform,bottom] duration-300 hover:scale-105 active:scale-95",
         mobileChatFabBottomClass(showMobileTabBar, promoBannerVisible),
         "sm:bottom-6",
-        canChat ? "right-[4.75rem] sm:right-[5.75rem]" : "right-4 sm:right-6",
+        canChat
+          ? "max-sm:bottom-[calc(8.5rem+env(safe-area-inset-bottom))] max-sm:right-4 sm:right-[6.25rem]"
+          : "right-4 sm:right-6",
       )}
     >
       <Bot className="size-7" strokeWidth={2} />

@@ -27,6 +27,7 @@ import {
   createLanguageModelProvider,
   resolveChatModelId,
 } from "../llm/llm-provider.js";
+import { resolveChatGenerationSettings } from "./chat-generation-settings.js";
 
 export type PlatformChatAgentOptions = {
   /** Declarative agent id from AgentRegistry */
@@ -143,10 +144,15 @@ export abstract class PlatformChatAgent extends AIChatAgent<Env> {
         workerEnv.ENVIRONMENT === "local",
     });
 
+    const generation = resolveChatGenerationSettings(workerEnv);
+
     const result = streamText({
       model: modelProvider.languageModel(modelId),
       system,
       temperature: agent.temperature,
+      maxOutputTokens: generation.maxOutputTokens,
+      frequencyPenalty: generation.frequencyPenalty,
+      presencePenalty: generation.presencePenalty,
       messages: await convertToModelMessages(this.messages),
       tools,
       stopWhen: stepCountIs(agent.maxSteps),

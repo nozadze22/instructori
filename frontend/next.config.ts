@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/ai", destination: "/asistenti", permanent: false },
+      { source: "/ai/:path*", destination: "/asistenti/:path*", permanent: false },
       { source: "/quizzes", destination: "/theory", permanent: true },
       { source: "/quizzes/:path*", destination: "/theory/:path*", permanent: true },
       { source: "/sarchvevi", destination: "/kvizi", permanent: true },

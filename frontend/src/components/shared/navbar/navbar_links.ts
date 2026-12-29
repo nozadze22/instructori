@@ -65,7 +65,7 @@ export const navbarLinks: NavbarLink[] = [
     labelKey: "assistant",
     href: "/asistenti",
     icon: Bot,
-    visibility: "student",
+    visibility: "user",
   },
   { labelKey: "about", href: "/about", icon: Info, visibility: "guest" },
   { labelKey: "contact", href: "/contact", icon: Contact, visibility: "always" },
@@ -125,7 +125,9 @@ export function visibleNavbarLinks(
   if (isLoggedIn && role === "USER") {
     return navbarLinks.filter(
       (link) =>
-        link.visibility === "always" || link.visibility === "student",
+        link.visibility === "always" ||
+        link.visibility === "student" ||
+        link.visibility === "user",
     );
   }
 
