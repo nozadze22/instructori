@@ -6,6 +6,10 @@ import {
   parseAsStringEnum,
 } from "nuqs/server";
 
+import {
+  AI_KNOWLEDGE_CATEGORY_VALUES,
+  AI_KNOWLEDGE_FORMAT_VALUES,
+} from "@/features/admin-ai-knowledge/lib/knowledge-categories";
 import { INSTRUCTOR_SUPPORT_CATEGORIES } from "@/features/support/api/support";
 
 /** Shared URL parsers — use with useQueryState / useQueryStates */
@@ -123,6 +127,23 @@ export const searchParams = {
     ],
   ).withDefault("other"),
   supportRef: parseAsString.withDefault(""),
+  /** Admin AI knowledge list — search + category filter */
+  adminAiKnowledgeQ: parseAsString.withDefault(""),
+  /** List filter — URL key `cat` */
+  adminAiKnowledgeListCat: parseAsStringEnum([
+    "all",
+    ...AI_KNOWLEDGE_CATEGORY_VALUES,
+  ] as const).withDefault("all"),
+  /** Admin AI knowledge /new — form state in URL */
+  adminAiKnowledgeDocCat: parseAsStringEnum([
+    ...AI_KNOWLEDGE_CATEGORY_VALUES,
+  ] as const).withDefault("RULES"),
+  adminAiKnowledgeDocFormat: parseAsStringEnum([
+    ...AI_KNOWLEDGE_FORMAT_VALUES,
+  ] as const).withDefault("TEXT"),
+  adminAiKnowledgeInput: parseAsStringEnum(["paste", "file"] as const).withDefault(
+    "paste",
+  ),
 };
 
 /** Server Components: parse searchParams once per request */

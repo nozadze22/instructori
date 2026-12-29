@@ -12,6 +12,7 @@ export const PERMISSIONS = {
   BOOKING_WRITE: "booking:write",
   BOOKING_CANCEL: "booking:cancel",
   KNOWLEDGE_READ: "knowledge:read",
+  KNOWLEDGE_WRITE: "knowledge:write",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -84,6 +85,10 @@ export class AuthorizationService {
         PERMISSIONS.BOOKING_WRITE,
         PERMISSIONS.BOOKING_CANCEL,
       );
+    }
+
+    if (role === "ADMIN") {
+      base.push(PERMISSIONS.KNOWLEDGE_WRITE);
     }
 
     return [...new Set(base)];

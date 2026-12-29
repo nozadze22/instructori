@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BookOpen,
   BookOpenCheck,
   Home,
   GraduationCap,
@@ -59,6 +60,11 @@ const navItems = [
     href: "/admin/system-messages",
     label: "სისტემური შეტყობინება",
     icon: Megaphone,
+  },
+  {
+    href: "/admin/ai-knowledge",
+    label: "AI ცოდნა",
+    icon: BookOpen,
   },
   {
     href: "/admin/packages",

@@ -12,8 +12,10 @@ import { RetrievalService } from "./retrieval/retrieval-service.js";
 import { PgVectorStore } from "./search/vector-store.js";
 import { WorkersAiEmbeddingProvider } from "../runtime/cloudflare/workers-ai-embedding.js";
 import type { KnowledgeRetrievalService } from "../core/interfaces/knowledge-retrieval.js";
+import type { PrismaClient } from "../generated/prisma/client.js";
 
 export type KnowledgeServices = {
+  prisma: PrismaClient;
   retrieval: KnowledgeRetrievalService;
   ingestion: KnowledgeIngestionService;
   conversations: ConversationMetadataService;
@@ -31,6 +33,7 @@ export function createKnowledgeServices(
   const vectors = new PgVectorStore(client);
 
   return {
+    prisma: client,
     retrieval: new RetrievalService(embeddings, vectors, ragConfig),
     ingestion: new KnowledgeIngestionService(client, embeddings, vectors),
     conversations: new ConversationMetadataService(client),

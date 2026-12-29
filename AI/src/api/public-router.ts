@@ -3,6 +3,7 @@ import {
   handleGetConversation,
   handleListConversations,
 } from "./v1/conversations.js";
+import { handleAdminKnowledgeRoute } from "./v1/admin-knowledge.js";
 import type { WorkerEnv } from "../env.js";
 import { GatewayError } from "../gateway/errors/gateway-errors.js";
 import { mapErrorForAgent } from "../gateway/errors/error-mapping.js";
@@ -46,6 +47,10 @@ export async function handlePublicApi(
         service: "instructori-ai-public",
         requestId,
       });
+    }
+
+    if (resource === "admin" && segments[3] === "knowledge") {
+      return await handleAdminKnowledgeRoute(request, env, agentId, segments);
     }
 
     return Response.json({ error: "Not found" }, { status: 404 });
