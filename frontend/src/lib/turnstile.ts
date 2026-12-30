@@ -7,11 +7,15 @@ const TURNSTILE_TEST_SITE_KEYS = new Set([
   "3x00000000000000000000FF",
 ]);
 
+export function isTurnstileTestModeForKey(siteKey: string): boolean {
+  return TURNSTILE_TEST_SITE_KEYS.has(siteKey);
+}
+
 export function isTurnstileEnabled(): boolean {
   return TURNSTILE_SITE_KEY.length > 0;
 }
 
 /** Cloudflare test sitekeys show a visible “testing only” banner in the widget. */
 export function isTurnstileTestMode(): boolean {
-  return TURNSTILE_TEST_SITE_KEYS.has(TURNSTILE_SITE_KEY);
+  return isTurnstileTestModeForKey(TURNSTILE_SITE_KEY);
 }

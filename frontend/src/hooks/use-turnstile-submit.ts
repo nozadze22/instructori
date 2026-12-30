@@ -7,16 +7,18 @@ import {
   TurnstileField,
   type TurnstileFieldHandle,
 } from "@/components/turnstile-field";
-import { isTurnstileEnabled } from "@/lib/turnstile";
+import { useTurnstileSiteKey } from "@/hooks/use-turnstile-site-key";
 
 const CAPTCHA_TOAST = "გთხოვთ, დაადასტუროთ, რომ რობოტი არ ხართ.";
 
 export function useTurnstileSubmit() {
   const turnstileRef = useRef<TurnstileFieldHandle>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const { siteKey, enabled, ready, testMode } = useTurnstileSiteKey();
 
-  const captchaRequired = isTurnstileEnabled();
-  const submitBlocked = captchaRequired && !turnstileToken;
+  const captchaRequired = enabled;
+  const submitBlocked =
+    !ready || (captchaRequired && !turnstileToken);
 
   const ensureTurnstileToken = (): boolean => {
     if (submitBlocked) {
@@ -34,6 +36,10 @@ export function useTurnstileSubmit() {
     ref: turnstileRef,
     onTokenChange: setTurnstileToken,
     className: "py-1" as const,
+    siteKey,
+    enabled,
+    ready,
+    testMode,
   };
 
   return {
