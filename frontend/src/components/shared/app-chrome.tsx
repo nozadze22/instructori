@@ -71,7 +71,9 @@ function isAlwaysFullBleedPath(pathname: string) {
     pathname === "/routes" ||
     pathname.startsWith("/routes/") ||
     pathname === "/messages" ||
-    pathname.startsWith("/messages/")
+    pathname.startsWith("/messages/") ||
+    pathname === "/asistenti" ||
+    pathname.startsWith("/asistenti/")
   );
 }
 
@@ -92,6 +94,7 @@ function shouldShowSiteFooter(pathname: string) {
   if (pathname.startsWith("/admin")) return false;
   if (pathname.startsWith("/dashboard")) return false;
   if (pathname === "/messages" || pathname.startsWith("/messages/")) return false;
+  if (pathname === "/asistenti" || pathname.startsWith("/asistenti/")) return false;
   if (pathname === "/profile" || pathname.startsWith("/profile/")) return false;
   if (
     pathname === "/login" ||

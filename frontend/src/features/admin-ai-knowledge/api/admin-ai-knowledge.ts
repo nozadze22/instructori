@@ -25,6 +25,7 @@ export type IngestKnowledgePayload = {
   format: AiKnowledgeFormat;
   locale: string;
   rawContent: string;
+  metadata?: { sourceFileName?: string };
 };
 
 export async function listAiKnowledgeDocuments(params?: {
@@ -47,6 +48,9 @@ export async function listAiKnowledgeDocuments(params?: {
 export async function getAiKnowledgeDocument(slug: string) {
   return aiAdminApiRequest<{
     document: AiKnowledgeDocumentListItem & {
+      fullContent: string;
+      sourceUri: string | null;
+      sourceFileName: string | null;
       chunkPreview: Array<{
         chunkIndex: number;
         tokenEstimate: number | null;
@@ -86,6 +90,13 @@ export async function archiveAiKnowledgeDocument(slug: string) {
   return aiAdminApiRequest<{ ok: true; status: string }>(
     `/v1/admin/knowledge/documents/${encodeURIComponent(slug)}/archive`,
     { method: "PATCH" },
+  );
+}
+
+export async function deleteAiKnowledgeDocument(slug: string) {
+  return aiAdminApiRequest<{ ok: true; deleted: boolean }>(
+    `/v1/admin/knowledge/documents/${encodeURIComponent(slug)}`,
+    { method: "DELETE" },
   );
 }
 

@@ -28,6 +28,8 @@ const RUNNING_LABELS_KA: Record<string, string> = {
   "instructor.get": "ვამოწმებ ინსტრუქტორის პროფილს",
   "exam.info": "ვამოწმებ გამოცდის ინფორმაციას",
   "knowledge.search": "ვეძებ პასუხს ცოდნის ბაზაში",
+  "theory.overview": "ვამოწმებ თეორიის ბილეთებს",
+  "theory.lookup": "ვეძებ თეორიის კითხვას",
   "user.profile": "ვამოწმებ შენს პროფილს",
   "booking.get": "ვამოწმებ ჯავშანს",
   "booking.create": "ვამუშავებ ჯავშნის მოთხოვნას",

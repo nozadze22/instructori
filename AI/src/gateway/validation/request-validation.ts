@@ -51,3 +51,32 @@ export const examInfoSchema = z.object({
   categoryCode: z.number().int().min(1).max(99).optional(),
   includeUserWatches: z.boolean().optional(),
 });
+
+const licenseCategorySchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(8)
+  .regex(/^[A-Za-z0-9]+$/);
+
+export const theoryOverviewSchema = z.object({
+  license: licenseCategorySchema.optional(),
+});
+
+export const theoryLookupInputSchema = z.object({
+  license: licenseCategorySchema.optional(),
+  query: z.string().trim().min(3).max(200).optional(),
+  sourceId: z.string().trim().min(1).max(80).optional(),
+  ticketNumber: z.number().int().min(1).max(500).optional(),
+  questionNumber: z.number().int().min(1).max(200).optional(),
+});
+
+export const theoryLookupSchema = theoryLookupInputSchema.refine(
+  (value) =>
+    Boolean(value.sourceId) ||
+    Boolean(value.query) ||
+    (value.ticketNumber != null && value.questionNumber != null),
+  {
+    message: "Provide sourceId, query, or ticketNumber with questionNumber",
+  },
+);

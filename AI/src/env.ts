@@ -2,6 +2,8 @@
 export type WorkerEnv = Env & {
   INSTRUCTORI_API_BASE_URL?: string;
   LICENSE_API_BASE_URL?: string;
+  THEORY_API_BASE_URL?: string;
+  THEORY_ASSISTANT_SECRET?: string;
   AI_GATEWAY_TIMEOUT_MS?: string;
   AI_GATEWAY_MAX_RETRIES?: string;
   AI_GATEWAY_DEV_HEADER_AUTH?: string;

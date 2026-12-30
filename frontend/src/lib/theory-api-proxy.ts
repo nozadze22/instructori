@@ -68,11 +68,21 @@ function upstreamPath(segments: string[]): string {
   return tail ? `/api/${tail}` : "/api";
 }
 
+function isInternalTheoryPath(pathSegments: string[]): boolean {
+  return pathSegments.some(
+    (segment) => segment.trim().toLowerCase() === "internal",
+  );
+}
+
 /** Proxy to theory microservice (`/api/theory/*` → `{THEORY}/api/*`). */
 export async function proxyTheoryApiRequest(
   request: NextRequest,
   pathSegments: string[],
 ) {
+  if (isInternalTheoryPath(pathSegments)) {
+    return Response.json({ message: "Not found" }, { status: 404 });
+  }
+
   try {
     const url = `${resolveTheoryUrl()}${upstreamPath(pathSegments)}${request.nextUrl.search}`;
 

@@ -11,6 +11,10 @@ import type {
   InstructoriGateway,
   InstructorPublicProfile,
   InstructorSearchInput,
+  TheoryLookupInput,
+  TheoryLookupResult,
+  TheoryOverviewInput,
+  TheoryOverviewResult,
   UserProfileResult,
 } from "../core/interfaces/instructori-gateway.js";
 import { ApiContractGapError } from "./errors/gateway-errors.js";
@@ -24,7 +28,15 @@ import {
   toPublicInstructorCard,
 } from "./sanitize-instructor.js";
 import { profileSchema } from "./contracts/profile.js";
-import { InstructoriApiClient, LicenseApiClient } from "./client/instructori-api-client.js";
+import {
+  InstructoriApiClient,
+  LicenseApiClient,
+  TheoryApiClient,
+} from "./client/instructori-api-client.js";
+import {
+  sanitizeTheoryLookup,
+  sanitizeTheoryOverview,
+} from "./sanitize-theory.js";
 import type { GatewayConfig } from "./config.js";
 import type { AuthenticatedPrincipal } from "./auth/authentication-service.js";
 import { AuthorizationService, PERMISSIONS } from "./auth/authorization-service.js";
@@ -36,6 +48,8 @@ import {
   instructorCatalogSearchSchema,
   instructorGetSchema,
   parseInput,
+  theoryLookupSchema,
+  theoryOverviewSchema,
 } from "./validation/request-validation.js";
 
 export type InstructoriGatewayOptions = {
@@ -44,6 +58,7 @@ export type InstructoriGatewayOptions = {
   permissions: readonly string[];
   apiClient: InstructoriApiClient;
   licenseClient: LicenseApiClient;
+  theoryClient: TheoryApiClient;
   authorization?: AuthorizationService;
 };
 
@@ -282,6 +297,56 @@ export class InstructoriGatewayImpl implements InstructoriGateway {
     }
 
     return { account, profile };
+  }
+
+  async theoryOverview(
+    input: TheoryOverviewInput,
+  ): Promise<TheoryOverviewResult> {
+    this.authz.assertPermission(
+      this.options.permissions,
+      PERMISSIONS.THEORY_READ,
+      "theory.overview",
+    );
+    const parsed = parseInput(theoryOverviewSchema, input, "theory.overview");
+    const raw = await this.options.theoryClient.postJson<unknown>(
+      "/api/internal/assistant/theory/overview",
+      {
+        ...(parsed.license ? { license: parsed.license } : {}),
+        userId: this.trustedUserId(),
+      },
+    );
+    return sanitizeTheoryOverview(raw);
+  }
+
+  async theoryLookup(input: TheoryLookupInput): Promise<TheoryLookupResult> {
+    this.authz.assertPermission(
+      this.options.permissions,
+      PERMISSIONS.THEORY_READ,
+      "theory.lookup",
+    );
+    const parsed = parseInput(theoryLookupSchema, input, "theory.lookup");
+    const raw = await this.options.theoryClient.postJson<unknown>(
+      "/api/internal/assistant/theory/lookup",
+      {
+        ...(parsed.license ? { license: parsed.license } : {}),
+        ...(parsed.query ? { query: parsed.query } : {}),
+        ...(parsed.sourceId ? { sourceId: parsed.sourceId } : {}),
+        ...(parsed.ticketNumber != null
+          ? { ticketNumber: parsed.ticketNumber }
+          : {}),
+        ...(parsed.questionNumber != null
+          ? { questionNumber: parsed.questionNumber }
+          : {}),
+        userId: this.trustedUserId(),
+      },
+    );
+    return sanitizeTheoryLookup(raw);
+  }
+
+  private trustedUserId(): string {
+    return this.options.principal.source === "jwt"
+      ? this.options.principal.user.userId
+      : this.options.principal.userId;
   }
 }
 

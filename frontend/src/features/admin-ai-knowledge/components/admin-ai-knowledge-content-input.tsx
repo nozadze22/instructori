@@ -22,6 +22,7 @@ type AdminAiKnowledgeContentInputProps = {
   onFormatHint?: (format: AiKnowledgeFormat) => void;
   contentTab: ContentTab;
   onContentTabChange: (tab: ContentTab) => void;
+  onSourceFileNameChange?: (fileName: string | null) => void;
 };
 
 export function AdminAiKnowledgeContentInput({
@@ -31,6 +32,7 @@ export function AdminAiKnowledgeContentInput({
   onFormatHint,
   contentTab,
   onContentTabChange,
+  onSourceFileNameChange,
 }: AdminAiKnowledgeContentInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -60,6 +62,7 @@ export function AdminAiKnowledgeContentInput({
         const text = await file.text();
         onChange(text);
         setFileName(file.name);
+        onSourceFileNameChange?.(file.name);
         if (ext === "md" || ext === "markdown") {
           onFormatHint?.("MARKDOWN");
         } else if (ext === "json") {
@@ -74,7 +77,7 @@ export function AdminAiKnowledgeContentInput({
         setReading(false);
       }
     },
-    [onChange, onFormatHint],
+    [onChange, onFormatHint, onSourceFileNameChange],
   );
 
   const onFileInput = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -92,6 +95,7 @@ export function AdminAiKnowledgeContentInput({
 
   const clearFile = () => {
     setFileName(null);
+    onSourceFileNameChange?.(null);
     onChange("");
   };
 
@@ -144,6 +148,7 @@ export function AdminAiKnowledgeContentInput({
             value={value}
             onChange={(e) => {
               setFileName(null);
+              onSourceFileNameChange?.(null);
               onChange(e.target.value);
             }}
             rows={14}

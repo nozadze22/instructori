@@ -2,6 +2,7 @@ import {
   handleCreateConversation,
   handleGetConversation,
   handleListConversations,
+  handlePatchConversation,
 } from "./v1/conversations.js";
 import { handleAdminKnowledgeRoute } from "./v1/admin-knowledge.js";
 import type { WorkerEnv } from "../env.js";
@@ -38,6 +39,10 @@ export async function handlePublicApi(
       if (segments.length === 4 && request.method === "GET") {
         const sessionId = decodeURIComponent(segments[3]!);
         return await handleGetConversation(request, env, agentId, sessionId);
+      }
+      if (segments.length === 4 && request.method === "PATCH") {
+        const sessionId = decodeURIComponent(segments[3]!);
+        return await handlePatchConversation(request, env, agentId, sessionId);
       }
     }
 

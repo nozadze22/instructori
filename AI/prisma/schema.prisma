@@ -27,6 +27,8 @@ model Conversation {
   userId            String
   sessionId         String
   locale            String?
+  /// First user question, used as the chat title in the sidebar.
+  title             String?
   durableObjectId   String?
   lastMessageAt     DateTime?
   createdAt         DateTime          @default(now())

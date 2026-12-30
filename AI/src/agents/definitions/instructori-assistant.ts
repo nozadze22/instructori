@@ -3,7 +3,7 @@ import { assistantPromptParts } from "../../platform/default-prompts.js";
 
 export const instructoriAssistantAgent = {
   id: "instructori-assistant",
-  version: "1.2.0",
+  version: "1.3.0",
   name: "Instructori Assistant",
   description:
     "General-purpose Instructori assistant for Phase 2 validation and onboarding questions.",
@@ -21,6 +21,8 @@ export const instructoriAssistantAgent = {
     "booking.create",
     "booking.cancel",
     "knowledge.search",
+    "theory.overview",
+    "theory.lookup",
   ],
   maxSteps: 8,
   execution: {

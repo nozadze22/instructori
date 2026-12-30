@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { LoadingCenter } from "@/components/shared/loading";
+
+import { AssistantChatLoadingShell } from "@/features/ai-assistant/components/assistant-chat-loading-shell";
 
 const AiAssistantPage = dynamic(
   () =>
@@ -11,13 +12,37 @@ const AiAssistantPage = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-[40vh] items-center justify-center">
-        <LoadingCenter />
-      </div>
+      <AssistantChatLoadingShell
+        fill
+        message="გვერდი იტვირთება…"
+        submessage="ასისტენტის ინტერფეისი"
+      />
     ),
   },
 );
 
-export function AiAssistantClient() {
-  return <AiAssistantPage />;
+export function AiAssistantClient({
+  variant = "page",
+  onClose,
+  onExpand,
+}: {
+  variant?: "page" | "drawer";
+  onClose?: () => void;
+  onExpand?: () => void;
+}) {
+  return (
+    <div
+      className={
+        variant === "drawer"
+          ? "flex h-full min-h-0 flex-1 flex-col"
+          : "flex min-h-0 flex-1 flex-col"
+      }
+    >
+      <AiAssistantPage
+        variant={variant}
+        onClose={onClose}
+        onExpand={onExpand}
+      />
+    </div>
+  );
 }

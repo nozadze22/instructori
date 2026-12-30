@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../../generated/prisma/client.js";
 import type { AgentExecutionContext } from "../../core/types/execution-context.js";
+import { conversationTitleFromQuestion } from "../conversation-title.js";
 import { sha256Hex } from "../utils/text.js";
 
 export type ChatMessageRef = {
@@ -38,6 +39,21 @@ export class ConversationMetadataService {
       select: { id: true },
     });
     return conversation.id;
+  }
+
+  async setTitleIfEmpty(
+    conversationId: string,
+    firstQuestion: string | undefined,
+  ): Promise<void> {
+    const title = conversationTitleFromQuestion(firstQuestion);
+    if (!title) return;
+    await this.prisma.conversation.updateMany({
+      where: {
+        id: conversationId,
+        OR: [{ title: null }, { title: "" }],
+      },
+      data: { title },
+    });
   }
 
   async recordMessageMetadata(

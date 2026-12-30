@@ -4,6 +4,8 @@ import { PwaInstallProvider } from "@/components/shared/pwa-install-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { ChatDrawerProvider } from "@/features/chat/components/chat-drawer-context";
 import { ChatDrawer } from "@/features/chat/components/chat-drawer";
+import { AiAssistantDrawerProvider } from "@/features/ai-assistant/components/ai-assistant-drawer-context";
+import { AiAssistantDrawer } from "@/features/ai-assistant/components/ai-assistant-drawer";
 import { ChatSocketProvider } from "@/features/chat/components/chat-socket-provider";
 import { NotificationSocketProvider } from "@/features/notifications/components/notification-socket-provider";
 import { getQueryClient } from "@/lib/query-client";
@@ -29,12 +31,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <NuqsAdapter>
       <QueryClientProvider client={queryClient}>
         <ChatDrawerProvider>
-          <ChatSocketProvider>
-            <NotificationSocketProvider>
-              <PwaInstallProvider>{children}</PwaInstallProvider>
-              <ChatDrawer />
-            </NotificationSocketProvider>
-          </ChatSocketProvider>
+          <AiAssistantDrawerProvider>
+            <ChatSocketProvider>
+              <NotificationSocketProvider>
+                <PwaInstallProvider>{children}</PwaInstallProvider>
+                <ChatDrawer />
+                <AiAssistantDrawer />
+              </NotificationSocketProvider>
+            </ChatSocketProvider>
+          </AiAssistantDrawerProvider>
         </ChatDrawerProvider>
         <Toaster richColors closeButton position="top-right" />
         {process.env.NODE_ENV === "development" ? (

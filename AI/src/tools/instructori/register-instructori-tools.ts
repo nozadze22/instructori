@@ -12,6 +12,7 @@ import {
   instructorGetSchema,
 } from "../../gateway/validation/request-validation.js";
 import { runGatewayTool } from "./_tool-helpers.js";
+import { theoryLookupTool, theoryOverviewTool } from "./theory-tools.js";
 
 const gatewayResultSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), data: z.unknown() }),
@@ -204,6 +205,8 @@ const instructoriTools: PlatformToolDefinition[] = [
   bookingCancelTool,
   examInfoTool,
   userProfileTool,
+  theoryOverviewTool,
+  theoryLookupTool,
 ];
 
 export function registerInstructoriTools(registry: ToolRegistry): void {

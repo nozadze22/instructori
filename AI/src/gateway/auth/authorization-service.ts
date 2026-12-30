@@ -13,6 +13,7 @@ export const PERMISSIONS = {
   BOOKING_CANCEL: "booking:cancel",
   KNOWLEDGE_READ: "knowledge:read",
   KNOWLEDGE_WRITE: "knowledge:write",
+  THEORY_READ: "theory:read",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -76,6 +77,7 @@ export class AuthorizationService {
       PERMISSIONS.INSTRUCTOR_READ,
       PERMISSIONS.EXAM_READ,
       PERMISSIONS.KNOWLEDGE_READ,
+      PERMISSIONS.THEORY_READ,
     );
 
     if (role === "ADMIN" || accessStatus === "ACTIVE") {

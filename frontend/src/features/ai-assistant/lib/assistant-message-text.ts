@@ -32,18 +32,8 @@ export function collapseRunawayRepetition(text: string): string {
 
   out = out
     .split("\n")
-    .map((line) => {
-      let lineOut = line.replace(/(.{2,48}?)(\1){3,}/gu, "$1");
-      if (lineOut.length > 1600) {
-        lineOut = `${lineOut.slice(0, 1600).trimEnd()}…`;
-      }
-      return lineOut;
-    })
+    .map((line) => line.replace(/(.{2,48}?)(\1){3,}/gu, "$1"))
     .join("\n");
-
-  if (out.length > 8000) {
-    out = `${out.slice(0, 8000).trimEnd()}…`;
-  }
 
   return out;
 }

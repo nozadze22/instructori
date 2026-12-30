@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   archiveAiKnowledgeDocument,
+  deleteAiKnowledgeDocument,
   getAiKnowledgeDocument,
   ingestAiKnowledgeDocument,
   listAiKnowledgeDocuments,
@@ -13,7 +14,11 @@ import {
 } from "@/features/admin-ai-knowledge/api/admin-ai-knowledge";
 import { humanizeApiError } from "@/lib/api-errors";
 
-const queryKey = ["admin", "ai-knowledge"] as const;
+export const adminAiKnowledgeQueryKey = ["admin", "ai-knowledge"] as const;
+
+function invalidateAiKnowledge(queryClient: ReturnType<typeof useQueryClient>) {
+  void queryClient.invalidateQueries({ queryKey: adminAiKnowledgeQueryKey });
+}
 
 export function useAdminAiKnowledgeList(params?: {
   q?: string;
@@ -21,14 +26,14 @@ export function useAdminAiKnowledgeList(params?: {
   status?: string;
 }) {
   return useQuery({
-    queryKey: [...queryKey, "list", params ?? {}],
+    queryKey: [...adminAiKnowledgeQueryKey, "list", params ?? {}],
     queryFn: () => listAiKnowledgeDocuments(params),
   });
 }
 
 export function useAdminAiKnowledgeDocument(slug: string) {
   return useQuery({
-    queryKey: [...queryKey, "detail", slug],
+    queryKey: [...adminAiKnowledgeQueryKey, "detail", slug],
     queryFn: () => getAiKnowledgeDocument(slug),
     enabled: Boolean(slug),
   });
@@ -42,7 +47,7 @@ export function useIngestAiKnowledgeDocument() {
       toast.success(
         `შენახულია · v${data.result.version} · ${data.result.chunkCount} chunk`,
       );
-      void queryClient.invalidateQueries({ queryKey });
+      invalidateAiKnowledge(queryClient);
     },
     onError: (error) => {
       toast.error(humanizeApiError(error));
@@ -56,7 +61,21 @@ export function useArchiveAiKnowledgeDocument() {
     mutationFn: (slug: string) => archiveAiKnowledgeDocument(slug),
     onSuccess: () => {
       toast.success("დოკუმენტი არქივში გადავიდა");
-      void queryClient.invalidateQueries({ queryKey });
+      invalidateAiKnowledge(queryClient);
+    },
+    onError: (error) => {
+      toast.error(humanizeApiError(error));
+    },
+  });
+}
+
+export function useDeleteAiKnowledgeDocument() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (slug: string) => deleteAiKnowledgeDocument(slug),
+    onSuccess: () => {
+      toast.success("დოკუმენტი წაიშალა");
+      invalidateAiKnowledge(queryClient);
     },
     onError: (error) => {
       toast.error(humanizeApiError(error));

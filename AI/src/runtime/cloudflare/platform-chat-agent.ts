@@ -8,6 +8,7 @@ import type { ClockGateway, ToolGateways } from "../../core/types/tool.js";
 import { createRequestGateway } from "../../gateway/create-request-gateway.js";
 import { mapErrorForAgent } from "../../gateway/errors/error-mapping.js";
 import { createKnowledgeServices } from "../../knowledge/create-knowledge-services.js";
+import { extractFirstUserText } from "../../knowledge/conversation-title.js";
 import { ensurePlatformBootstrapped } from "../../platform/bootstrap.js";
 import { TRUSTED_CONTEXT_HEADERS } from "../../core/context/resolve-trusted-context.js";
 import { assertConversationOwnership } from "../../api/v1/conversation-ownership.js";
@@ -28,6 +29,10 @@ import {
   resolveChatModelId,
 } from "../llm/llm-provider.js";
 import { resolveChatGenerationSettings } from "./chat-generation-settings.js";
+import {
+  ASSISTANT_MAX_USER_QUESTIONS,
+  countUserQuestions,
+} from "../../knowledge/conversation-limits.js";
 
 export type PlatformChatAgentOptions = {
   /** Declarative agent id from AgentRegistry */
@@ -112,12 +117,24 @@ export abstract class PlatformChatAgent extends AIChatAgent<Env> {
     const modelProvider = createLanguageModelProvider(workerEnv);
     let system = resolveSystemPrompt(agent, registries.prompts);
 
-    const userQuery = extractLatestUserText(
-      this.messages as Array<{
-        role: string;
-        parts?: Array<{ type?: string; text?: string }>;
-      }>,
-    );
+    const threadMessages = this.messages as Array<{
+      id?: string;
+      role: string;
+      parts?: Array<{ type?: string; text?: string }>;
+    }>;
+    const userQuestionCount = countUserQuestions(threadMessages);
+    if (userQuestionCount > ASSISTANT_MAX_USER_QUESTIONS) {
+      await knowledgeServices.disconnect();
+      return new Response(
+        "ამ საუბარში 40 კითხვის ლიმიტი ამოიწურა. გახსენი ახალი ჩატი და გააგრძელე იქ.",
+        {
+          status: 200,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        },
+      );
+    }
+
+    const userQuery = extractLatestUserText(threadMessages);
     if (userQuery) {
       try {
         const rag = await knowledgeServices.retrieval.buildRagContext({
@@ -169,14 +186,32 @@ export abstract class PlatformChatAgent extends AIChatAgent<Env> {
               execution,
               durableId,
             );
-          const last = this.messages[this.messages.length - 1];
-          if (last?.id && last.role) {
+          await knowledgeServices.conversations.setTitleIfEmpty(
+            conversationId,
+            extractFirstUserText(
+              this.messages as Array<{
+                role?: string;
+                parts?: Array<{ type?: string; text?: string }>;
+              }>,
+            ),
+          );
+          for (const message of this.messages as Array<{
+            id?: string;
+            role?: string;
+            parts?: Array<{ type?: string; text?: string }>;
+          }>) {
+            if (!message.id || !message.role) continue;
+            const preview = message.parts
+              ?.filter((part) => part.type === "text" && part.text)
+              .map((part) => part.text)
+              .join("")
+              .slice(0, 200);
             await knowledgeServices.conversations.recordMessageMetadata(
               conversationId,
               {
-                id: last.id,
-                role: last.role,
-                textPreview: userQuery?.slice(0, 200),
+                id: message.id,
+                role: message.role,
+                textPreview: preview,
               },
             );
           }

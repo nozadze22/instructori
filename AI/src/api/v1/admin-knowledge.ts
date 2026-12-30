@@ -73,6 +73,10 @@ export async function handleAdminKnowledgeRoute(
       return await archiveDocument(slug, services);
     }
 
+    if (resource === "documents" && slug && request.method === "DELETE") {
+      return await deleteDocument(slug, services);
+    }
+
     if (resource === "documents" && slug && request.method === "GET") {
       return await getDocument(slug, services);
     }
@@ -152,7 +156,6 @@ async function getDocument(
     include: {
       chunks: {
         orderBy: { chunkIndex: "asc" },
-        take: 8,
         select: {
           chunkIndex: true,
           content: true,
@@ -179,6 +182,14 @@ async function getDocument(
     },
   });
 
+  const fullContent = doc.chunks.map((c) => c.content).join("\n\n");
+  const metadata =
+    doc.metadata && typeof doc.metadata === "object" && !Array.isArray(doc.metadata)
+      ? (doc.metadata as Record<string, unknown>)
+      : null;
+  const sourceFileName =
+    typeof metadata?.sourceFileName === "string" ? metadata.sourceFileName : null;
+
   return Response.json({
     document: {
       id: doc.id,
@@ -190,6 +201,9 @@ async function getDocument(
       locale: doc.locale,
       status: doc.status,
       chunkCount: doc._count.chunks,
+      sourceUri: doc.sourceUri,
+      sourceFileName,
+      fullContent,
       createdAt: doc.createdAt.toISOString(),
       updatedAt: doc.updatedAt.toISOString(),
       chunkPreview: doc.chunks.map((c) => ({
@@ -201,6 +215,23 @@ async function getDocument(
       versions,
     },
   });
+}
+
+async function deleteDocument(
+  slug: string,
+  services: ReturnType<typeof createKnowledgeServices>,
+): Promise<Response> {
+  const existing = await services.prisma.knowledgeDocument.count({
+    where: { slug },
+  });
+  if (existing === 0) {
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
+
+  await services.prisma.knowledgeDocument.deleteMany({ where: { slug } });
+  logEvent("info", "knowledge.admin.delete", { slug });
+
+  return Response.json({ ok: true, deleted: true });
 }
 
 async function ingestDocument(

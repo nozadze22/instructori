@@ -23,6 +23,10 @@ OPENAI_API_KEY="sk-..."
 # Log tool calls in the wrangler terminal (also on when ENVIRONMENT=development)
 # AI_TOOL_LOG="true"
 
+# Theory ticket lookup — HTTP only, same secret as theory service
+# THEORY_API_BASE_URL="http://127.0.0.1:4004"
+# THEORY_ASSISTANT_SECRET="change-me-local-only"
+
 # Knowledge ingest API (only if you POST to /api/knowledge/ingest)
 # Generate: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 # AI_KNOWLEDGE_INGEST_SECRET="your-random-hex"

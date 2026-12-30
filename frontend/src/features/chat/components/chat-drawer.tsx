@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 import {
   Sheet,
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { useChatDrawer } from "@/features/chat/components/chat-drawer-context";
 import { MessagesPanel } from "@/features/chat/components/messages-page";
+import { useAiAssistantDrawer } from "@/features/ai-assistant/components/ai-assistant-drawer-context";
 
 function useIsLargeScreen() {
   return useSyncExternalStore(
@@ -27,10 +28,21 @@ function useIsLargeScreen() {
 /** Chat Sheet: full screen on mobile/tablet, half screen on desktop. */
 export function ChatDrawer() {
   const { open, setOpen, closeChat } = useChatDrawer();
+  const { closeAssistant } = useAiAssistantDrawer();
   const isLarge = useIsLargeScreen();
 
+  useEffect(() => {
+    if (open) closeAssistant();
+  }, [closeAssistant, open]);
+
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) closeAssistant();
+      }}
+    >
       <SheetContent
         side="right"
         showCloseButton={false}

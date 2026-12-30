@@ -162,6 +162,78 @@ export class InstructoriApiClient {
   }
 }
 
+export class TheoryApiClient {
+  constructor(
+    private readonly config: GatewayConfig,
+    fetchImpl?: typeof fetch,
+  ) {
+    this.fetchImpl = bindFetch(fetchImpl);
+  }
+
+  private readonly fetchImpl: typeof fetch;
+
+  async postJson<T>(path: string, body: unknown): Promise<T> {
+    const secret = this.config.theoryAssistantSecret?.trim();
+    if (!secret) {
+      throw new GatewayError(
+        "API_NOT_AVAILABLE",
+        "Theory assistant lookup is not configured",
+      );
+    }
+
+    const base = this.config.theoryApiBaseUrl.replace(/\/$/, "");
+    const url = `${base}${path.startsWith("/") ? path : `/${path}`}`;
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(url, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "x-theory-assistant-secret": secret,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(this.config.requestTimeoutMs),
+      });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "TimeoutError") {
+        throw new GatewayError("TIMEOUT", "Theory service request timed out", {
+          retryable: true,
+        });
+      }
+      throw new GatewayError("NETWORK", "Could not reach theory service", {
+        retryable: true,
+        cause: err,
+      });
+    }
+
+    if (response.status === 401 || response.status === 403) {
+      throw new GatewayError("FORBIDDEN", "Theory lookup is not permitted", {
+        status: response.status,
+      });
+    }
+    if (response.status === 404) {
+      throw new GatewayError("NOT_FOUND", "Theory question not found", {
+        status: 404,
+      });
+    }
+    if (response.status === 400) {
+      throw new GatewayError("VALIDATION", "Theory lookup request was invalid", {
+        status: 400,
+      });
+    }
+    if (!response.ok) {
+      throw new GatewayError(
+        "BACKEND_UNAVAILABLE",
+        `Theory service returned ${response.status}`,
+        { status: response.status, retryable: response.status >= 500 },
+      );
+    }
+    return (await response.json()) as T;
+  }
+}
+
 export class LicenseApiClient {
   constructor(
     private readonly config: GatewayConfig,

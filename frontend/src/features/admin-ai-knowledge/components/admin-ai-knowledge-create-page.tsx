@@ -45,6 +45,7 @@ export function AdminAiKnowledgeCreatePage() {
   const ingest = useIngestAiKnowledgeDocument();
   const [title, setTitle] = useState("");
   const [rawContent, setRawContent] = useState("");
+  const [sourceFileName, setSourceFileName] = useState<string | null>(null);
 
   const [urlState, setUrlState] = useQueryStates(
     {
@@ -85,6 +86,9 @@ export function AdminAiKnowledgeCreatePage() {
       category,
       format,
       locale: "ka-GE",
+      ...(sourceFileName
+        ? { metadata: { sourceFileName } }
+        : {}),
       rawContent:
         format === "FAQ" && !rawContent.trim().startsWith("{")
           ? JSON.stringify({
@@ -184,6 +188,7 @@ export function AdminAiKnowledgeCreatePage() {
               onFormatHint={(next) => void setUrlState({ format: next })}
               contentTab={urlState.input}
               onContentTabChange={(tab) => void setUrlState({ input: tab })}
+              onSourceFileNameChange={setSourceFileName}
             />
 
             <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-4 py-3">

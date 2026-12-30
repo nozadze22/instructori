@@ -20,6 +20,8 @@ describe("platform bootstrap", () => {
     );
     expect(registries.tools.has("platform.server_time")).toBe(true);
     expect(registries.tools.has("conversation.courtesy")).toBe(true);
+    expect(registries.tools.has("theory.lookup")).toBe(true);
+    expect(registries.tools.has("theory.overview")).toBe(true);
     expect(registries.prompts.list()).toHaveLength(9);
     expect(registries.models.resolveModelId("balanced")).toBeTruthy();
   });

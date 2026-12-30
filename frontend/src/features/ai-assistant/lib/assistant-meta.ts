@@ -6,5 +6,5 @@ export const ASSISTANT_DISPLAY = {
   chatModelId: "openai/gpt-oss-20b",
   embeddingModel: "BGE Small (Workers AI)",
   capabilities:
-    "მისალმება, ინსტრუქტორების ძებნა, გამოცდის ინფო და პლატფორმის კითხვები",
+    "მისალმება, ინსტრუქტორების ძებნა, თეორიის ბილეთები, გამოცდის ინფო და პლატფორმის კითხვები",
 } as const;

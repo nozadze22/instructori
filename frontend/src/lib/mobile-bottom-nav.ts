@@ -12,6 +12,7 @@ export function shouldShowMobileBottomNav(pathname: string): boolean {
     "/register",
     "/verify-email",
     "/forbidden",
+    "/asistenti",
   ] as const;
 
   return !hiddenPrefixes.some(

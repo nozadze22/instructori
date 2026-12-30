@@ -5,6 +5,7 @@ import type { GatewayConfig } from "../../src/gateway/config.js";
 const baseConfig: GatewayConfig = {
   instructoriApiBaseUrl: "http://api.test",
   licenseApiBaseUrl: "http://license.test",
+  theoryApiBaseUrl: "http://theory.test",
   requestTimeoutMs: 5_000,
   maxRetries: 0,
   allowDevHeaderAuth: false,

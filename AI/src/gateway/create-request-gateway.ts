@@ -1,7 +1,11 @@
 import type { WorkerEnv } from "../env.js";
 import { AuthenticationService } from "./auth/authentication-service.js";
 import { AuthorizationService } from "./auth/authorization-service.js";
-import { InstructoriApiClient, LicenseApiClient } from "./client/instructori-api-client.js";
+import {
+  InstructoriApiClient,
+  LicenseApiClient,
+  TheoryApiClient,
+} from "./client/instructori-api-client.js";
 import { loadGatewayConfig } from "./config.js";
 import { TrustedContextResolver } from "./context/trusted-context-resolver.js";
 import {
@@ -47,6 +51,7 @@ export async function createRequestGateway(options: {
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
   });
   const licenseClient = new LicenseApiClient(config, options.fetchImpl);
+  const theoryClient = new TheoryApiClient(config, options.fetchImpl);
 
   const instructori = createInstructoriGateway({
     config,
@@ -54,6 +59,7 @@ export async function createRequestGateway(options: {
     permissions: execution.permissions,
     apiClient,
     licenseClient,
+    theoryClient,
     authorization,
   });
 

@@ -22,6 +22,7 @@ describe("AuthorizationService", () => {
     });
     expect(perms).toContain(PERMISSIONS.BOOKING_WRITE);
     expect(perms).toContain(PERMISSIONS.PROFILE_READ);
+    expect(perms).toContain(PERMISSIONS.THEORY_READ);
   });
 
   it("blocks cross-user profile access", () => {

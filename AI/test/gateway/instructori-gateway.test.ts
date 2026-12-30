@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { InstructoriApiClient, LicenseApiClient } from "../../src/gateway/client/instructori-api-client.js";
+import { InstructoriApiClient, LicenseApiClient, TheoryApiClient } from "../../src/gateway/client/instructori-api-client.js";
 import {
   createInstructoriGateway,
 } from "../../src/gateway/instructori-gateway.js";
@@ -9,6 +9,8 @@ import { PERMISSIONS } from "../../src/gateway/auth/authorization-service.js";
 const config: GatewayConfig = {
   instructoriApiBaseUrl: "http://api.test",
   licenseApiBaseUrl: "http://license.test",
+  theoryApiBaseUrl: "http://theory.test",
+  theoryAssistantSecret: "theory-secret",
   requestTimeoutMs: 5_000,
   maxRetries: 0,
   allowDevHeaderAuth: true,
@@ -35,6 +37,7 @@ describe("InstructoriGatewayImpl", () => {
       },
       apiClient: new InstructoriApiClient({ config, accessToken: "t" }),
       licenseClient: new LicenseApiClient(config),
+      theoryClient: new TheoryApiClient(config),
     });
 
     await expect(
@@ -65,6 +68,7 @@ describe("InstructoriGatewayImpl", () => {
       },
       apiClient,
       licenseClient: new LicenseApiClient(config, fetchImpl as typeof fetch),
+      theoryClient: new TheoryApiClient(config, fetchImpl as typeof fetch),
     });
 
     const result = await gateway.instructorSearch({ limit: 5 });
@@ -125,6 +129,7 @@ describe("InstructoriGatewayImpl", () => {
         fetchImpl: fetchImpl as typeof fetch,
       }),
       licenseClient: new LicenseApiClient(config),
+      theoryClient: new TheoryApiClient(config),
     });
 
     const result = await gateway.instructorSearch({ limit: 1 });
@@ -180,6 +185,7 @@ describe("InstructoriGatewayImpl", () => {
         fetchImpl: fetchImpl as typeof fetch,
       }),
       licenseClient: new LicenseApiClient(config),
+      theoryClient: new TheoryApiClient(config),
     });
 
     const profile = await gateway.userProfile();
@@ -187,5 +193,133 @@ describe("InstructoriGatewayImpl", () => {
     expect(fetchImpl.mock.calls.some(([u]) => String(u).includes("/profile"))).toBe(
       true,
     );
+  });
+
+  it("looks up theory questions over the internal HTTP API only", async () => {
+    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(String(url)).toBe(
+        "http://theory.test/api/internal/assistant/theory/lookup",
+      );
+      expect(init?.method).toBe("POST");
+      const headers = new Headers(init?.headers);
+      expect(headers.get("x-theory-assistant-secret")).toBe("theory-secret");
+      expect(String(url)).not.toContain("/public/theory-bank");
+      const body = JSON.parse(String(init?.body)) as { userId?: string };
+      expect(body.userId).toBe("real-user");
+      return Response.json({
+        licenseCategory: "B",
+        answersHidden: false,
+        matches: [
+          {
+            licenseCategory: "B",
+            ticketNumber: 1,
+            ticketTitle: "ნიშნები",
+            questionNumber: 2,
+            sourceId: "Q-2",
+            prompt: "რას ნიშნავს STOP?",
+            hasImage: true,
+            imageUrl: "https://cdn.example/secret.jpg",
+            questionId: "internal-id",
+            options: [
+              { letter: "A", text: "გაჩერება" },
+              { letter: "B", text: "გავლა" },
+            ],
+            correctLetter: "A",
+            correctText: "გაჩერება",
+            explanation: "უნდა გაჩერდე.",
+          },
+        ],
+      });
+    });
+
+    const gateway = createInstructoriGateway({
+      config,
+      permissions,
+      principal: {
+        source: "jwt",
+        accessToken: "t",
+        user: {
+          userId: "real-user",
+          email: "a@b.co",
+          fullName: "A",
+          role: "USER",
+          accessStatus: "ACTIVE",
+          accessSource: null,
+        },
+      },
+      apiClient: new InstructoriApiClient({ config, accessToken: "t" }),
+      licenseClient: new LicenseApiClient(config),
+      theoryClient: new TheoryApiClient(config, fetchImpl as typeof fetch),
+    });
+
+    const result = await gateway.theoryLookup({ query: "STOP ნიშანი" });
+    expect(result.matches).toHaveLength(1);
+    expect(result.matches[0]?.correctLetter).toBe("A");
+    expect(JSON.stringify(result)).not.toContain("internal-id");
+    expect(JSON.stringify(result)).not.toContain("cdn.example");
+  });
+
+  it("hides theory answers when the theory service says an exam is active", async () => {
+    const fetchImpl = vi.fn(async () =>
+      Response.json({
+        licenseCategory: "B",
+        answersHidden: true,
+        matches: [
+          {
+            ticketNumber: 1,
+            ticketTitle: "ნიშნები",
+            questionNumber: 2,
+            prompt: "secret",
+            correctLetter: "A",
+          },
+        ],
+      }),
+    );
+
+    const gateway = createInstructoriGateway({
+      config,
+      permissions,
+      principal: {
+        source: "jwt",
+        accessToken: "t",
+        user: {
+          userId: "real-user",
+          email: "a@b.co",
+          fullName: "A",
+          role: "USER",
+          accessStatus: "ACTIVE",
+          accessSource: null,
+        },
+      },
+      apiClient: new InstructoriApiClient({ config, accessToken: "t" }),
+      licenseClient: new LicenseApiClient(config),
+      theoryClient: new TheoryApiClient(config, fetchImpl as typeof fetch),
+    });
+
+    const result = await gateway.theoryLookup({
+      ticketNumber: 1,
+      questionNumber: 2,
+    });
+    expect(result.answersHidden).toBe(true);
+    expect(result.matches).toEqual([]);
+  });
+
+  it("rejects a theory lookup that would dump a whole ticket", async () => {
+    const gateway = createInstructoriGateway({
+      config,
+      permissions,
+      principal: {
+        source: "dev-headers",
+        userId: "dev",
+        role: "USER",
+      },
+      apiClient: new InstructoriApiClient({ config }),
+      licenseClient: new LicenseApiClient(config),
+      theoryClient: new TheoryApiClient(config),
+    });
+
+    await expect(gateway.theoryLookup({ ticketNumber: 1 })).rejects.toMatchObject({
+      code: "VALIDATION",
+    });
   });
 });
