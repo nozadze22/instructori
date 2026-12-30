@@ -252,8 +252,9 @@ function FeaturedInstructorCard({
   );
 }
 
+/** One near-full-width card on mobile; fixed width from sm up. */
 const SLIDE_CLASS =
-  "basis-[min(100%,22rem)] sm:basis-[min(100%,24rem)]";
+  "basis-[calc(100%-0.5rem)] max-w-[19.5rem] sm:basis-[min(100%,22rem)] sm:max-w-none md:basis-[min(100%,24rem)]";
 
 function InstructorCarouselRow({
   title,
@@ -299,36 +300,41 @@ function InstructorCarouselRow({
           ))}
         </div>
       ) : (
-        <div className="relative px-10 md:px-12">
+        <div className="relative px-1 sm:px-10 md:px-12">
           <Carousel
             opts={{
-              align: instructors.length <= 2 ? "center" : "start",
-              dragFree: true,
+              align: "start",
+              containScroll: "trimSnaps",
+              dragFree: false,
             }}
             className="w-full"
           >
-            <CarouselContent className="-ml-4 justify-center md:justify-start">
+            <CarouselContent className="-ml-3 sm:-ml-4">
               {instructors.map((instructor, index) => (
                 <CarouselItem
                   key={instructor.id}
-                  className={cn("flex justify-center pl-4", SLIDE_CLASS)}
+                  className={cn(
+                    "flex justify-center pl-3 sm:pl-4",
+                    SLIDE_CLASS,
+                  )}
                 >
                   <FeaturedInstructorCard
                     instructor={instructor}
                     rank={rankOffset + index + 1}
                     showContact={showContact}
                     isLoggedIn={isLoggedIn}
+                    compact
                   />
                 </CarouselItem>
               ))}
             </CarouselContent>
             <CarouselPrevious
               variant="outline"
-              className="left-0 size-9 border-white/15 bg-card/95 shadow-md hover:bg-card disabled:opacity-30"
+              className="left-0 hidden size-9 border-white/15 bg-card/95 shadow-md hover:bg-card disabled:opacity-30 sm:inline-flex"
             />
             <CarouselNext
               variant="outline"
-              className="right-0 size-9 border-white/15 bg-card/95 shadow-md hover:bg-card disabled:opacity-30"
+              className="right-0 hidden size-9 border-white/15 bg-card/95 shadow-md hover:bg-card disabled:opacity-30 sm:inline-flex"
             />
           </Carousel>
         </div>
@@ -354,10 +360,12 @@ export function FeaturedInstructorsSection() {
   return (
     <section
       id="featured-instructors"
-      className="relative overflow-hidden bg-gradient-to-b from-primary/[0.04] via-background to-background px-4 py-14 md:py-20"
+      className="relative bg-gradient-to-b from-primary/[0.04] via-background to-background px-5 py-14 sm:px-6 md:py-20"
     >
-      <div className="pointer-events-none absolute -right-32 top-0 size-80 rounded-full bg-primary/8 blur-[100px]" />
-      <div className="pointer-events-none absolute -left-24 bottom-0 size-64 rounded-full bg-primary/6 blur-[80px]" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -right-32 top-0 size-80 rounded-full bg-primary/8 blur-[100px]" />
+        <div className="absolute -left-24 bottom-0 size-64 rounded-full bg-primary/6 blur-[80px]" />
+      </div>
 
       <div className="relative z-10 mx-auto max-w-container">
         <div className="mb-8 flex flex-col items-center gap-3 text-center md:mb-10">
