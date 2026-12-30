@@ -3,9 +3,19 @@
 import { useEffect, useState } from "react";
 
 import {
+  INSTRUCTOREBI_TURNSTILE_SITE_KEY,
   isTurnstileTestModeForKey,
   TURNSTILE_SITE_KEY,
 } from "@/lib/turnstile";
+
+function instructorebiTurnstileFallback(): string {
+  if (typeof window === "undefined") return "";
+  const host = window.location.hostname.toLowerCase();
+  if (host === "www.instructorebi.com" || host === "instructorebi.com") {
+    return INSTRUCTOREBI_TURNSTILE_SITE_KEY;
+  }
+  return "";
+}
 
 type TurnstileSiteKeyState = {
   siteKey: string;
@@ -46,7 +56,8 @@ export function useTurnstileSiteKey(): TurnstileSiteKeyState {
     };
   }, []);
 
-  const siteKey = TURNSTILE_SITE_KEY || runtimeKey || "";
+  const siteKey =
+    TURNSTILE_SITE_KEY || runtimeKey || instructorebiTurnstileFallback() || "";
   const ready = runtimeReady;
 
   return {
