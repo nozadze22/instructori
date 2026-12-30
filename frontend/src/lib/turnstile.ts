@@ -1,5 +1,9 @@
+/** Cloudflare Turnstile widget "Instructorebi" — public site key (not a secret). */
+export const INSTRUCTOREBI_TURNSTILE_SITE_KEY = "0x4AAAAAAAHJK8_RKW-OZUJ9e";
+
 export const TURNSTILE_SITE_KEY =
-  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
+  INSTRUCTOREBI_TURNSTILE_SITE_KEY;
 
 const TURNSTILE_TEST_SITE_KEYS = new Set([
   "1x00000000000000000000AA",

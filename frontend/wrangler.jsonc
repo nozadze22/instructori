@@ -28,6 +28,6 @@
     "NEXT_PUBLIC_NOTIFICATION_SOCKET_URL": "https://simdrive-pro-notification.fly.dev",
     "NEXT_PUBLIC_THEORY_SERVICE_URL": "https://simdrive-pro-theory.fly.dev",
     "NEXT_PUBLIC_LICENSE_SERVICE_URL": "https://simdrive-pro-license.fly.dev",
-    "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAHJK8_RKW-OZUJ9e"
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAAHJK8_RKW-OZUJ9e"
   }
 }
