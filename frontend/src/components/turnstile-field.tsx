@@ -12,11 +12,7 @@ import {
 } from "react";
 
 import { cn } from "@/lib/utils";
-import {
-  isTurnstileEnabled,
-  isTurnstileTestMode,
-  TURNSTILE_SITE_KEY,
-} from "@/lib/turnstile";
+import { isTurnstileEnabled } from "@/lib/turnstile";
 
 export type TurnstileFieldHandle = {
   reset: () => void;
@@ -28,6 +24,10 @@ type TurnstileFieldProps = {
   size?: "normal" | "compact";
   theme?: "light" | "dark" | "auto";
   framed?: boolean;
+  siteKey?: string;
+  enabled?: boolean;
+  ready?: boolean;
+  testMode?: boolean;
   ref?: Ref<TurnstileFieldHandle>;
 };
 
@@ -37,12 +37,15 @@ export function TurnstileField({
   size = "compact",
   theme = "auto",
   framed = true,
+  siteKey = "",
+  enabled = isTurnstileEnabled(),
+  ready = enabled,
+  testMode = false,
   ref,
 }: TurnstileFieldProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [scriptReady, setScriptReady] = useState(false);
-  const testMode = isTurnstileTestMode();
 
   const reset = useCallback(() => {
     if (widgetIdRef.current && window.turnstile) {
@@ -54,7 +57,7 @@ export function TurnstileField({
   useImperativeHandle(ref, () => ({ reset }), [reset]);
 
   useEffect(() => {
-    if (!isTurnstileEnabled() || !scriptReady || !containerRef.current) {
+    if (!enabled || !ready || !siteKey || !scriptReady || !containerRef.current) {
       return;
     }
     if (!window.turnstile) {
@@ -65,14 +68,14 @@ export function TurnstileField({
     }
 
     widgetIdRef.current = window.turnstile.render(containerRef.current, {
-      sitekey: TURNSTILE_SITE_KEY,
+      sitekey: siteKey,
       theme,
       size,
       callback: (token) => onTokenChange(token),
       "expired-callback": () => onTokenChange(null),
       "error-callback": () => onTokenChange(null),
     });
-  }, [onTokenChange, scriptReady, size, theme]);
+  }, [enabled, onTokenChange, ready, scriptReady, siteKey, size, theme]);
 
   useEffect(() => {
     return () => {
@@ -83,7 +86,7 @@ export function TurnstileField({
     };
   }, []);
 
-  if (!isTurnstileEnabled()) {
+  if (!ready || !enabled || !siteKey) {
     return null;
   }
 
